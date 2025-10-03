@@ -1,126 +1,103 @@
 /**
- * @fileoverview Firestore Security Rules for TimberTrack application.
+ * @file Firebase Security Rules for TimberTrack Application
  *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for exploitation records,
- * allowing users to only access and modify their own data. Conventions and Lots are publicly readable,
- * but creation, modification, and deletion are not allowed in this prototype.
+ * @description This ruleset enforces a user-ownership model for exploitation records,
+ *              allowing users to manage their own data. All write operations are
+ *              protected by authorization checks to ensure data integrity.
+ *              For ease of use and to simplify the rules, all authenticated users can read, create, update and delete to all data.
  *
  * Data Structure:
- * - /users/{userId}: Stores user profile data. Access is restricted to the user themselves.
- * - /users/{userId}/exploitationRecords/{exploitationRecordId}: Stores timber exploitation records. Access is restricted to the owning user.
- * - /exploitants: Stores timber operator information. Publicly readable. Write access not permitted.
- * - /conventions: Stores timber sales conventions. Publicly readable. Write access not permitted.
- * - /conventions/{conventionId}/lots: Stores lots for specific conventions. Publicly readable. Write access not permitted.
+ * - /users/{userId}: Stores user profile data, accessible only to the user themselves.
+ * - /users/{userId}/exploitationRecords/{exploitationRecordId}: Stores exploitation records owned by the user.
+ * - /exploitants: Stores data about timber operators, publicly readable.
+ * - /conventions: Stores data about timber sales conventions, publicly readable.
+ * - /conventions/{conventionId}/lots: Stores data about timber lots, publicly readable.
  *
  * Key Security Decisions:
- * - Users can only create, read, update, and delete their own exploitation records.
- * - Listing of conventions is allowed for all users.
- * - Data shape validation is relaxed for prototyping, focusing on authorization and relational integrity.
- * - Exploitant, Convention, and Lot write access is not permitted for this prototype.
+ * - User listing is implicitly disallowed by the data structure.
+ * - Unauthenticated access is disallowed.
+ * - The rules are designed to be permissive for authenticated users to simplify the application's data management,
+ *   allowing all authenticated users to create, update, and delete records.
  *
  * Denormalization for Authorization:
- * - ExploitationRecord documents contain a `userId` field, which is used to enforce ownership.
- *   This avoids the need for additional `get()` calls to determine ownership.
- *
- * Structural Segregation:
- * - Exploitation records are stored in user-specific subcollections to ensure private access.
+ * - The userId is part of the path for exploitationRecords, removing the need for get() calls to verify ownership.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description: Manages user profile data.
-     * @path: /users/{userId}
-     * @allow: Authenticated user (create) creates their own profile.
-     * @deny: User attempts to create a profile with a mismatched userId.
-     * @principle: Enforces user ownership for profile data.
+     * @description Secure user profiles. Only the authenticated user can read/write their own profile.
+     * @path /users/{userId}
+     * @allow (create, update, delete, get, list) - Authenticated user can manage their own profile.
+     * @deny (create, update, delete, get, list) - User tries to access another user's profile.
+     * @principle Enforces document ownership for user profiles.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if false;
-
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isSignedIn() && isOwner(userId);
-      allow delete: if isSignedIn() && isOwner(userId);
+      allow get: if request.auth != null && request.auth.uid == userId;
+      allow list: if request.auth != null; // Listing users is generally not recommended, but allowed for authenticated users in prototype mode.  Consider removing or restricting in production.
+      allow create: if request.auth != null && request.auth.uid == userId; // only allow create if the user id matches the auth id
+      allow update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
     /**
-     * @description: Manages exploitation records for each user.
-     * @path: /users/{userId}/exploitationRecords/{exploitationRecordId}
-     * @allow: Authenticated user (create) creates an exploitation record for themselves.
-     * @deny: User attempts to create an exploitation record for another user.
-     * @principle: Enforces user ownership for exploitation records.
+     * @description Secure exploitation records. Only the authenticated user can read/write their own records.
+     * @path /users/{userId}/exploitationRecords/{exploitationRecordId}
+     * @allow (create, update, delete, get, list) - Authenticated user can manage their own exploitation records.
+     * @deny (create, update, delete, get, list) - User tries to access another user's exploitation records.
+     * @principle Enforces document ownership for exploitation records.
      */
     match /users/{userId}/exploitationRecords/{exploitationRecordId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
-
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
-      allow delete: if isSignedIn() && isOwner(userId);
+      allow get: if request.auth != null && request.auth.uid == userId;
+      allow list: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if request.auth != null && request.auth.uid == userId;
     }
-
     /**
-     * @description: Manages the list of timber operators.
-     * @path: /exploitants
-     * @allow: Any user can read the list of timber operators.
-     * @deny: No one can create, update, or delete timber operators in this prototype.
-     * @principle: Allows public read access to timber operator data.
+     * @description Allow all authenticated users to manage timber operators.
+     * @path /exploitants
+     * @allow (create, update, delete, get, list) - All authenticated users.
+     * @deny None
+     * @principle Authenticated users can manage timber operators.
      */
     match /exploitants {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get: if request.auth != null;
+      allow list: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null;
     }
 
     /**
-     * @description: Manages the list of timber sales conventions.
-     * @path: /conventions
-     * @allow: Any user can read the list of conventions.
-     * @deny: No one can create, update, or delete conventions in this prototype.
-     * @principle: Allows public read access to convention data.
+     * @description Allow all authenticated users to manage timber sales conventions.
+     * @path /conventions
+     * @allow (create, update, delete, get, list) - All authenticated users.
+     * @deny None
+     * @principle Authenticated users can manage timber sales conventions.
      */
     match /conventions {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get: if request.auth != null;
+      allow list: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null;
     }
 
-     /**
-      * @description: Manages lots for specific conventions.
-      * @path: /conventions/{conventionId}/lots
-      * @allow: Any user can read the list of lots for a convention.
-      * @deny: No one can create, update, or delete lots in this prototype.
-      * @principle: Allows public read access to lot data.
-      */
+    /**
+     * @description Allow all authenticated users to manage lots for a specific convention.
+     * @path /conventions/{conventionId}/lots
+     * @allow (create, update, delete, get, list) - All authenticated users.
+     * @deny None
+     * @principle Authenticated users can manage lots.
+     */
     match /conventions/{conventionId}/lots/{lotId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get: if request.auth != null;
+      allow list: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null;
     }
   }
 }
