@@ -68,7 +68,7 @@ export default function AppLayout({
           </Link>
           <TooltipProvider>
             {navLinks.map(link => (
-                 <Tooltip key={link.href}>
+                 <Tooltip key={`${link.href}-${link.label}`}>
                  <TooltipTrigger asChild>
                    <Link
                      href={link.href}
@@ -122,7 +122,7 @@ export default function AppLayout({
                 </Link>
                 {navLinks.map(link => (
                     <Link
-                        key={link.href}
+                        key={`${link.href}-${link.label}`}
                         href={link.href}
                         className={cn("flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground", {
                             "text-foreground": pathname === link.href
