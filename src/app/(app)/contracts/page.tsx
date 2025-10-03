@@ -51,8 +51,18 @@ import { collection, doc, addDoc, updateDoc, deleteDoc, query, where } from "fir
 
 export default function ContractsPage() {
   const firestore = useFirestore()
-  const { data: conventions } = useCollection<Convention>(collection(firestore, 'conventions'))
-  const { data: exploitants } = useCollection<Exploitant>(collection(firestore, 'exploitants'))
+
+  const conventionsQuery = useMemoFirebase(() => 
+    firestore ? collection(firestore, 'conventions') : null, 
+    [firestore]
+  )
+  const { data: conventions } = useCollection<Convention>(conventionsQuery)
+
+  const exploitantsQuery = useMemoFirebase(() =>
+    firestore ? collection(firestore, 'exploitants') : null,
+    [firestore]
+  )
+  const { data: exploitants } = useCollection<Exploitant>(exploitantsQuery)
   
   const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null)
 
@@ -479,3 +489,5 @@ export default function ContractsPage() {
     </div>
   )
 }
+
+    
