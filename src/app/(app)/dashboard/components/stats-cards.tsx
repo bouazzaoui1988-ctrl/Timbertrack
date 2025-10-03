@@ -4,7 +4,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { ExploitationLog } from "@/lib/data";
+import type { ExploitationLog } from "@/lib/types";
 import { Leaf, Sprout, Trees } from "lucide-react";
 
 type StatsCardsProps = {
