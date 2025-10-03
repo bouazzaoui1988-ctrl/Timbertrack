@@ -42,6 +42,7 @@ import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
 import { collection, doc, addDoc, updateDoc, deleteDoc, query, getDocs, writeBatch } from "firebase/firestore"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export default function ContractsPage() {
   const firestore = useFirestore()
@@ -128,11 +129,10 @@ export default function ContractsPage() {
       const batch = writeBatch(firestore)
 
       // Get all lots for the convention
-      const lotsQuery = query(collection(firestore, 'conventions', currentConvention.id, 'lots'));
-      const lotsSnapshot = await getDocs(lotsQuery);
+      const lotsQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'lots')));
       
       // Add each lot deletion to the batch
-      lotsSnapshot.forEach((lotDoc) => {
+      lotsQuerySnapshot.forEach((lotDoc) => {
         batch.delete(lotDoc.ref);
       });
 
@@ -297,75 +297,110 @@ export default function ContractsPage() {
       </Card>
 
       {selectedConvention && (
-         <Card>
-            <CardHeader className="flex flex-row items-center">
-                <div className="grid gap-2">
-                    <CardTitle>Lots pour la convention : {selectedConvention.name}</CardTitle>
-                    <CardDescription>Détails des lots pour la convention sélectionnée.</CardDescription>
-                </div>
-                <Button size="sm" className="ml-auto gap-1" onClick={() => openDialog('addLot')}>
-                    <PlusCircle className="h-3.5 w-3.5" />
-                    <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                        Ajouter un lot
-                    </span>
-                </Button>
-            </CardHeader>
-            <CardContent className="overflow-x-auto">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>N° Lot</TableHead>
-                            <TableHead>Commune</TableHead>
-                            <TableHead>Forêt</TableHead>
-                            <TableHead>Lieu-dit</TableHead>
-                            <TableHead>Espèce</TableHead>
-                            <TableHead>État</TableHead>
-                            <TableHead className="text-right">Vol. BO (m³)</TableHead>
-                            <TableHead className="text-right">Vol. BI (m³)</TableHead>
-                            <TableHead className="text-right">Vol. BC (st)</TableHead>
-                            <TableHead className="text-right">Perches</TableHead>
-                            <TableHead className="text-right">Perchettes</TableHead>
-                            <TableHead className="w-[40px] text-right">Actions</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {lots && lots.length > 0 ? (
-                            lots.map((lot) => (
-                                <TableRow key={lot.id}>
-                                    <TableCell className="font-medium">{lot.numero}</TableCell>
-                                    <TableCell>{lot.commune}</TableCell>
-                                    <TableCell>{lot.foret}</TableCell>
-                                    <TableCell>{lot.lieuDit}</TableCell>
-                                    <TableCell>{lot.espece}</TableCell>
-                                    <TableCell>
-                                      <Badge variant={lot.etatBois === 'Sur pied' ? 'secondary' : 'default'}>{lot.etatBois}</Badge>
-                                    </TableCell>
-                                    <TableCell className="text-right">{lot.volumeBoisOeuvreM3.toFixed(2)}</TableCell>
-                                    <TableCell className="text-right">{lot.volumeBoisIndustrieM3.toFixed(2)}</TableCell>
-                                    <TableCell className="text-right">{lot.volumeBoisChauffageStere.toFixed(1)}</TableCell>
-                                    <TableCell className="text-right">{lot.nombrePerches}</TableCell>
-                                    <TableCell className="text-right">{lot.nombrePerchettes}</TableCell>
-                                    <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button variant="ghost" size="icon" onClick={() => openDialog('editLot', lot)}>
-                                                <Pencil className="h-4 w-4" />
-                                            </Button>
-                                            <Button variant="ghost" size="icon" className="text-destructive" onClick={() => openDialog('deleteLot', lot)}>
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        ) : (
+        <Tabs defaultValue="lots" className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="lots">Lots</TabsTrigger>
+            <TabsTrigger value="paiement">Volet Paiement</TabsTrigger>
+            <TabsTrigger value="permis">Volet Permis d'exploitation</TabsTrigger>
+          </TabsList>
+          <TabsContent value="lots">
+            <Card>
+                <CardHeader className="flex flex-row items-center">
+                    <div className="grid gap-2">
+                        <CardTitle>Lots pour la convention : {selectedConvention.name}</CardTitle>
+                        <CardDescription>Détails des lots pour la convention sélectionnée.</CardDescription>
+                    </div>
+                    <Button size="sm" className="ml-auto gap-1" onClick={() => openDialog('addLot')}>
+                        <PlusCircle className="h-3.5 w-3.5" />
+                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                            Ajouter un lot
+                        </span>
+                    </Button>
+                </CardHeader>
+                <CardContent className="overflow-x-auto">
+                    <Table>
+                        <TableHeader>
                             <TableRow>
-                                <TableCell colSpan={12} className="text-center">Aucun lot trouvé pour cette convention.</TableCell>
+                                <TableHead>N° Lot</TableHead>
+                                <TableHead>Commune</TableHead>
+                                <TableHead>Forêt</TableHead>
+                                <TableHead>Lieu-dit</TableHead>
+                                <TableHead>Espèce</TableHead>
+                                <TableHead>État</TableHead>
+                                <TableHead className="text-right">Vol. BO (m³)</TableHead>
+                                <TableHead className="text-right">Vol. BI (m³)</TableHead>
+                                <TableHead className="text-right">Vol. BC (st)</TableHead>
+                                <TableHead className="text-right">Perches</TableHead>
+                                <TableHead className="text-right">Perchettes</TableHead>
+                                <TableHead className="w-[40px] text-right">Actions</TableHead>
                             </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </CardContent>
-         </Card>
+                        </TableHeader>
+                        <TableBody>
+                            {lots && lots.length > 0 ? (
+                                lots.map((lot) => (
+                                    <TableRow key={lot.id}>
+                                        <TableCell className="font-medium">{lot.numero}</TableCell>
+                                        <TableCell>{lot.commune}</TableCell>
+                                        <TableCell>{lot.foret}</TableCell>
+                                        <TableCell>{lot.lieuDit}</TableCell>
+                                        <TableCell>{lot.espece}</TableCell>
+                                        <TableCell>
+                                          <Badge variant={lot.etatBois === 'Sur pied' ? 'secondary' : 'default'}>{lot.etatBois}</Badge>
+                                        </TableCell>
+                                        <TableCell className="text-right">{lot.volumeBoisOeuvreM3.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">{lot.volumeBoisIndustrieM3.toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">{lot.volumeBoisChauffageStere.toFixed(1)}</TableCell>
+                                        <TableCell className="text-right">{lot.nombrePerches}</TableCell>
+                                        <TableCell className="text-right">{lot.nombrePerchettes}</TableCell>
+                                        <TableCell className="text-right">
+                                            <div className="flex justify-end gap-2">
+                                                <Button variant="ghost" size="icon" onClick={() => openDialog('editLot', lot)}>
+                                                    <Pencil className="h-4 w-4" />
+                                                </Button>
+                                                <Button variant="ghost" size="icon" className="text-destructive" onClick={() => openDialog('deleteLot', lot)}>
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={12} className="text-center">Aucun lot trouvé pour cette convention.</TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="paiement">
+            <Card>
+              <CardHeader>
+                <CardTitle>Volet Paiement</CardTitle>
+                <CardDescription>
+                  Détails des paiements pour la convention: {selectedConvention.name}.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                 <p>Le contenu du volet de paiement sera bientôt disponible.</p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="permis">
+            <Card>
+              <CardHeader>
+                <CardTitle>Volet Permis d'exploitation</CardTitle>
+                <CardDescription>
+                  Détails du permis d'exploitation pour la convention: {selectedConvention.name}.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p>Le contenu du permis d'exploitation sera bientôt disponible.</p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       )}
 
       {/* Convention Add/Edit Dialog */}
@@ -527,3 +562,5 @@ export default function ContractsPage() {
     </div>
   )
 }
+
+    
