@@ -23,12 +23,17 @@ const nextConfig: NextConfig = {
         pathname: '/**',
       },
       {
-        protocol: 'https',
+        protocol: 'https,
         hostname: 'picsum.photos',
         port: '',
         pathname: '/**',
       },
     ],
+  },
+  experimental: {
+    // This allows the Next.js dev server to accept requests from any origin.
+    // This is necessary for the cloud-based development environment.
+    allowedDevOrigins: ["**"],
   },
 };
 
