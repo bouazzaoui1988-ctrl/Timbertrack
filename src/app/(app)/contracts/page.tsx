@@ -654,7 +654,17 @@ export default function ContractsPage() {
           <form onSubmit={handleAddOrUpdatePaiement} className="grid gap-4 py-4">
               <div className="space-y-2">
                 <Label htmlFor="numeroOrdre">N° Ordre</Label>
-                <Input id="numeroOrdre" name="numeroOrdre" defaultValue={currentPaiement?.numeroOrdre} placeholder="2024-123" required />
+                <Select name="numeroOrdre" defaultValue={currentPaiement?.numeroOrdre} required>
+                  <SelectTrigger id="numeroOrdre">
+                    <SelectValue placeholder="Sélectionnez un numéro d'ordre" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1</SelectItem>
+                    <SelectItem value="2">2</SelectItem>
+                    <SelectItem value="3">3</SelectItem>
+                    <SelectItem value="4">4</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="codePaiement">Code du paiement</Label>
@@ -694,3 +704,5 @@ export default function ContractsPage() {
     </div>
   )
 }
+
+    
