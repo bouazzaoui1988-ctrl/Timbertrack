@@ -26,7 +26,7 @@ export type Lot = {
   volumeBoisChauffageStere: number;
   nombrePerches: number;
   nombrePerchettes: number;
-  etatBois: "Sur pied" | "Abattu";
+  etatBois: string;
 };
 
 

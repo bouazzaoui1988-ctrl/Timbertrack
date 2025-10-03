@@ -19,12 +19,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -177,7 +171,7 @@ export default function ContractsPage() {
       volumeBoisChauffageStere: parseFloat(formData.get("volumeBoisChauffageStere") as string),
       nombrePerches: parseInt(formData.get("nombrePerches") as string, 10),
       nombrePerchettes: parseInt(formData.get("nombrePerchettes") as string, 10),
-      etatBois: formData.get("etatBois") as "Sur pied" | "Abattu",
+      etatBois: formData.get("etatBois") as string,
     };
 
     const lotsColRef = collection(firestore, 'conventions', selectedConvention.id, 'lots')
@@ -228,6 +222,12 @@ export default function ContractsPage() {
     "Lamtar",
     "Aïn Kada"
   ];
+
+  const especes = [
+    "Pin d'Alep",
+    "Eucalyptus",
+    "Chêne vert"
+  ]
 
 
   return (
@@ -346,21 +346,14 @@ export default function ContractsPage() {
                                     <TableCell className="text-right">{lot.nombrePerches}</TableCell>
                                     <TableCell className="text-right">{lot.nombrePerchettes}</TableCell>
                                     <TableCell className="text-right">
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon">
-                                                    <MoreHorizontal className="h-4 w-4" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent>
-                                                <DropdownMenuItem onSelect={() => openDialog('editLot', lot)}>
-                                                    <Pencil className="mr-2 h-4 w-4" /> Modifier
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem onSelect={() => openDialog('deleteLot', lot)} className="text-destructive">
-                                                    <Trash2 className="mr-2 h-4 w-4" /> Supprimer
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
+                                        <div className="flex justify-end gap-2">
+                                            <Button variant="ghost" size="icon" onClick={() => openDialog('editLot', lot)}>
+                                                <Pencil className="h-4 w-4" />
+                                            </Button>
+                                            <Button variant="ghost" size="icon" className="text-destructive" onClick={() => openDialog('deleteLot', lot)}>
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))
@@ -470,19 +463,20 @@ export default function ContractsPage() {
                   </div>
                   <div className="space-y-2">
                       <Label htmlFor="espece">Espèce</Label>
-                      <Input id="espece" name="espece" defaultValue={currentLot?.espece} placeholder="Chêne" required />
+                      <Select name="espece" defaultValue={currentLot?.espece} required>
+                        <SelectTrigger id="espece">
+                          <SelectValue placeholder="Sélectionnez une espèce" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {especes.map(espece => (
+                            <SelectItem key={espece} value={espece}>{espece}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                   </div>
                  <div className="space-y-2">
                   <Label htmlFor="etatBois">État du bois</Label>
-                  <Select name="etatBois" defaultValue={currentLot?.etatBois} required>
-                      <SelectTrigger>
-                      <SelectValue placeholder="Sélectionnez un état" />
-                      </SelectTrigger>
-                      <SelectContent>
-                      <SelectItem value="Sur pied">Sur pied</SelectItem>
-                      <SelectItem value="Abattu">Abattu</SelectItem>
-                      </SelectContent>
-                  </Select>
+                  <Input id="etatBois" name="etatBois" defaultValue={currentLot?.etatBois} placeholder="Sur pied / Abattu" required />
                   </div>
               </div>
               <div className="grid grid-cols-3 gap-4">
