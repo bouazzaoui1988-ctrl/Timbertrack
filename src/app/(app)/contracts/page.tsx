@@ -91,6 +91,7 @@ export default function ContractsPage() {
 
   const handleAddOrUpdateConvention = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!firestore) return;
     const formData = new FormData(event.currentTarget)
     const exploitantName = formData.get("exploitant") as string;
     let exploitantId = '';
@@ -126,7 +127,7 @@ export default function ContractsPage() {
   }
   
   const handleDeleteConvention = async () => {
-    if (!currentConvention) return
+    if (!currentConvention || !firestore) return
     await deleteDoc(doc(firestore, 'conventions', currentConvention.id))
     toast({ title: "Convention supprimée", variant: "destructive" })
     setDialogs({ ...dialogs, deleteConvention: false })
@@ -136,7 +137,7 @@ export default function ContractsPage() {
 
   const handleAddOrUpdateLot = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!selectedConvention) return
+    if (!selectedConvention || !firestore) return
 
     const formData = new FormData(event.currentTarget)
     const lotData = {
@@ -169,7 +170,7 @@ export default function ContractsPage() {
   }
 
   const handleDeleteLot = async () => {
-    if (!currentLot || !selectedConvention) return
+    if (!currentLot || !selectedConvention || !firestore) return
     await deleteDoc(doc(firestore, 'conventions', selectedConvention.id, 'lots', currentLot.id))
     toast({ title: "Lot supprimé", variant: "destructive" })
     setDialogs({ ...dialogs, deleteLot: false })
@@ -216,7 +217,7 @@ export default function ContractsPage() {
                 <TableHead>Délai</TableHead>
                 <TableHead className="text-right">Montant</TableHead>
                 <TableHead className="w-[40px]"></TableHead>
-                <TableHead className="w-[40px] text-right">Actions</TableHead>
+                <TableHead className="w-auto text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -239,21 +240,14 @@ export default function ContractsPage() {
                     <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
                   </TableCell>
                   <TableCell className="text-right">
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                                <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent>
-                            <DropdownMenuItem onSelect={() => openDialog('editConvention', convention)}>
-                                <Pencil className="mr-2 h-4 w-4" /> Modifier
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => openDialog('deleteConvention', convention)} className="text-destructive">
-                                <Trash2 className="mr-2 h-4 w-4" /> Supprimer
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); openDialog('editConvention', convention); }}>
+                          <Pencil className="h-4 w-4 mr-2" /> Modifier
+                      </Button>
+                      <Button variant="destructive" size="sm" onClick={(e) => { e.stopPropagation(); openDialog('deleteConvention', convention); }}>
+                          <Trash2 className="h-4 w-4 mr-2" /> Supprimer
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
