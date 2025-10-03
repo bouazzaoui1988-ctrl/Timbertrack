@@ -66,6 +66,68 @@
         "username",
         "email"
       ]
+    },
+    "Exploitant": {
+      "title": "Exploitant",
+      "type": "object",
+      "description": "Represents a timber operator.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the timber operator."
+        }
+      },
+      "required": ["name"]
+    },
+    "Convention": {
+      "title": "Convention",
+      "type": "object",
+      "description": "Represents a sales agreement for timber.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the convention."
+        },
+        "exploitantId": {
+          "type": "string",
+          "description": "ID of the timber operator."
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "montant": {
+          "type": "number",
+          "description": "Amount of the convention in DZD."
+        },
+        "delai": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": ["name", "exploitantId", "date", "montant", "delai"]
+    },
+    "Lot": {
+      "title": "Lot",
+      "type": "object",
+      "description": "Represents a specific lot of timber within a convention.",
+      "properties": {
+        "numero": { "type": "string" },
+        "commune": { "type": "string" },
+        "foret": { "type": "string" },
+        "lieuDit": { "type": "string" },
+        "espece": { "type": "string" },
+        "volumeBoisOeuvreM3": { "type": "number" },
+        "volumeBoisIndustrieM3": { "type": "number" },
+        "volumeBoisChauffageStere": { "type": "number" },
+        "nombrePerches": { "type": "number" },
+        "nombrePerchettes": { "type": "number" },
+        "etatBois": {
+          "type": "string",
+          "enum": ["Sur pied", "Abattu"]
+        }
+      },
+      "required": ["numero", "commune", "foret", "lieuDit", "espece", "volumeBoisOeuvreM3", "volumeBoisIndustrieM3", "volumeBoisChauffageStere", "nombrePerches", "nombrePerchettes", "etatBois"]
     }
   },
   "auth": {
@@ -110,6 +172,27 @@
               "description": "The unique identifier of the exploitation record."
             }
           ]
+        }
+      },
+       {
+        "path": "/exploitants",
+        "definition": {
+          "schema": { "$ref": "#/backend/entities/Exploitant" },
+          "description": "List of all timber operators."
+        }
+      },
+      {
+        "path": "/conventions",
+        "definition": {
+          "schema": { "$ref": "#/backend/entities/Convention" },
+          "description": "List of all timber sales conventions."
+        }
+      },
+      {
+        "path": "/conventions/{conventionId}/lots",
+        "definition": {
+          "schema": { "$ref": "#/backend/entities/Lot" },
+          "description": "List of all lots for a specific convention."
         }
       }
     ],

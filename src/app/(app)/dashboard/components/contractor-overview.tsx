@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import type { Convention, Exploitant, Lot } from "@/lib/data"
+import type { Convention, Exploitant, Lot } from "@/lib/types"
 
 type ContractorOverviewProps = {
   conventions: Convention[]

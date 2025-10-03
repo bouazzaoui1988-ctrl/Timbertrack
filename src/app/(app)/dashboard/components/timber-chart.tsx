@@ -14,7 +14,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart"
-import type { ExploitationLog } from "@/lib/data"
+import type { ExploitationLog } from "@/lib/types"
 
 type TimberChartProps = {
   logs: ExploitationLog[];

@@ -1,0 +1,40 @@
+
+export type ExploitationLog = {
+  id: string;
+  location: string;
+  woodType: "Pine" | "Oak" | "Maple" | "Birch" | "Walnut";
+  quantity: number; // in cubic meters
+  date: string;
+  recordedBy: string;
+};
+
+export type Exploitant = {
+  id: string;
+  name: string;
+};
+
+export type Lot = {
+  id: string;
+  conventionId: string;
+  numero: string;
+  commune: string;
+  foret: string;
+  lieuDit: string;
+  espece: string;
+  volumeBoisOeuvreM3: number;
+  volumeBoisIndustrieM3: number;
+  volumeBoisChauffageStere: number;
+  nombrePerches: number;
+  nombrePerchettes: number;
+  etatBois: "Sur pied" | "Abattu";
+};
+
+
+export type Convention = {
+  id: string;
+  exploitantId: string;
+  name: string;
+  date: string;
+  montant: number;
+  delai: string;
+};
