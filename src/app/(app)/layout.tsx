@@ -1,6 +1,7 @@
 "use client"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
+import * as React from "react"
 import {
   AreaChart,
   Home,
@@ -9,6 +10,7 @@ import {
   Settings,
   Trees,
   FileText,
+  LoaderCircle,
 } from "lucide-react"
 
 import {
@@ -34,6 +36,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+import { useAuth, useUser } from "@/firebase"
+import { signOut } from "firebase/auth"
 
 const navLinks = [
     { href: "/dashboard", icon: Home, label: "Tableau de bord" },
@@ -53,7 +57,34 @@ export default function AppLayout({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
+  const router = useRouter()
   const pageTitle = pageTitles[pathname] || "Tableau de bord"
+  const { user, isUserLoading } = useUser()
+  const auth = useAuth()
+
+  React.useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push("/login")
+    }
+  }, [user, isUserLoading, router])
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push("/login");
+  };
+
+  const getInitials = (email?: string | null) => {
+    if (!email) return "U";
+    return email.substring(0, 2).toUpperCase();
+  }
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-muted/40">
+        <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -153,8 +184,8 @@ export default function AppLayout({
                 className="overflow-hidden rounded-full"
               >
                 <Avatar>
-                    <AvatarImage src="https://i.pravatar.cc/150?u=a042581f4e29026704d" alt="@shadcn" />
-                    <AvatarFallback>JD</AvatarFallback>
+                    <AvatarImage src={user.photoURL ?? undefined} alt={`@${user.displayName}`} />
+                    <AvatarFallback>{getInitials(user.email)}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
@@ -164,8 +195,8 @@ export default function AppLayout({
               <DropdownMenuItem>Paramètres</DropdownMenuItem>
               <DropdownMenuItem>Support</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/login"><LogOut className="mr-2 h-4 w-4"/>Déconnexion</Link>
+              <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
+                <LogOut className="mr-2 h-4 w-4"/>Déconnexion
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
