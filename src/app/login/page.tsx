@@ -29,6 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Logo } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { LoaderCircle } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email({
@@ -86,6 +87,7 @@ export default function LoginPage() {
       switch (userError.code) {
         case 'auth/user-not-found':
         case 'auth/wrong-password':
+        case 'auth/invalid-credential':
           message = "L'adresse e-mail ou le mot de passe est incorrect.";
           break;
         case 'auth/email-already-in-use':
@@ -125,7 +127,11 @@ export default function LoginPage() {
 
   if (isUserLoading || user) {
     // Show a loading indicator or nothing while checking auth state or redirecting
-    return <div className="flex min-h-screen items-center justify-center">Chargement...</div>;
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-muted/40">
+        <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
+      </div>
+    );
   }
 
 
