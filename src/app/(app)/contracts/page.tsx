@@ -92,9 +92,21 @@ export default function ContractsPage() {
   const handleAddOrUpdateConvention = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    const exploitantName = formData.get("exploitant") as string;
+    let exploitantId = '';
+
+    const existingExploitant = exploitants?.find(e => e.name === exploitantName);
+    if (existingExploitant) {
+      exploitantId = existingExploitant.id;
+    } else {
+      const newExploitantRef = await addDoc(collection(firestore, 'exploitants'), { name: exploitantName });
+      exploitantId = newExploitantRef.id;
+    }
+
+
     const conventionData = {
       name: formData.get("name") as string,
-      exploitantId: formData.get("exploitantId") as string,
+      exploitantId: exploitantId,
       date: formData.get("date") as string,
       montant: parseFloat(formData.get("montant") as string),
       delai: formData.get("delai") as string,
@@ -345,19 +357,8 @@ export default function ContractsPage() {
                     <Input id="name" name="name" defaultValue={currentConvention?.name} placeholder="Convention Annuelle 2024" required />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="exploitantId">Exploitant</Label>
-                    <Select name="exploitantId" defaultValue={currentConvention?.exploitantId} required>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sélectionnez un exploitant" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {exploitants?.map((exploitant) => (
-                          <SelectItem key={exploitant.id} value={exploitant.id}>
-                            {exploitant.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label htmlFor="exploitant">Exploitant</Label>
+                    <Input id="exploitant" name="exploitant" defaultValue={currentConvention ? getExploitantName(currentConvention.exploitantId) : ''} placeholder="Nom de l'exploitant" required />
                   </div>
               </div>
                <div className="grid grid-cols-2 gap-4">
@@ -489,5 +490,3 @@ export default function ContractsPage() {
     </div>
   )
 }
-
-    
