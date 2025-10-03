@@ -47,7 +47,7 @@ import type { Convention, Exploitant, Lot } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
-import { collection, doc, addDoc, updateDoc, deleteDoc, query, where } from "firebase/firestore"
+import { collection, doc, addDoc, updateDoc, deleteDoc, query, getDocs, writeBatch } from "firebase/firestore"
 
 export default function ContractsPage() {
   const firestore = useFirestore()
@@ -128,11 +128,37 @@ export default function ContractsPage() {
   
   const handleDeleteConvention = async () => {
     if (!currentConvention || !firestore) return
-    await deleteDoc(doc(firestore, 'conventions', currentConvention.id))
-    toast({ title: "Convention supprimée", variant: "destructive" })
-    setDialogs({ ...dialogs, deleteConvention: false })
-    setCurrentConvention(null)
-    setSelectedConvention(null)
+
+    try {
+      // Create a batch
+      const batch = writeBatch(firestore)
+
+      // Get all lots for the convention
+      const lotsQuery = query(collection(firestore, 'conventions', currentConvention.id, 'lots'));
+      const lotsSnapshot = await getDocs(lotsQuery);
+      
+      // Add each lot deletion to the batch
+      lotsSnapshot.forEach((lotDoc) => {
+        batch.delete(lotDoc.ref);
+      });
+
+      // Add the convention deletion to the batch
+      const conventionRef = doc(firestore, 'conventions', currentConvention.id);
+      batch.delete(conventionRef);
+
+      // Commit the batch
+      await batch.commit();
+
+      toast({ title: "Convention supprimée", description: "La convention et tous ses lots ont été supprimés." });
+
+    } catch (error) {
+      console.error("Erreur lors de la suppression de la convention et des lots : ", error);
+      toast({ title: "Erreur", description: "La suppression a échoué.", variant: "destructive" });
+    } finally {
+      setDialogs({ ...dialogs, deleteConvention: false })
+      setCurrentConvention(null)
+      setSelectedConvention(null)
+    }
   }
 
   const handleAddOrUpdateLot = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -380,7 +406,7 @@ export default function ContractsPage() {
               <DialogHeader>
                   <DialogTitle>Supprimer la convention ?</DialogTitle>
                   <DialogDescription>
-                      Cette action est irréversible. Êtes-vous sûr de vouloir supprimer la convention "{currentConvention?.name}" ?
+                      Cette action est irréversible. Êtes-vous sûr de vouloir supprimer la convention "{currentConvention?.name}" ainsi que tous les lots associés ?
                   </DialogDescription>
               </DialogHeader>
               <DialogFooter>
