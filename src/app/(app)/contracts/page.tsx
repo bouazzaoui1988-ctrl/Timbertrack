@@ -216,12 +216,17 @@ export default function ContractsPage() {
   }
 
   const communes = [
-    // Daïra de Sidi Ali Benyoub
-    "Sidi Ali Benyoub", "Sidi Khaled", "Sidi Lahcene",
-    // Daïra de Ben Badis
-    "Ben Badis", "Bedrabine El Mokrani", "Chettouane Belaila", "Hassi Zahana",
-    // Daïra de Sidi Ali Boussidi
-    "Sidi Ali Boussidi", "Aïn Kada", "Lamtar", "Oued Sefioun", "Sidi Daho des Zairs"
+    "Sidi Ali Benyoub",
+    "Tabia",
+    "Boukhanifis",
+    "Bedrabine El Mokrani",
+    "Chettouane Belaila",
+    "Ben Badis",
+    "Hassi Zahana",
+    "Sidi Daho des Zairs",
+    "Sidi Ali Boussidi",
+    "Lamtar",
+    "Aïn Kada"
   ];
 
 
