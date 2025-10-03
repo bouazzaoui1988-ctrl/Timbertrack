@@ -1,7 +1,8 @@
+
 "use client"
 
 import * as React from "react"
-import { PlusCircle, ChevronsUpDown, MoreHorizontal, Pencil, Trash2 } from "lucide-react"
+import { PlusCircle, ChevronsUpDown, Pencil, Trash2 } from "lucide-react"
 import {
   Card,
   CardContent,
@@ -17,7 +18,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -37,7 +37,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import type { Convention, Exploitant, Lot } from "@/lib/types"
+import type { Convention, Exploitant, Lot, Paiement } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
@@ -66,6 +66,11 @@ export default function ContractsPage() {
   , [firestore, selectedConvention])
   const { data: lots } = useCollection<Lot>(lotsQuery)
 
+  const paiementsQuery = useMemoFirebase(() =>
+    selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'paiements')) : null
+  , [firestore, selectedConvention])
+  const { data: paiements } = useCollection<Paiement>(paiementsQuery)
+
   const { toast } = useToast()
 
   // State for dialogs
@@ -76,9 +81,13 @@ export default function ContractsPage() {
     addLot: false,
     editLot: false,
     deleteLot: false,
+    addPaiement: false,
+    editPaiement: false,
+    deletePaiement: false,
   })
   const [currentConvention, setCurrentConvention] = React.useState<Convention | null>(null)
   const [currentLot, setCurrentLot] = React.useState<Lot | null>(null)
+  const [currentPaiement, setCurrentPaiement] = React.useState<Paiement | null>(null)
 
   const getExploitantName = (exploitantId: string) => {
     return exploitants?.find((e) => e.id === exploitantId)?.name || "Inconnu"
@@ -98,7 +107,6 @@ export default function ContractsPage() {
       const newExploitantRef = await addDoc(collection(firestore, 'exploitants'), { name: exploitantName });
       exploitantId = newExploitantRef.id;
     }
-
 
     const conventionData = {
       name: formData.get("name") as string,
@@ -125,26 +133,15 @@ export default function ContractsPage() {
     if (!currentConvention || !firestore) return
 
     try {
-      // Create a batch
       const batch = writeBatch(firestore)
-
-      // Get all lots for the convention
       const lotsQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'lots')));
-      
-      // Add each lot deletion to the batch
       lotsQuerySnapshot.forEach((lotDoc) => {
         batch.delete(lotDoc.ref);
       });
-
-      // Add the convention deletion to the batch
       const conventionRef = doc(firestore, 'conventions', currentConvention.id);
       batch.delete(conventionRef);
-
-      // Commit the batch
       await batch.commit();
-
       toast({ title: "Convention supprimée", description: "La convention et tous ses lots ont été supprimés." });
-
     } catch (error) {
       console.error("Erreur lors de la suppression de la convention et des lots : ", error);
       toast({ title: "Erreur", description: "La suppression a échoué.", variant: "destructive" });
@@ -192,14 +189,50 @@ export default function ContractsPage() {
   const handleDeleteLot = async () => {
     if (!currentLot || !selectedConvention || !firestore) return
     await deleteDoc(doc(firestore, 'conventions', selectedConvention.id, 'lots', currentLot.id))
-    toast({ title: "Lot supprimé", variant: "destructive" })
+    toast({ title: "Lot supprimé" })
     setDialogs({ ...dialogs, deleteLot: false })
     setCurrentLot(null)
+  }
+
+  const handleAddOrUpdatePaiement = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!selectedConvention || !firestore) return
+
+    const formData = new FormData(event.currentTarget)
+    const paiementData = {
+      numeroOrdre: formData.get("numeroOrdre") as string,
+      datePaiement: formData.get("datePaiement") as string,
+      montantPaiement: parseFloat(formData.get("montantPaiement") as string),
+      codePaiement: formData.get("codePaiement") as string,
+    };
+
+    const paiementsColRef = collection(firestore, 'conventions', selectedConvention.id, 'paiements')
+
+    if (currentPaiement) { // Update
+      const paiementRef = doc(paiementsColRef, currentPaiement.id)
+      await updateDoc(paiementRef, paiementData)
+      toast({ title: "Paiement mis à jour" })
+      setDialogs({ ...dialogs, editPaiement: false })
+    } else { // Add
+      await addDoc(paiementsColRef, paiementData)
+      toast({ title: "Paiement ajouté" })
+      setDialogs({ ...dialogs, addPaiement: false })
+    }
+    setCurrentPaiement(null)
+  }
+
+  const handleDeletePaiement = async () => {
+    if (!currentPaiement || !selectedConvention || !firestore) return
+    await deleteDoc(doc(firestore, 'conventions', selectedConvention.id, 'paiements', currentPaiement.id))
+    toast({ title: "Paiement supprimé" })
+    setDialogs({ ...dialogs, deletePaiement: false })
+    setCurrentPaiement(null)
   }
 
   const openDialog = (dialog: keyof typeof dialogs, data?: any) => {
     if (dialog.includes('Convention')) setCurrentConvention(data)
     if (dialog.includes('Lot')) setCurrentLot(data)
+    if (dialog.includes('Paiement')) setCurrentPaiement(data)
     setDialogs(prev => ({ ...prev, [dialog]: true }))
   }
 
@@ -207,28 +240,11 @@ export default function ContractsPage() {
     setDialogs(prev => ({ ...prev, [dialog]: false }))
     setCurrentConvention(null)
     setCurrentLot(null)
+    setCurrentPaiement(null)
   }
 
-  const communes = [
-    "Sidi Ali Benyoub",
-    "Tabia",
-    "Boukhanifis",
-    "Bedrabine El Mokrani",
-    "Chettouane Belaila",
-    "Ben Badis",
-    "Hassi Zahana",
-    "Sidi Daho des Zairs",
-    "Sidi Ali Boussidi",
-    "Lamtar",
-    "Aïn Kada"
-  ];
-
-  const especes = [
-    "Pin d'Alep",
-    "Eucalyptus",
-    "Chêne vert"
-  ]
-
+  const communes = ["Sidi Ali Benyoub", "Tabia", "Boukhanifis", "Bedrabine El Mokrani", "Chettouane Belaila", "Ben Badis", "Hassi Zahana", "Sidi Daho des Zairs", "Sidi Ali Boussidi", "Lamtar", "Aïn Kada"];
+  const especes = ["Pin d'Alep", "Eucalyptus", "Chêne vert"];
 
   return (
     <div className="flex flex-col gap-8">
@@ -333,7 +349,7 @@ export default function ContractsPage() {
                                 <TableHead className="text-right">Vol. BC (st)</TableHead>
                                 <TableHead className="text-right">Perches</TableHead>
                                 <TableHead className="text-right">Perchettes</TableHead>
-                                <TableHead className="w-[40px] text-right">Actions</TableHead>
+                                <TableHead className="w-auto text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -377,14 +393,58 @@ export default function ContractsPage() {
           </TabsContent>
           <TabsContent value="paiement">
             <Card>
-              <CardHeader>
-                <CardTitle>Volet Paiement</CardTitle>
-                <CardDescription>
-                  Détails des paiements pour la convention: {selectedConvention.name}.
-                </CardDescription>
+              <CardHeader  className="flex flex-row items-center">
+                <div className="grid gap-2">
+                  <CardTitle>Volet Paiement</CardTitle>
+                  <CardDescription>
+                    Détails des paiements pour la convention: {selectedConvention.name}.
+                  </CardDescription>
+                </div>
+                 <Button size="sm" className="ml-auto gap-1" onClick={() => openDialog('addPaiement')}>
+                    <PlusCircle className="h-3.5 w-3.5" />
+                    <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                        Ajouter un paiement
+                    </span>
+                </Button>
               </CardHeader>
               <CardContent>
-                 <p>Le contenu du volet de paiement sera bientôt disponible.</p>
+                 <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>N° Ordre</TableHead>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Code</TableHead>
+                            <TableHead className="text-right">Montant</TableHead>
+                            <TableHead className="w-auto text-right">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {paiements && paiements.length > 0 ? (
+                            paiements.map((p) => (
+                                <TableRow key={p.id}>
+                                    <TableCell>{p.numeroOrdre}</TableCell>
+                                    <TableCell>{p.datePaiement}</TableCell>
+                                    <TableCell>{p.codePaiement}</TableCell>
+                                    <TableCell className="text-right">{p.montantPaiement.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}</TableCell>
+                                    <TableCell className="text-right">
+                                        <div className="flex justify-end gap-2">
+                                            <Button variant="ghost" size="icon" onClick={() => openDialog('editPaiement', p)}>
+                                                <Pencil className="h-4 w-4" />
+                                            </Button>
+                                            <Button variant="ghost" size="icon" className="text-destructive" onClick={() => openDialog('deletePaiement', p)}>
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        ) : (
+                            <TableRow>
+                                <TableCell colSpan={5} className="text-center">Aucun paiement trouvé pour cette convention.</TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                 </Table>
               </CardContent>
             </Card>
           </TabsContent>
@@ -449,7 +509,7 @@ export default function ContractsPage() {
                </div>
                <div className="space-y-2">
                   <Label htmlFor="montant">Montant (DZD)</Label>
-                  <Input id="montant" name="montant" type="number" defaultValue={currentConvention?.montant} placeholder="50000" required />
+                  <Input id="montant" name="montant" type="number" step="0.01" defaultValue={currentConvention?.montant} placeholder="50000" required />
               </div>
               <Button type="submit" className="mt-4">Enregistrer</Button>
           </form>
@@ -569,6 +629,55 @@ export default function ContractsPage() {
               <DialogFooter>
                   <Button variant="outline" onClick={() => closeDialog('deleteLot')}>Annuler</Button>
                   <Button variant="destructive" onClick={handleDeleteLot}>Supprimer</Button>
+              </DialogFooter>
+          </DialogContent>
+      </Dialog>
+
+      {/* Paiement Add/Edit Dialog */}
+      <Dialog open={dialogs.addPaiement || dialogs.editPaiement} onOpenChange={(isOpen) => !isOpen && closeDialog(dialogs.addPaiement ? 'addPaiement' : 'editPaiement')}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>{currentPaiement ? "Modifier le" : "Nouveau"} Paiement</DialogTitle>
+            <DialogDescription>
+              Remplissez les informations pour le paiement de la convention "{selectedConvention?.name}".
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleAddOrUpdatePaiement} className="grid gap-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="numeroOrdre">N° Ordre</Label>
+                <Input id="numeroOrdre" name="numeroOrdre" defaultValue={currentPaiement?.numeroOrdre} placeholder="2024-123" required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="codePaiement">Code du paiement</Label>
+                <Input id="codePaiement" name="codePaiement" defaultValue={currentPaiement?.codePaiement} placeholder="QRT-543" required />
+              </div>
+               <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                      <Label htmlFor="datePaiement">Date du paiement</Label>
+                      <Input id="datePaiement" name="datePaiement" type="date" defaultValue={currentPaiement?.datePaiement} required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="montantPaiement">Montant (DZD)</Label>
+                    <Input id="montantPaiement" name="montantPaiement" type="number" step="0.01" defaultValue={currentPaiement?.montantPaiement} placeholder="25000" required />
+                  </div>
+               </div>
+              <Button type="submit" className="mt-4">Enregistrer</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+       {/* Paiement Delete Dialog */}
+      <Dialog open={dialogs.deletePaiement} onOpenChange={(isOpen) => !isOpen && closeDialog('deletePaiement')}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>Supprimer le paiement ?</DialogTitle>
+                  <DialogDescription>
+                      Cette action est irréversible. Êtes-vous sûr de vouloir supprimer le paiement n°{currentPaiement?.numeroOrdre} ?
+                  </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                  <Button variant="outline" onClick={() => closeDialog('deletePaiement')}>Annuler</Button>
+                  <Button variant="destructive" onClick={handleDeletePaiement}>Supprimer</Button>
               </DialogFooter>
           </DialogContent>
       </Dialog>

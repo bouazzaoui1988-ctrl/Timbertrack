@@ -1,4 +1,5 @@
 
+
 export type ExploitationLog = {
   id: string;
   location: string;
@@ -37,4 +38,12 @@ export type Convention = {
   date: string;
   montant: number;
   delai: string;
+};
+
+export type Paiement = {
+  id: string;
+  numeroOrdre: string;
+  datePaiement: string;
+  montantPaiement: number;
+  codePaiement: string;
 };

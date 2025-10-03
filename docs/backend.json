@@ -123,11 +123,35 @@
         "nombrePerches": { "type": "number" },
         "nombrePerchettes": { "type": "number" },
         "etatBois": {
-          "type": "string",
-          "enum": ["Sur pied", "Abattu"]
+          "type": "string"
         }
       },
       "required": ["numero", "commune", "foret", "lieuDit", "espece", "volumeBoisOeuvreM3", "volumeBoisIndustrieM3", "volumeBoisChauffageStere", "nombrePerches", "nombrePerchettes", "etatBois"]
+    },
+    "Paiement": {
+      "title": "Paiement",
+      "type": "object",
+      "description": "Represents a payment record for a convention.",
+      "properties": {
+        "numeroOrdre": {
+          "type": "string",
+          "description": "The order number of the payment."
+        },
+        "datePaiement": {
+          "type": "string",
+          "format": "date",
+          "description": "The date of the payment."
+        },
+        "montantPaiement": {
+          "type": "number",
+          "description": "The amount of the payment in DZD."
+        },
+        "codePaiement": {
+          "type": "string",
+          "description": "The payment code."
+        }
+      },
+      "required": ["numeroOrdre", "datePaiement", "montantPaiement", "codePaiement"]
     }
   },
   "auth": {
@@ -193,6 +217,13 @@
         "definition": {
           "schema": { "$ref": "#/backend/entities/Lot" },
           "description": "List of all lots for a specific convention."
+        }
+      },
+      {
+        "path": "/conventions/{conventionId}/paiements",
+        "definition": {
+          "schema": { "$ref": "#/backend/entities/Paiement" },
+          "description": "List of all payments for a specific convention."
         }
       }
     ],
