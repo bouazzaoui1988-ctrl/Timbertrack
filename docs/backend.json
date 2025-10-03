@@ -152,6 +152,29 @@
         }
       },
       "required": ["numeroOrdre", "datePaiement", "montantPaiement", "codePaiement"]
+    },
+    "Permis": {
+      "title": "Permis",
+      "type": "object",
+      "description": "Represents an exploitation permit.",
+      "properties": {
+        "numero": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["Exploiter", "Enlever"]
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "paiementId": {
+          "type": "string",
+          "description": "Reference to the associated payment record."
+        }
+      },
+      "required": ["numero", "type", "date", "paiementId"]
     }
   },
   "auth": {
@@ -224,6 +247,13 @@
         "definition": {
           "schema": { "$ref": "#/backend/entities/Paiement" },
           "description": "List of all payments for a specific convention."
+        }
+      },
+      {
+        "path": "/conventions/{conventionId}/permis",
+        "definition": {
+          "schema": { "$ref": "#/backend/entities/Permis" },
+          "description": "List of all permits for a specific convention."
         }
       }
     ],

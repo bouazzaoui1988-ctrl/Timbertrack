@@ -47,3 +47,11 @@ export type Paiement = {
   montantPaiement: number;
   codePaiement: string;
 };
+
+export type Permis = {
+  id: string;
+  numero: string;
+  type: 'Exploiter' | 'Enlever';
+  date: string;
+  paiementId: string;
+};

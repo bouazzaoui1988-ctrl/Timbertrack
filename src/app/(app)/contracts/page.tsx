@@ -37,7 +37,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import type { Convention, Exploitant, Lot, Paiement } from "@/lib/types"
+import type { Convention, Exploitant, Lot, Paiement, Permis } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
@@ -70,6 +70,11 @@ export default function ContractsPage() {
     selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'paiements')) : null
   , [firestore, selectedConvention])
   const { data: paiements } = useCollection<Paiement>(paiementsQuery)
+  
+  const permisQuery = useMemoFirebase(() =>
+    selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'permis')) : null
+  , [firestore, selectedConvention])
+  const { data: permis } = useCollection<Permis>(permisQuery)
 
   const { toast } = useToast()
 
@@ -84,10 +89,14 @@ export default function ContractsPage() {
     addPaiement: false,
     editPaiement: false,
     deletePaiement: false,
+    addPermis: false,
+    editPermis: false,
+    deletePermis: false,
   })
   const [currentConvention, setCurrentConvention] = React.useState<Convention | null>(null)
   const [currentLot, setCurrentLot] = React.useState<Lot | null>(null)
   const [currentPaiement, setCurrentPaiement] = React.useState<Paiement | null>(null)
+  const [currentPermis, setCurrentPermis] = React.useState<Permis | null>(null)
 
   const getExploitantName = (exploitantId: string) => {
     return exploitants?.find((e) => e.id === exploitantId)?.name || "Inconnu"
@@ -145,12 +154,17 @@ export default function ContractsPage() {
         batch.delete(paiementDoc.ref);
       });
 
+      const permisQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'permis')));
+      permisQuerySnapshot.forEach((permisDoc) => {
+        batch.delete(permisDoc.ref);
+      });
+
       const conventionRef = doc(firestore, 'conventions', currentConvention.id);
       batch.delete(conventionRef);
       
       await batch.commit();
 
-      toast({ title: "Convention supprimée", description: "La convention, ses lots et ses paiements ont été supprimés." });
+      toast({ title: "Convention supprimée", description: "La convention et tous ses documents associés ont été supprimés." });
     } catch (error) {
       console.error("Erreur lors de la suppression de la convention : ", error);
       toast({ title: "Erreur", description: "La suppression a échoué.", variant: "destructive" });
@@ -238,10 +252,47 @@ export default function ContractsPage() {
     setCurrentPaiement(null)
   }
 
+  const handleAddOrUpdatePermis = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!selectedConvention || !firestore) return
+
+    const formData = new FormData(event.currentTarget)
+    const permisData = {
+        numero: formData.get("numero") as string,
+        type: formData.get("type") as 'Exploiter' | 'Enlever',
+        date: formData.get("date") as string,
+        paiementId: formData.get("paiementId") as string,
+    };
+
+    const permisColRef = collection(firestore, 'conventions', selectedConvention.id, 'permis')
+
+    if (currentPermis) { // Update
+        const permisRef = doc(permisColRef, currentPermis.id);
+        await updateDoc(permisRef, permisData);
+        toast({ title: "Permis mis à jour" });
+        setDialogs({ ...dialogs, editPermis: false });
+    } else { // Add
+        await addDoc(permisColRef, permisData);
+        toast({ title: "Permis ajouté" });
+        setDialogs({ ...dialogs, addPermis: false });
+    }
+    setCurrentPermis(null);
+  };
+
+  const handleDeletePermis = async () => {
+    if (!currentPermis || !selectedConvention || !firestore) return;
+    await deleteDoc(doc(firestore, 'conventions', selectedConvention.id, 'permis', currentPermis.id));
+    toast({ title: "Permis supprimé" });
+    setDialogs({ ...dialogs, deletePermis: false });
+    setCurrentPermis(null);
+  };
+
+
   const openDialog = (dialog: keyof typeof dialogs, data?: any) => {
     if (dialog.includes('Convention')) setCurrentConvention(data)
     if (dialog.includes('Lot')) setCurrentLot(data)
     if (dialog.includes('Paiement')) setCurrentPaiement(data)
+    if (dialog.includes('Permis')) setCurrentPermis(data)
     setDialogs(prev => ({ ...prev, [dialog]: true }))
   }
 
@@ -250,10 +301,37 @@ export default function ContractsPage() {
     setCurrentConvention(null)
     setCurrentLot(null)
     setCurrentPaiement(null)
+    setCurrentPermis(null)
   }
 
   const communes = ["Sidi Ali Benyoub", "Tabia", "Boukhanifis", "Bedrabine El Mokrani", "Chettouane Belaila", "Ben Badis", "Hassi Zahana", "Sidi Daho des Zairs", "Sidi Ali Boussidi", "Lamtar", "Aïn Kada"];
   const especes = ["Pin d'Alep", "Eucalyptus", "Chêne vert"];
+
+  const PermisForm = ({ selectedPaiementId, onPaiementChange }: {selectedPaiementId?: string, onPaiementChange: (id: string) => void}) => {
+    const selectedPaiement = paiements?.find(p => p.id === selectedPaiementId);
+    return (
+      <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="paiementId">N° mandat de paiement</Label>
+            <Select name="paiementId" value={selectedPaiementId} onValueChange={onPaiementChange} required>
+                <SelectTrigger id="paiementId">
+                    <SelectValue placeholder="Sélectionnez un N° d'ordre" />
+                </SelectTrigger>
+                <SelectContent>
+                    {paiements?.map(p => (
+                        <SelectItem key={p.id} value={p.id}>{p.numeroOrdre}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+              <Label htmlFor="montantPaiementAuto">Montant du paiement</Label>
+              <Input id="montantPaiementAuto" name="montantPaiementAuto" readOnly value={selectedPaiement ? `${selectedPaiement.montantPaiement.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}` : "Sélectionnez un mandat"} />
+          </div>
+      </div>
+    )
+  }
+
 
   return (
     <div className="flex flex-col gap-8">
@@ -458,15 +536,64 @@ export default function ContractsPage() {
             </Card>
           </TabsContent>
           <TabsContent value="permis">
-            <Card>
-              <CardHeader>
-                <CardTitle>Volet Permis d'exploitation</CardTitle>
-                <CardDescription>
-                  Détails du permis d'exploitation pour la convention: {selectedConvention.name}.
-                </CardDescription>
+             <Card>
+              <CardHeader className="flex flex-row items-center">
+                  <div className="grid gap-2">
+                      <CardTitle>Volet Permis d'exploitation</CardTitle>
+                      <CardDescription>
+                          Gérer les permis d'exploitation pour la convention: {selectedConvention.name}.
+                      </CardDescription>
+                  </div>
+                  <Button size="sm" className="ml-auto gap-1" onClick={() => openDialog('addPermis')}>
+                      <PlusCircle className="h-3.5 w-3.5" />
+                      <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                          Ajouter un permis
+                      </span>
+                  </Button>
               </CardHeader>
               <CardContent>
-                <p>Le contenu du permis d'exploitation sera bientôt disponible.</p>
+                  <Table>
+                      <TableHeader>
+                          <TableRow>
+                              <TableHead>N° Permis</TableHead>
+                              <TableHead>Type</TableHead>
+                              <TableHead>Date</TableHead>
+                              <TableHead>N° Ordre Paiement</TableHead>
+                              <TableHead className="text-right">Montant</TableHead>
+                              <TableHead className="w-auto text-right">Actions</TableHead>
+                          </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                          {permis && permis.length > 0 ? (
+                              permis.map((p) => {
+                                  const paiement = paiements?.find(pa => pa.id === p.paiementId);
+                                  return (
+                                      <TableRow key={p.id}>
+                                          <TableCell>{p.numero}</TableCell>
+                                          <TableCell><Badge variant="outline">{p.type}</Badge></TableCell>
+                                          <TableCell>{p.date}</TableCell>
+                                          <TableCell>{paiement?.numeroOrdre}</TableCell>
+                                          <TableCell className="text-right">{paiement?.montantPaiement.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}</TableCell>
+                                          <TableCell className="text-right">
+                                              <div className="flex justify-end gap-2">
+                                                  <Button variant="ghost" size="icon" onClick={() => openDialog('editPermis', p)}>
+                                                      <Pencil className="h-4 w-4" />
+                                                  </Button>
+                                                  <Button variant="ghost" size="icon" className="text-destructive" onClick={() => openDialog('deletePermis', p)}>
+                                                      <Trash2 className="h-4 w-4" />
+                                                  </Button>
+                                              </div>
+                                          </TableCell>
+                                      </TableRow>
+                                  )
+                              })
+                          ) : (
+                              <TableRow>
+                                  <TableCell colSpan={6} className="text-center">Aucun permis trouvé pour cette convention.</TableCell>
+                              </TableRow>
+                          )}
+                      </TableBody>
+                  </Table>
               </CardContent>
             </Card>
           </TabsContent>
@@ -531,7 +658,7 @@ export default function ContractsPage() {
               <DialogHeader>
                   <DialogTitle>Supprimer la convention ?</DialogTitle>
                   <DialogDescription>
-                      Cette action est irréversible. Êtes-vous sûr de vouloir supprimer la convention "{currentConvention?.name}" ainsi que tous les lots et paiements associés ?
+                      Cette action est irréversible. Êtes-vous sûr de vouloir supprimer la convention "{currentConvention?.name}" ainsi que tous les documents associés ?
                   </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -701,8 +828,90 @@ export default function ContractsPage() {
           </DialogContent>
       </Dialog>
 
+      {/* Permis Add/Edit Dialog */}
+      <Dialog open={dialogs.addPermis || dialogs.editPermis} onOpenChange={(isOpen) => !isOpen && closeDialog(dialogs.addPermis ? 'addPermis' : 'editPermis')}>
+          <DialogContent className="sm:max-w-[600px]">
+              <DialogHeader>
+                  <DialogTitle>{currentPermis ? "Modifier le" : "Nouveau"} Permis d'Exploitation</DialogTitle>
+                  <DialogDescription>
+                      Remplissez les informations pour le permis de la convention "{selectedConvention?.name}".
+                  </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleAddOrUpdatePermis} className="grid gap-4 py-4">
+                   <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                           <Label htmlFor="numero">N° Permis</Label>
+                           <Input id="numero" name="numero" defaultValue={currentPermis?.numero} required />
+                        </div>
+                         <div className="space-y-2">
+                           <Label htmlFor="type">Type de Permis</Label>
+                           <Select name="type" defaultValue={currentPermis?.type} required>
+                               <SelectTrigger id="type">
+                                   <SelectValue placeholder="Sélectionnez un type" />
+                               </SelectTrigger>
+                               <SelectContent>
+                                   <SelectItem value="Exploiter">Exploiter</SelectItem>
+                                   <SelectItem value="Enlever">Enlever</SelectItem>
+                               </SelectContent>
+                           </Select>
+                        </div>
+                   </div>
+                   <div className="space-y-2">
+                       <Label htmlFor="date">Date du permis</Label>
+                       <Input id="date" name="date" type="date" defaultValue={currentPermis?.date} required />
+                   </div>
+                   
+                   <PermisFormWrapper />
+
+                  <Button type="submit" className="mt-4">Enregistrer le permis</Button>
+              </form>
+          </DialogContent>
+      </Dialog>
+
+       {/* Permis Delete Dialog */}
+      <Dialog open={dialogs.deletePermis} onOpenChange={(isOpen) => !isOpen && closeDialog('deletePermis')}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>Supprimer le permis ?</DialogTitle>
+                  <DialogDescription>
+                      Cette action est irréversible. Êtes-vous sûr de vouloir supprimer le permis n°{currentPermis?.numero} ?
+                  </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                  <Button variant="outline" onClick={() => closeDialog('deletePermis')}>Annuler</Button>
+                  <Button variant="destructive" onClick={handleDeletePermis}>Supprimer</Button>
+              </DialogFooter>
+          </DialogContent>
+      </Dialog>
+
     </div>
   )
-}
 
-    
+  function PermisFormWrapper() {
+      const [selectedPaiementId, setSelectedPaiementId] = React.useState(currentPermis?.paiementId || '');
+
+      const selectedPaiement = paiements?.find(p => p.id === selectedPaiementId);
+
+      return (
+          <div className="grid grid-cols-1 gap-4">
+              <div className="space-y-2">
+                  <Label htmlFor="paiementId">N° mandat de paiement</Label>
+                  <Select name="paiementId" value={selectedPaiementId} onValueChange={setSelectedPaiementId} required>
+                      <SelectTrigger id="paiementId">
+                          <SelectValue placeholder="Sélectionnez un N° d'ordre" />
+                      </SelectTrigger>
+                      <SelectContent>
+                          {paiements?.map(p => (
+                              <SelectItem key={p.id} value={p.id}>{p.numeroOrdre}</SelectItem>
+                          ))}
+                      </SelectContent>
+                  </Select>
+              </div>
+              <div className="space-y-2">
+                  <Label htmlFor="montantPaiementAuto">Montant du paiement</Label>
+                  <Input id="montantPaiementAuto" name="montantPaiementAuto" readOnly value={selectedPaiement ? `${selectedPaiement.montantPaiement.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}` : "Sélectionnez un mandat"} />
+              </div>
+          </div>
+      );
+  }
+}
