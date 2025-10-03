@@ -298,10 +298,11 @@ export default function ContractsPage() {
 
       {selectedConvention && (
         <Tabs defaultValue="lots" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="lots">Lots</TabsTrigger>
             <TabsTrigger value="paiement">Volet Paiement</TabsTrigger>
             <TabsTrigger value="permis">Volet Permis d'exploitation</TabsTrigger>
+            <TabsTrigger value="delai">Délai</TabsTrigger>
           </TabsList>
           <TabsContent value="lots">
             <Card>
@@ -397,6 +398,19 @@ export default function ContractsPage() {
               </CardHeader>
               <CardContent>
                 <p>Le contenu du permis d'exploitation sera bientôt disponible.</p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="delai">
+            <Card>
+              <CardHeader>
+                <CardTitle>Délai d'exploitation</CardTitle>
+                <CardDescription>
+                  Détails du délai d'exploitation pour la convention: {selectedConvention.name}.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p>Le contenu du volet du délai sera bientôt disponible.</p>
               </CardContent>
             </Card>
           </TabsContent>
@@ -562,5 +576,3 @@ export default function ContractsPage() {
     </div>
   )
 }
-
-    
