@@ -46,7 +46,9 @@ export default function ContractsPage() {
   const [conventions, setConventions] = React.useState(initialConventions)
   const [lots, setLots] = React.useState(initialLots)
   const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(conventions[0] || null)
-  const [open, setOpen] = React.useState(false)
+  const [openConventionDialog, setOpenConventionDialog] = React.useState(false)
+  const [openLotDialog, setOpenLotDialog] = React.useState(false)
+
   const { toast } = useToast()
 
   const getExploitantName = (exploitantId: string) => {
@@ -65,11 +67,40 @@ export default function ContractsPage() {
       delai: formData.get("delai") as string,
     }
     setConventions([newConvention, ...conventions])
-    setOpen(false)
+    setOpenConventionDialog(false)
     toast({
       title: "Convention Ajoutée",
       description: `La nouvelle convention "${newConvention.name}" a été créée.`,
     })
+  }
+
+  const handleAddLot = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!selectedConvention) return
+
+    const formData = new FormData(event.currentTarget)
+    const newLot: Lot = {
+      id: `LOT-${String(lots.length + 1).padStart(3, '0')}`,
+      conventionId: selectedConvention.id,
+      numero: formData.get("numero") as string,
+      commune: formData.get("commune") as string,
+      foret: formData.get("foret") as string,
+      lieuDit: formData.get("lieuDit") as string,
+      espece: formData.get("espece") as string,
+      volumeBoisOeuvreM3: parseFloat(formData.get("volumeBoisOeuvreM3") as string),
+      volumeBoisIndustrieM3: parseFloat(formData.get("volumeBoisIndustrieM3") as string),
+      volumeBoisChauffageStere: parseFloat(formData.get("volumeBoisChauffageStere") as string),
+      nombrePerches: parseInt(formData.get("nombrePerches") as string, 10),
+      nombrePerchettes: parseInt(formData.get("nombrePerchettes") as string, 10),
+      etatBois: formData.get("etatBois") as "Sur pied" | "Abattu",
+    };
+    
+    setLots([newLot, ...lots]);
+    setOpenLotDialog(false);
+    toast({
+      title: "Lot Ajouté",
+      description: `Le lot n°${newLot.numero} a été ajouté à la convention ${selectedConvention.name}.`,
+    });
   }
   
   const filteredLots = selectedConvention ? lots.filter(lot => lot.conventionId === selectedConvention.id) : [];
@@ -84,7 +115,7 @@ export default function ContractsPage() {
               Gérer les conventions de vente et les lots associés.
             </CardDescription>
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog open={openConventionDialog} onOpenChange={setOpenConventionDialog}>
             <DialogTrigger asChild>
               <Button asChild size="sm" className="ml-auto gap-1">
                 <div className="cursor-pointer">
@@ -185,9 +216,92 @@ export default function ContractsPage() {
 
       {selectedConvention && (
          <Card>
-            <CardHeader>
-                <CardTitle>Lots pour la convention : {selectedConvention.name}</CardTitle>
-                <CardDescription>Détails des lots pour la convention sélectionnée.</CardDescription>
+            <CardHeader className="flex flex-row items-center">
+                <div className="grid gap-2">
+                    <CardTitle>Lots pour la convention : {selectedConvention.name}</CardTitle>
+                    <CardDescription>Détails des lots pour la convention sélectionnée.</CardDescription>
+                </div>
+                 <Dialog open={openLotDialog} onOpenChange={setOpenLotDialog}>
+                    <DialogTrigger asChild>
+                    <Button size="sm" className="ml-auto gap-1">
+                        <PlusCircle className="h-3.5 w-3.5" />
+                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                            Ajouter un lot
+                        </span>
+                    </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[800px]">
+                        <DialogHeader>
+                            <DialogTitle>Nouveau Lot</DialogTitle>
+                            <DialogDescription>
+                                Ajouter les détails du lot pour la convention "{selectedConvention.name}".
+                            </DialogDescription>
+                        </DialogHeader>
+                        <form onSubmit={handleAddLot} className="grid gap-4 py-4">
+                           <div className="grid grid-cols-3 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="numero">N° Lot</Label>
+                                    <Input id="numero" name="numero" placeholder="A-201" required />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="commune">Commune</Label>
+                                    <Input id="commune" name="commune" placeholder="Strasbourg" required />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="foret">Forêt</Label>
+                                    <Input id="foret" name="foret" placeholder="Forêt Noire" required />
+                                </div>
+                            </div>
+                             <div className="grid grid-cols-3 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="lieuDit">Lieu-dit</Label>
+                                    <Input id="lieuDit" name="lieuDit" placeholder="Parcelle 22" required />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="espece">Espèce</Label>
+                                    <Input id="espece" name="espece" placeholder="Chêne" required />
+                                </div>
+                               <div className="space-y-2">
+                                <Label htmlFor="etatBois">État du bois</Label>
+                                <Select name="etatBois" required>
+                                    <SelectTrigger>
+                                    <SelectValue placeholder="Sélectionnez un état" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                    <SelectItem value="Sur pied">Sur pied</SelectItem>
+                                    <SelectItem value="Abattu">Abattu</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-3 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="volumeBoisOeuvreM3">Vol. BO (m³)</Label>
+                                    <Input id="volumeBoisOeuvreM3" name="volumeBoisOeuvreM3" type="number" step="0.01" defaultValue="0" required />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="volumeBoisIndustrieM3">Vol. BI (m³)</Label>
+                                    <Input id="volumeBoisIndustrieM3" name="volumeBoisIndustrieM3" type="number" step="0.01" defaultValue="0" required />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="volumeBoisChauffageStere">Vol. BC (st)</Label>
+                                    <Input id="volumeBoisChauffageStere" name="volumeBoisChauffageStere" type="number" step="0.1" defaultValue="0" required />
+                                </div>
+                            </div>
+                             <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="nombrePerches">Nombre de Perches</Label>
+                                    <Input id="nombrePerches" name="nombrePerches" type="number" defaultValue="0" required />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="nombrePerchettes">Nombre de Perchettes</Label>
+                                    <Input id="nombrePerchettes" name="nombrePerchettes" type="number" defaultValue="0" required />
+                                </div>
+                            </div>
+                            <Button type="submit" className="mt-4">Enregistrer le lot</Button>
+                        </form>
+                    </DialogContent>
+                </Dialog>
             </CardHeader>
             <CardContent className="overflow-x-auto">
                 <Table>
