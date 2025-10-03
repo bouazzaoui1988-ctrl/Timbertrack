@@ -37,7 +37,7 @@ export type Convention = {
   name: string;
   date: string;
   montant: number;
-  delai: string;
+  delaiInitial: number;
 };
 
 export type Paiement = {

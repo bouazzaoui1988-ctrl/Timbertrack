@@ -100,12 +100,12 @@
           "type": "number",
           "description": "Amount of the convention in DZD."
         },
-        "delai": {
-          "type": "string",
-          "format": "date"
+        "delaiInitial": {
+          "type": "number",
+          "description": "The initial exploitation period in days."
         }
       },
-      "required": ["name", "exploitantId", "date", "montant", "delai"]
+      "required": ["name", "exploitantId", "date", "montant", "delaiInitial"]
     },
     "Lot": {
       "title": "Lot",

@@ -113,7 +113,7 @@ export default function ContractsPage() {
       exploitantId: exploitantId,
       date: formData.get("date") as string,
       montant: parseFloat(formData.get("montant") as string),
-      delai: formData.get("delai") as string,
+      delaiInitial: parseInt(formData.get("delaiInitial") as string, 10),
     }
 
     if (currentConvention) { // Update
@@ -134,16 +134,25 @@ export default function ContractsPage() {
 
     try {
       const batch = writeBatch(firestore)
+      
       const lotsQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'lots')));
       lotsQuerySnapshot.forEach((lotDoc) => {
         batch.delete(lotDoc.ref);
       });
+
+      const paiementsQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'paiements')));
+      paiementsQuerySnapshot.forEach((paiementDoc) => {
+        batch.delete(paiementDoc.ref);
+      });
+
       const conventionRef = doc(firestore, 'conventions', currentConvention.id);
       batch.delete(conventionRef);
+      
       await batch.commit();
-      toast({ title: "Convention supprimée", description: "La convention et tous ses lots ont été supprimés." });
+
+      toast({ title: "Convention supprimée", description: "La convention, ses lots et ses paiements ont été supprimés." });
     } catch (error) {
-      console.error("Erreur lors de la suppression de la convention et des lots : ", error);
+      console.error("Erreur lors de la suppression de la convention : ", error);
       toast({ title: "Erreur", description: "La suppression a échoué.", variant: "destructive" });
     } finally {
       setDialogs({ ...dialogs, deleteConvention: false })
@@ -270,7 +279,7 @@ export default function ContractsPage() {
                 <TableHead>Nom</TableHead>
                 <TableHead>Exploitant</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead>Délai</TableHead>
+                <TableHead>Délai Initial (jours)</TableHead>
                 <TableHead className="text-right">Montant</TableHead>
                 <TableHead className="w-[40px]"></TableHead>
                 <TableHead className="w-auto text-right">Actions</TableHead>
@@ -288,7 +297,7 @@ export default function ContractsPage() {
                     {getExploitantName(convention.exploitantId)}
                   </TableCell>
                   <TableCell>{convention.date}</TableCell>
-                   <TableCell>{convention.delai}</TableCell>
+                   <TableCell>{convention.delaiInitial}</TableCell>
                   <TableCell className="text-right">
                     {convention.montant.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}
                   </TableCell>
@@ -502,9 +511,9 @@ export default function ContractsPage() {
                       <Label htmlFor="date">Date de la convention</Label>
                       <Input id="date" name="date" type="date" defaultValue={currentConvention?.date} required />
                   </div>
-                  <div className="space-y-2">
-                      <Label htmlFor="delai">Délai d'exploitation</Label>
-                      <Input id="delai" name="delai" type="date" defaultValue={currentConvention?.delai} required />
+                   <div className="space-y-2">
+                      <Label htmlFor="delaiInitial">Délai initial d'exploitation (jours)</Label>
+                      <Input id="delaiInitial" name="delaiInitial" type="number" defaultValue={currentConvention?.delaiInitial} required />
                   </div>
                </div>
                <div className="space-y-2">
@@ -522,7 +531,7 @@ export default function ContractsPage() {
               <DialogHeader>
                   <DialogTitle>Supprimer la convention ?</DialogTitle>
                   <DialogDescription>
-                      Cette action est irréversible. Êtes-vous sûr de vouloir supprimer la convention "{currentConvention?.name}" ainsi que tous les lots associés ?
+                      Cette action est irréversible. Êtes-vous sûr de vouloir supprimer la convention "{currentConvention?.name}" ainsi que tous les lots et paiements associés ?
                   </DialogDescription>
               </DialogHeader>
               <DialogFooter>
