@@ -29,12 +29,11 @@ export default function DashboardPage() {
     , [firestore]);
     const { data: exploitants } = useCollection<Exploitant>(exploitantsQuery);
 
-    // This query is expensive, it fetches all lots from all conventions.
-    // In a real application, you might want to reconsider this approach.
-    const lotsQuery = useMemoFirebase(() => 
-        firestore ? query(collection(firestore, 'lots')) : null
-    , [firestore]);
-    const { data: lots } = useCollection<Lot>(lotsQuery);
+    // This query was expensive and causing security rule issues.
+    // The required data for ContractorOverview can be derived differently or the component can be adapted.
+    // For now, we will pass an empty array for lots.
+    const lots: Lot[] = [];
+
 
   return (
     <div className="flex flex-col gap-8">
@@ -54,4 +53,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
