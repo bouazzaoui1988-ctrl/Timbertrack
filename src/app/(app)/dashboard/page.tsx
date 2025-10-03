@@ -5,18 +5,36 @@ import { StatsCards } from "./components/stats-cards";
 import { ExploitationTable } from "./components/exploitation-table";
 import { TimberChart } from "./components/timber-chart";
 import { ExploitationMap } from "./components/exploitation-map";
-import { useCollection, useFirestore } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, query } from "firebase/firestore";
 import type { Convention, Exploitant, Lot, ExploitationLog } from "@/lib/types";
 import { ContractorOverview } from "./components/contractor-overview";
+import * as React from "react";
 
 export default function DashboardPage() {
     const firestore = useFirestore();
 
-    const { data: exploitationLogs } = useCollection<ExploitationLog>(collection(firestore, 'exploitationLogs'));
-    const { data: conventions } = useCollection<Convention>(collection(firestore, 'conventions'));
-    const { data: exploitants } = useCollection<Exploitant>(collection(firestore, 'exploitants'));
-    const { data: lots } = useCollection<Lot>(collection(firestore, 'lots'));
+    const exploitationLogsQuery = useMemoFirebase(() => 
+      firestore ? query(collection(firestore, 'exploitationLogs')) : null
+    , [firestore]);
+    const { data: exploitationLogs } = useCollection<ExploitationLog>(exploitationLogsQuery);
+
+    const conventionsQuery = useMemoFirebase(() =>
+      firestore ? query(collection(firestore, 'conventions')) : null
+    , [firestore]);
+    const { data: conventions } = useCollection<Convention>(conventionsQuery);
+
+    const exploitantsQuery = useMemoFirebase(() =>
+      firestore ? query(collection(firestore, 'exploitants')) : null
+    , [firestore]);
+    const { data: exploitants } = useCollection<Exploitant>(exploitantsQuery);
+
+    // This query is expensive, it fetches all lots from all conventions.
+    // In a real application, you might want to reconsider this approach.
+    const lotsQuery = useMemoFirebase(() => 
+        firestore ? query(collection(firestore, 'lots')) : null
+    , [firestore]);
+    const { data: lots } = useCollection<Lot>(lotsQuery);
 
   return (
     <div className="flex flex-col gap-8">
@@ -36,3 +54,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+
