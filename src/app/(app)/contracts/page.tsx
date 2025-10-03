@@ -215,6 +215,15 @@ export default function ContractsPage() {
     setCurrentLot(null)
   }
 
+  const communes = [
+    // Daïra de Sidi Ali Benyoub
+    "Sidi Ali Benyoub", "Sidi Khaled", "Sidi Lahcene",
+    // Daïra de Ben Badis
+    "Ben Badis", "Bedrabine El Mokrani", "Chettouane Belaila", "Hassi Zahana",
+    // Daïra de Sidi Ali Boussidi
+    "Sidi Ali Boussidi", "Aïn Kada", "Lamtar", "Oued Sefioun", "Sidi Daho des Zairs"
+  ];
+
 
   return (
     <div className="flex flex-col gap-8">
@@ -433,7 +442,16 @@ export default function ContractsPage() {
                   </div>
                   <div className="space-y-2">
                       <Label htmlFor="commune">Commune</Label>
-                      <Input id="commune" name="commune" defaultValue={currentLot?.commune} placeholder="Strasbourg" required />
+                      <Select name="commune" defaultValue={currentLot?.commune} required>
+                        <SelectTrigger id="commune">
+                          <SelectValue placeholder="Sélectionnez une commune" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {communes.map(commune => (
+                            <SelectItem key={commune} value={commune}>{commune}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                   </div>
                   <div className="space-y-2">
                       <Label htmlFor="foret">Forêt</Label>
