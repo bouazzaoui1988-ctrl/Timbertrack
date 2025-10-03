@@ -45,7 +45,7 @@ import { Badge } from "@/components/ui/badge"
 export default function ContractsPage() {
   const [conventions, setConventions] = React.useState(initialConventions)
   const [lots, setLots] = React.useState(initialLots)
-  const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(conventions[0] || null)
+  const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null)
   const [openConventionDialog, setOpenConventionDialog] = React.useState(false)
   const [openLotDialog, setOpenLotDialog] = React.useState(false)
 
@@ -166,7 +166,7 @@ export default function ContractsPage() {
                     </div>
                  </div>
                  <div className="space-y-2">
-                    <Label htmlFor="montant">Montant (EUR)</Label>
+                    <Label htmlFor="montant">Montant (DZD)</Label>
                     <Input id="montant" name="montant" type="number" placeholder="50000" required />
                 </div>
                 <Button type="submit" className="mt-4">Enregistrer la convention</Button>
@@ -202,7 +202,7 @@ export default function ContractsPage() {
                   <TableCell>{convention.date}</TableCell>
                    <TableCell>{convention.delai}</TableCell>
                   <TableCell className="text-right">
-                    {convention.montant.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}
+                    {convention.montant.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}
                   </TableCell>
                    <TableCell>
                     <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
