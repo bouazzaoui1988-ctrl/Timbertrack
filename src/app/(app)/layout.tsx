@@ -1,5 +1,6 @@
 "use client"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import {
   AreaChart,
   Home,
@@ -32,12 +33,28 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { cn } from "@/lib/utils"
+
+const navLinks = [
+    { href: "/dashboard", icon: Home, label: "Tableau de bord" },
+    { href: "/contracts", icon: FileText, label: "Conventions" },
+    { href: "#", icon: Trees, label: "Journaux d'exploitation" },
+    { href: "#", icon: AreaChart, label: "Analyses" },
+]
+
+const pageTitles: { [key: string]: string } = {
+    "/dashboard": "Tableau de bord",
+    "/contracts": "Conventions",
+}
 
 export default function AppLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const pathname = usePathname()
+  const pageTitle = pageTitles[pathname] || "Tableau de bord"
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
       <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">
@@ -50,54 +67,22 @@ export default function AppLayout({
             <span className="sr-only">TimberTrack</span>
           </Link>
           <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Link
-                  href="/dashboard"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8 bg-accent text-accent-foreground"
-                >
-                  <Home className="h-5 w-5" />
-                  <span className="sr-only">Tableau de bord</span>
-                </Link>
-              </TooltipTrigger>
-              <TooltipContent side="right">Tableau de bord</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Link
-                  href="/contracts"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
-                >
-                  <FileText className="h-5 w-5" />
-                  <span className="sr-only">Contrats</span>
-                </Link>
-              </TooltipTrigger>
-              <TooltipContent side="right">Contrats</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Link
-                  href="#"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
-                >
-                  <Trees className="h-5 w-5" />
-                  <span className="sr-only">Journaux d'exploitation</span>
-                </Link>
-              </TooltipTrigger>
-              <TooltipContent side="right">Journaux d'exploitation</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Link
-                  href="#"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
-                >
-                  <AreaChart className="h-5 w-5" />
-                  <span className="sr-only">Analyses</span>
-                </Link>
-              </TooltipTrigger>
-              <TooltipContent side="right">Analyses</TooltipContent>
-            </Tooltip>
+            {navLinks.map(link => (
+                 <Tooltip key={link.href}>
+                 <TooltipTrigger asChild>
+                   <Link
+                     href={link.href}
+                     className={cn("flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8", {
+                        "bg-accent text-accent-foreground": pathname === link.href
+                     })}
+                   >
+                     <link.icon className="h-5 w-5" />
+                     <span className="sr-only">{link.label}</span>
+                   </Link>
+                 </TooltipTrigger>
+                 <TooltipContent side="right">{link.label}</TooltipContent>
+               </Tooltip>
+            ))}
           </TooltipProvider>
         </nav>
         <nav className="mt-auto flex flex-col items-center gap-4 px-2 sm:py-5">
@@ -135,34 +120,18 @@ export default function AppLayout({
                   <Logo className="h-5 w-5 transition-all group-hover:scale-110" />
                   <span className="sr-only">TimberTrack</span>
                 </Link>
-                <Link
-                  href="/dashboard"
-                  className="flex items-center gap-4 px-2.5 text-foreground"
-                >
-                  <Home className="h-5 w-5" />
-                  Tableau de bord
-                </Link>
-                 <Link
-                  href="/contracts"
-                  className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
-                >
-                  <FileText className="h-5 w-5" />
-                  Contrats
-                </Link>
-                <Link
-                  href="#"
-                  className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
-                >
-                  <Trees className="h-5 w-5" />
-                  Journaux d'exploitation
-                </Link>
-                <Link
-                  href="#"
-                  className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
-                >
-                  <AreaChart className="h-5 w-5" />
-                  Analyses
-                </Link>
+                {navLinks.map(link => (
+                    <Link
+                        key={link.href}
+                        href={link.href}
+                        className={cn("flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground", {
+                            "text-foreground": pathname === link.href
+                        })}
+                    >
+                        <link.icon className="h-5 w-5" />
+                        {link.label}
+                    </Link>
+                ))}
                 <Link
                   href="#"
                   className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
@@ -174,7 +143,7 @@ export default function AppLayout({
             </SheetContent>
           </Sheet>
           <div className="relative ml-auto flex-1 md:grow-0">
-             <h1 className="font-semibold text-lg">Tableau de bord</h1>
+             <h1 className="font-semibold text-lg">{pageTitle}</h1>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

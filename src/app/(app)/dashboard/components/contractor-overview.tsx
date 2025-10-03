@@ -16,25 +16,25 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Progress } from "@/components/ui/progress"
-import type { Convention, Contractor } from "@/lib/data"
+import type { Convention, Exploitant } from "@/lib/data"
 
 type ContractorOverviewProps = {
   conventions: Convention[]
-  contractors: Contractor[]
+  exploitants: Exploitant[]
 }
 
 export function ContractorOverview({
   conventions,
-  contractors,
+  exploitants,
 }: ContractorOverviewProps) {
-  const getContractorName = (contractorId: string) => {
-    return contractors.find((c) => c.id === contractorId)?.name || "Inconnu"
+  const getExploitantName = (exploitantId: string) => {
+    return exploitants.find((c) => c.id === exploitantId)?.name || "Inconnu"
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Vue d'ensemble des entrepreneurs</CardTitle>
+        <CardTitle>Vue d'ensemble des exploitants</CardTitle>
         <CardDescription>
           Suivi du volume de bois exploité par convention.
         </CardDescription>
@@ -43,7 +43,7 @@ export function ContractorOverview({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Entrepreneur</TableHead>
+              <TableHead>Exploitant</TableHead>
               <TableHead>Convention</TableHead>
               <TableHead className="text-center">Volume Exploité</TableHead>
               <TableHead className="text-right">Progression</TableHead>
@@ -54,7 +54,7 @@ export function ContractorOverview({
               <TableRow key={convention.id}>
                 <TableCell>
                   <div className="font-medium">
-                    {getContractorName(convention.contractorId)}
+                    {getExploitantName(convention.exploitantId)}
                   </div>
                 </TableCell>
                 <TableCell>{convention.name}</TableCell>
