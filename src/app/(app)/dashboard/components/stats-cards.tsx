@@ -30,39 +30,39 @@ export function StatsCards({ logs }: StatsCardsProps) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">
-            Total Quantity Harvested
+            Quantité Totale Récoltée
           </CardTitle>
           <Trees className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{totalQuantity.toFixed(1)} m³</div>
           <p className="text-xs text-muted-foreground">
-            from {totalLogs} recorded logs
+            provenant de {totalLogs} journaux enregistrés
           </p>
         </CardContent>
       </Card>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">
-            Most Common Wood Type
+            Type de Bois le Plus Courant
           </CardTitle>
           <Leaf className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{mostCommonWoodType}</div>
           <p className="text-xs text-muted-foreground">
-            Represents {woodTypeCounts[mostCommonWoodType] || 0} of {totalLogs} logs
+            Représente {woodTypeCounts[mostCommonWoodType] || 0} sur {totalLogs} journaux
           </p>
         </CardContent>
       </Card>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Recent Activity</CardTitle>
+          <CardTitle className="text-sm font-medium">Activité Récente</CardTitle>
           <Sprout className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">+ {logs.slice(0, 3).length} new logs</div>
-          <p className="text-xs text-muted-foreground">in the last 3 days</p>
+          <div className="text-2xl font-bold">+ {logs.slice(0, 3).length} nouveaux journaux</div>
+          <p className="text-xs text-muted-foreground">au cours des 3 derniers jours</p>
         </CardContent>
       </Card>
     </div>

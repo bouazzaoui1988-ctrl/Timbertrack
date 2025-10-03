@@ -7,6 +7,7 @@ import {
   PanelLeft,
   Settings,
   Trees,
+  FileText,
 } from "lucide-react"
 
 import {
@@ -56,10 +57,22 @@ export default function AppLayout({
                   className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8 bg-accent text-accent-foreground"
                 >
                   <Home className="h-5 w-5" />
-                  <span className="sr-only">Dashboard</span>
+                  <span className="sr-only">Tableau de bord</span>
                 </Link>
               </TooltipTrigger>
-              <TooltipContent side="right">Dashboard</TooltipContent>
+              <TooltipContent side="right">Tableau de bord</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Link
+                  href="/contracts"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
+                >
+                  <FileText className="h-5 w-5" />
+                  <span className="sr-only">Contrats</span>
+                </Link>
+              </TooltipTrigger>
+              <TooltipContent side="right">Contrats</TooltipContent>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -68,10 +81,10 @@ export default function AppLayout({
                   className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
                 >
                   <Trees className="h-5 w-5" />
-                  <span className="sr-only">Exploitation Logs</span>
+                  <span className="sr-only">Journaux d'exploitation</span>
                 </Link>
               </TooltipTrigger>
-              <TooltipContent side="right">Exploitation Logs</TooltipContent>
+              <TooltipContent side="right">Journaux d'exploitation</TooltipContent>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -80,10 +93,10 @@ export default function AppLayout({
                   className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
                 >
                   <AreaChart className="h-5 w-5" />
-                  <span className="sr-only">Analytics</span>
+                  <span className="sr-only">Analyses</span>
                 </Link>
               </TooltipTrigger>
-              <TooltipContent side="right">Analytics</TooltipContent>
+              <TooltipContent side="right">Analyses</TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </nav>
@@ -96,10 +109,10 @@ export default function AppLayout({
                   className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
                 >
                   <Settings className="h-5 w-5" />
-                  <span className="sr-only">Settings</span>
+                  <span className="sr-only">Paramètres</span>
                 </Link>
               </TooltipTrigger>
-              <TooltipContent side="right">Settings</TooltipContent>
+              <TooltipContent side="right">Paramètres</TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </nav>
@@ -110,7 +123,7 @@ export default function AppLayout({
             <SheetTrigger asChild>
               <Button size="icon" variant="outline" className="sm:hidden">
                 <PanelLeft className="h-5 w-5" />
-                <span className="sr-only">Toggle Menu</span>
+                <span className="sr-only">Ouvrir le menu</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="sm:max-w-xs">
@@ -127,34 +140,41 @@ export default function AppLayout({
                   className="flex items-center gap-4 px-2.5 text-foreground"
                 >
                   <Home className="h-5 w-5" />
-                  Dashboard
+                  Tableau de bord
+                </Link>
+                 <Link
+                  href="/contracts"
+                  className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
+                >
+                  <FileText className="h-5 w-5" />
+                  Contrats
                 </Link>
                 <Link
                   href="#"
                   className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
                 >
                   <Trees className="h-5 w-5" />
-                  Exploitation Logs
+                  Journaux d'exploitation
                 </Link>
                 <Link
                   href="#"
                   className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
                 >
                   <AreaChart className="h-5 w-5" />
-                  Analytics
+                  Analyses
                 </Link>
                 <Link
                   href="#"
                   className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
                 >
                   <Settings className="h-5 w-5" />
-                  Settings
+                  Paramètres
                 </Link>
               </nav>
             </SheetContent>
           </Sheet>
           <div className="relative ml-auto flex-1 md:grow-0">
-             <h1 className="font-semibold text-lg">Dashboard</h1>
+             <h1 className="font-semibold text-lg">Tableau de bord</h1>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -170,13 +190,13 @@ export default function AppLayout({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuLabel>Mon Compte</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>Settings</DropdownMenuItem>
+              <DropdownMenuItem>Paramètres</DropdownMenuItem>
               <DropdownMenuItem>Support</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link href="/login"><LogOut className="mr-2 h-4 w-4"/>Logout</Link>
+                <Link href="/login"><LogOut className="mr-2 h-4 w-4"/>Déconnexion</Link>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -33,7 +33,7 @@ export function TimberChart({ logs }: TimberChartProps) {
 
   const chartConfig = {
     quantity: {
-      label: "Quantity (m³)",
+      label: "Quantité (m³)",
       color: "hsl(var(--primary))",
     },
   }
@@ -41,8 +41,8 @@ export function TimberChart({ logs }: TimberChartProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Timber by Type</CardTitle>
-        <CardDescription>Total quantity of timber exploited by wood type.</CardDescription>
+        <CardTitle>Bois par Type</CardTitle>
+        <CardDescription>Quantité totale de bois exploité par type de bois.</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="h-64 w-full">

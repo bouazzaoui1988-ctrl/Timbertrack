@@ -28,10 +28,10 @@ import { Logo } from "@/components/icons";
 
 const formSchema = z.object({
   email: z.string().email({
-    message: "Please enter a valid email address.",
+    message: "Veuillez saisir une adresse e-mail valide.",
   }),
   password: z.string().min(6, {
-    message: "Password must be at least 6 characters.",
+    message: "Le mot de passe doit comporter au moins 6 caractères.",
   }),
 });
 
@@ -51,8 +51,8 @@ export default function LoginPage() {
     // Mock authentication
     console.log(values);
     toast({
-      title: "Login Successful",
-      description: "Redirecting to your dashboard...",
+      title: "Connexion réussie",
+      description: "Redirection vers votre tableau de bord...",
     });
     // In a real app, you'd perform authentication here.
     // On success, redirect to the dashboard.
@@ -70,9 +70,9 @@ export default function LoginPage() {
         </div>
         <Card className="w-full max-w-sm">
           <CardHeader>
-            <CardTitle className="text-2xl">Login</CardTitle>
+            <CardTitle className="text-2xl">Connexion</CardTitle>
             <CardDescription>
-              Enter your credentials to access your dashboard.
+              Entrez vos identifiants pour accéder à votre tableau de bord.
             </CardDescription>
           </CardHeader>
           <Form {...form}>
@@ -85,7 +85,7 @@ export default function LoginPage() {
                     <FormItem>
                       <FormLabel>Email</FormLabel>
                       <FormControl>
-                        <Input placeholder="name@example.com" {...field} />
+                        <Input placeholder="nom@example.com" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -96,7 +96,7 @@ export default function LoginPage() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Password</FormLabel>
+                      <FormLabel>Mot de passe</FormLabel>
                       <FormControl>
                         <Input type="password" placeholder="••••••••" {...field} />
                       </FormControl>
@@ -107,12 +107,12 @@ export default function LoginPage() {
               </CardContent>
               <CardFooter className="flex flex-col">
                 <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
-                  Sign In
+                  Se connecter
                 </Button>
                 <p className="mt-4 text-center text-sm text-muted-foreground">
-                    Don't have an account?{" "}
+                    Vous n'avez pas de compte ?{" "}
                     <a href="#" className="underline text-primary">
-                        Sign up
+                        S'inscrire
                     </a>
                 </p>
               </CardFooter>
