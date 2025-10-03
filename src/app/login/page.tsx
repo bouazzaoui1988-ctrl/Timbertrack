@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useAuth, useUser, initiateEmailSignIn } from "@/firebase";
+import { useAuth, useUser } from "@/firebase";
+import { signInWithEmailAndPassword } from "firebase/auth";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -43,9 +44,9 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const auth = useAuth();
-  const { user, isUserLoading, userError } = useUser();
+  const { user, isUserLoading } = useUser();
   const [firebaseError, setFirebaseError] = useState<string | null>(null);
-
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -61,11 +62,19 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-   useEffect(() => {
-    if (userError) {
-      // Map Firebase auth errors to friendlier messages
+  async function onLogin(values: z.infer<typeof loginSchema>) {
+    setFirebaseError(null);
+    setIsSubmitting(true);
+    try {
+      await signInWithEmailAndPassword(auth, values.email, values.password);
+      toast({
+        title: "Connexion réussie",
+        description: "Vous allez être redirigé.",
+      });
+      // The useEffect will handle the redirect
+    } catch (error: any) {
       let message = "Une erreur s'est produite. Veuillez réessayer.";
-      switch (userError.code) {
+      switch (error.code) {
         case 'auth/user-not-found':
         case 'auth/wrong-password':
         case 'auth/invalid-credential':
@@ -74,33 +83,23 @@ export default function LoginPage() {
         case 'auth/invalid-email':
            message = "L'adresse e-mail n'est pas valide.";
            break;
+        case 'auth/too-many-requests':
+            message = "Accès temporairement désactivé en raison de trop nombreuses tentatives. Réessayez plus tard.";
+            break;
       }
       setFirebaseError(message);
-    } else {
-        setFirebaseError(null);
+    } finally {
+        setIsSubmitting(false);
     }
-  }, [userError]);
-
-
-  function onLogin(values: z.infer<typeof loginSchema>) {
-    setFirebaseError(null);
-    initiateEmailSignIn(auth, values.email, values.password)
-    toast({
-      title: "Connexion en cours...",
-      description: "Veuillez patienter.",
-    });
   }
-  
 
   if (isUserLoading || user) {
-    // Show a loading indicator or nothing while checking auth state or redirecting
     return (
       <div className="flex min-h-screen w-full items-center justify-center bg-muted/40">
         <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
       </div>
     );
   }
-
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
@@ -134,7 +133,7 @@ export default function LoginPage() {
                     <FormItem>
                       <FormLabel>Email</FormLabel>
                       <FormControl>
-                        <Input placeholder="nom@example.com" {...field} />
+                        <Input placeholder="nom@example.com" {...field} disabled={isSubmitting} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -147,7 +146,7 @@ export default function LoginPage() {
                     <FormItem>
                       <FormLabel>Mot de passe</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="••••••••" {...field} />
+                        <Input type="password" placeholder="••••••••" {...field} disabled={isSubmitting}/>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -155,7 +154,8 @@ export default function LoginPage() {
                 />
               </CardContent>
               <CardFooter className="flex flex-col">
-                <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
+                <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" disabled={isSubmitting}>
+                   {isSubmitting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : null}
                   Se connecter
                 </Button>
               </CardFooter>
