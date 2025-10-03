@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "ExploitationRecord": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ExploitationRecord",
+      "type": "object",
+      "description": "Represents a record of timber exploitation activities.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the exploitation record."
+        },
+        "location": {
+          "type": "string",
+          "description": "Geographic location of the exploitation area."
+        },
+        "woodType": {
+          "type": "string",
+          "description": "Type of wood being exploited (e.g., Oak, Pine, etc.)."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Quantity of wood exploited, measured in cubic meters or other unit."
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of the exploitation activity.",
+          "format": "date-time"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who recorded this exploitation. (Relationship: User 1:N ExploitationRecord)"
+        }
+      },
+      "required": [
+        "id",
+        "location",
+        "woodType",
+        "quantity",
+        "date",
+        "userId"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the TimberTrack application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "username": {
+          "type": "string",
+          "description": "Username of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile data. Only the authenticated user can read/write their own profile. Includes userId as a param.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/exploitationRecords/{exploitationRecordId}",
+        "definition": {
+          "entityName": "ExploitationRecord",
+          "schema": {
+            "$ref": "#/backend/entities/ExploitationRecord"
+          },
+          "description": "Stores exploitation records for each user. Only the authenticated user can read/write their own exploitation records. Includes userId as a param.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "exploitationRecordId",
+              "description": "The unique identifier of the exploitation record."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure secure and scalable management of timber exploitation records within the TimberTrack application. Authorization Independence is achieved by storing each `ExploitationRecord` under a path derived from the user's ID (`/users/{userId}/exploitationRecords/{exploitationRecordId}`). This eliminates the need for `get()` calls in security rules because access control is directly tied to the user's ownership of the records. All records under the `exploitationRecords` collection are owned by the user identified in the path. This prevents other users from accessing or manipulating the records. Segregation ensures that all documents within a given collection have the same security requirements, simplifying security rule definitions and making the application more secure and debuggable.  The structure also supports the required QAPs. By using a hierarchical structure with user-specific subcollections, we ensure secure listing operations since rules can simply check if `request.auth.uid == userId`."
+  }
+}

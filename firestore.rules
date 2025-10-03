@@ -1,0 +1,74 @@
+/**
+ * @fileoverview Firestore Security Rules for TimberTrack application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for both user profiles and exploitation records.
+ * Users can only access their own data.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profile information.
+ * - /users/{userId}/exploitationRecords/{exploitationRecordId}: Stores exploitation records for a specific user.
+ *
+ * Key Security Decisions:
+ * - User listing is implicitly disallowed (no top-level `list` rule for `/users`).
+ * - All data is private to the owning user.
+ *
+ * Denormalization for Authorization:
+ * The `userId` is included in both the `/users/{userId}` path and the `exploitationRecords/{exploitationRecordId}` documents.
+ * This allows for efficient ownership checks without additional `get()` operations.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Controls access to user profile documents.
+     * @path /users/{userId}
+     * @allow (create) - Authenticated user creates their own profile with matching userId.
+     * @allow (get, update, delete) - Authenticated user reads, updates, or deletes their own profile.
+     * @deny (create) - Authenticated user attempts to create a profile with a mismatched userId.
+     * @deny (get, update, delete) - Authenticated user attempts to read, update, or delete another user's profile.
+     * @principle Enforces document ownership for user profiles.
+     */
+    match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isSignedIn() && isOwner(userId) && resource.data.id == userId;
+      allow delete: if isSignedIn() && isOwner(userId) && resource.data.id == userId;
+    }
+
+    /**
+     * @description Controls access to exploitation records within a user's profile.
+     * @path /users/{userId}/exploitationRecords/{exploitationRecordId}
+     * @allow (create) - Authenticated user creates an exploitation record under their own userId.
+     * @allow (get, update, delete) - Authenticated user reads, updates, or deletes their own exploitation records.
+     * @allow (list) - Authenticated user lists their own exploitation records.
+     * @deny (create) - Authenticated user attempts to create an exploitation record under another user's userId.
+     * @deny (get, update, delete) - Authenticated user attempts to read, update, or delete another user's exploitation records.
+     * @principle Enforces document ownership for exploitation records.
+     */
+    match /users/{userId}/exploitationRecords/{exploitationRecordId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isSignedIn() {
+        return request.auth != null;
+      }
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isSignedIn() && isOwner(userId) && resource.data.userId == userId;
+      allow delete: if isSignedIn() && isOwner(userId) && resource.data.userId == userId;
+    }
+  }
+}
