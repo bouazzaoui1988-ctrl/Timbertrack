@@ -15,20 +15,27 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Progress } from "@/components/ui/progress"
-import type { Convention, Exploitant } from "@/lib/data"
+import type { Convention, Exploitant, Lot } from "@/lib/data"
 
 type ContractorOverviewProps = {
   conventions: Convention[]
   exploitants: Exploitant[]
+  lots: Lot[]
 }
 
 export function ContractorOverview({
   conventions,
   exploitants,
+  lots
 }: ContractorOverviewProps) {
   const getExploitantName = (exploitantId: string) => {
     return exploitants.find((c) => c.id === exploitantId)?.name || "Inconnu"
+  }
+
+  const getConventionVolume = (conventionId: string) => {
+    return lots
+      .filter((lot) => lot.conventionId === conventionId)
+      .reduce((total, lot) => total + lot.volumeBoisOeuvreM3, 0)
   }
 
   return (
@@ -36,7 +43,7 @@ export function ContractorOverview({
       <CardHeader>
         <CardTitle>Vue d'ensemble des exploitants</CardTitle>
         <CardDescription>
-          Suivi du volume de bois exploité par convention.
+          Suivi du volume de bois d'oeuvre par convention.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -45,43 +52,26 @@ export function ContractorOverview({
             <TableRow>
               <TableHead>Exploitant</TableHead>
               <TableHead>Convention</TableHead>
-              <TableHead className="text-center">Volume Exploité</TableHead>
-              <TableHead className="text-right">Progression</TableHead>
+              <TableHead className="text-right">Volume de Bois d'Oeuvre (m³)</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {conventions.map((convention) => (
-              <TableRow key={convention.id}>
-                <TableCell>
-                  <div className="font-medium">
-                    {getExploitantName(convention.exploitantId)}
-                  </div>
-                </TableCell>
-                <TableCell>{convention.name}</TableCell>
-                <TableCell className="text-center">
-                  {convention.exploitedVolume.toFixed(1)} /{" "}
-                  {convention.totalVolume.toFixed(1)} m³
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex items-center gap-2">
-                    <Progress
-                      value={
-                        (convention.exploitedVolume / convention.totalVolume) *
-                        100
-                      }
-                      className="h-2 flex-1"
-                    />
-                    <span className="text-xs text-muted-foreground w-12 text-right">
-                      {(
-                        (convention.exploitedVolume / convention.totalVolume) *
-                        100
-                      ).toFixed(0)}
-                      %
-                    </span>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
+            {conventions.map((convention) => {
+              const totalVolume = getConventionVolume(convention.id)
+              return (
+                <TableRow key={convention.id}>
+                  <TableCell>
+                    <div className="font-medium">
+                      {getExploitantName(convention.exploitantId)}
+                    </div>
+                  </TableCell>
+                  <TableCell>{convention.name}</TableCell>
+                  <TableCell className="text-right">
+                    {totalVolume.toFixed(2)} m³
+                  </TableCell>
+                </TableRow>
+              )
+            })}
           </TableBody>
         </Table>
       </CardContent>

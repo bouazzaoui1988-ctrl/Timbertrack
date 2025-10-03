@@ -39,6 +39,7 @@ import {
 import { conventions as initialConventions, exploitants, lots as initialLots } from "@/lib/data"
 import type { Convention, Exploitant, Lot } from "@/lib/data"
 import { cn } from "@/lib/utils"
+import { Badge } from "@/components/ui/badge"
 
 
 export default function ContractsPage() {
@@ -59,11 +60,9 @@ export default function ContractsPage() {
       id: `CONV-${String(conventions.length + 1).padStart(3, "0")}`,
       name: formData.get("name") as string,
       exploitantId: formData.get("exploitantId") as string,
-      totalVolume: parseFloat(formData.get("totalVolume") as string),
       date: formData.get("date") as string,
       montant: parseFloat(formData.get("montant") as string),
       delai: formData.get("delai") as string,
-      exploitedVolume: 0,
     }
     setConventions([newConvention, ...conventions])
     setOpen(false)
@@ -135,16 +134,10 @@ export default function ContractsPage() {
                         <Input id="delai" name="delai" type="date" required />
                     </div>
                  </div>
-                 <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="montant">Montant (EUR)</Label>
-                        <Input id="montant" name="montant" type="number" placeholder="50000" required />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="totalVolume">Volume Total (m³)</Label>
-                        <Input id="totalVolume" name="totalVolume" type="number" step="0.1" placeholder="1000.0" required />
-                    </div>
-                 </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="montant">Montant (EUR)</Label>
+                    <Input id="montant" name="montant" type="number" placeholder="50000" required />
+                </div>
                 <Button type="submit" className="mt-4">Enregistrer la convention</Button>
               </form>
             </DialogContent>
@@ -160,7 +153,6 @@ export default function ContractsPage() {
                 <TableHead>Date</TableHead>
                 <TableHead>Délai</TableHead>
                 <TableHead className="text-right">Montant</TableHead>
-                <TableHead className="text-right">Volume Total (m³)</TableHead>
                 <TableHead className="w-[40px]"></TableHead>
               </TableRow>
             </TableHeader>
@@ -181,9 +173,6 @@ export default function ContractsPage() {
                   <TableCell className="text-right">
                     {convention.montant.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}
                   </TableCell>
-                  <TableCell className="text-right">
-                    {convention.totalVolume.toFixed(1)}
-                  </TableCell>
                    <TableCell>
                     <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
                    </TableCell>
@@ -198,14 +187,23 @@ export default function ContractsPage() {
          <Card>
             <CardHeader>
                 <CardTitle>Lots pour la convention : {selectedConvention.name}</CardTitle>
-                <CardDescription>Détails des lots titulaires pour la convention sélectionnée.</CardDescription>
+                <CardDescription>Détails des lots pour la convention sélectionnée.</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="overflow-x-auto">
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Numéro du Lot</TableHead>
-                            <TableHead className="text-right">Volume (m³)</TableHead>
+                            <TableHead>N° Lot</TableHead>
+                            <TableHead>Commune</TableHead>
+                            <TableHead>Forêt</TableHead>
+                            <TableHead>Lieu-dit</TableHead>
+                            <TableHead>Espèce</TableHead>
+                            <TableHead>État</TableHead>
+                            <TableHead className="text-right">Vol. BO (m³)</TableHead>
+                            <TableHead className="text-right">Vol. BI (m³)</TableHead>
+                            <TableHead className="text-right">Vol. BC (st)</TableHead>
+                            <TableHead className="text-right">Perches</TableHead>
+                            <TableHead className="text-right">Perchettes</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -213,12 +211,23 @@ export default function ContractsPage() {
                             filteredLots.map((lot) => (
                                 <TableRow key={lot.id}>
                                     <TableCell className="font-medium">{lot.numero}</TableCell>
-                                    <TableCell className="text-right">{lot.volume.toFixed(1)}</TableCell>
+                                    <TableCell>{lot.commune}</TableCell>
+                                    <TableCell>{lot.foret}</TableCell>
+                                    <TableCell>{lot.lieuDit}</TableCell>
+                                    <TableCell>{lot.espece}</TableCell>
+                                    <TableCell>
+                                      <Badge variant={lot.etatBois === 'Sur pied' ? 'secondary' : 'default'}>{lot.etatBois}</Badge>
+                                    </TableCell>
+                                    <TableCell className="text-right">{lot.volumeBoisOeuvreM3.toFixed(2)}</TableCell>
+                                    <TableCell className="text-right">{lot.volumeBoisIndustrieM3.toFixed(2)}</TableCell>
+                                    <TableCell className="text-right">{lot.volumeBoisChauffageStere.toFixed(1)}</TableCell>
+                                    <TableCell className="text-right">{lot.nombrePerches}</TableCell>
+                                    <TableCell className="text-right">{lot.nombrePerchettes}</TableCell>
                                 </TableRow>
                             ))
                         ) : (
                             <TableRow>
-                                <TableCell colSpan={2} className="text-center">Aucun lot trouvé pour cette convention.</TableCell>
+                                <TableCell colSpan={11} className="text-center">Aucun lot trouvé pour cette convention.</TableCell>
                             </TableRow>
                         )}
                     </TableBody>

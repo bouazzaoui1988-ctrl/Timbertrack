@@ -16,15 +16,23 @@ export type Lot = {
   id: string;
   conventionId: string;
   numero: string;
-  volume: number;
+  commune: string;
+  foret: string;
+  lieuDit: string;
+  espece: string;
+  volumeBoisOeuvreM3: number;
+  volumeBoisIndustrieM3: number;
+  volumeBoisChauffageStere: number;
+  nombrePerches: number;
+  nombrePerchettes: number;
+  etatBois: "Sur pied" | "Abattu";
 };
+
 
 export type Convention = {
   id: string;
   exploitantId: string;
   name: string;
-  totalVolume: number; // in cubic meters
-  exploitedVolume: number; // in cubic meters
   date: string;
   montant: number;
   delai: string;
@@ -42,8 +50,6 @@ export const conventions: Convention[] = [
     id: "CONV-001",
     exploitantId: "EXP-001",
     name: "Convention 2024 - Forêt Noire",
-    totalVolume: 1000,
-    exploitedVolume: 450.5,
     date: "2024-01-15",
     montant: 50000,
     delai: "2024-12-31",
@@ -52,8 +58,6 @@ export const conventions: Convention[] = [
     id: "CONV-002",
     exploitantId: "EXP-002",
     name: "Convention 2024 - Pins Chuchotants",
-    totalVolume: 800,
-    exploitedVolume: 200.0,
     date: "2024-02-01",
     montant: 40000,
     delai: "2024-10-31",
@@ -62,8 +66,6 @@ export const conventions: Convention[] = [
     id: "CONV-003",
     exploitantId: "EXP-003",
     name: "Convention 2024 - Crête d'Érable",
-    totalVolume: 1200,
-    exploitedVolume: 750.8,
     date: "2024-03-20",
     montant: 65000,
     delai: "2025-03-19",
@@ -72,8 +74,6 @@ export const conventions: Convention[] = [
     id: "CONV-004",
     exploitantId: "EXP-001",
     name: "Convention 2023 - Forêt Noire",
-    totalVolume: 900,
-    exploitedVolume: 900,
     date: "2023-01-20",
     montant: 48000,
     delai: "2023-12-31",
@@ -81,14 +81,14 @@ export const conventions: Convention[] = [
 ];
 
 export const lots: Lot[] = [
-    { id: 'LOT-001', conventionId: 'CONV-001', numero: 'A-101', volume: 150 },
-    { id: 'LOT-002', conventionId: 'CONV-001', numero: 'A-102', volume: 200 },
-    { id: 'LOT-003', conventionId: 'CONV-001', numero: 'A-103', volume: 100.5 },
-    { id: 'LOT-004', conventionId: 'CONV-002', numero: 'B-201', volume: 200 },
-    { id: 'LOT-005', conventionId: 'CONV-003', numero: 'C-301', volume: 300 },
-    { id: 'LOT-006', conventionId: 'CONV-003', numero: 'C-302', volume: 450.8 },
-    { id: 'LOT-007', conventionId: 'CONV-004', numero: 'D-401', volume: 500 },
-    { id: 'LOT-008', conventionId: 'CONV-004', numero: 'D-402', volume: 400 },
+    { id: 'LOT-001', conventionId: 'CONV-001', numero: 'A-101', commune: 'Strasbourg', foret: 'Forêt Noire', lieuDit: 'Parcelle 12', espece: 'Chêne', volumeBoisOeuvreM3: 120, volumeBoisIndustrieM3: 30, volumeBoisChauffageStere: 10, nombrePerches: 50, nombrePerchettes: 100, etatBois: 'Sur pied' },
+    { id: 'LOT-002', conventionId: 'CONV-001', numero: 'A-102', commune: 'Strasbourg', foret: 'Forêt Noire', lieuDit: 'Parcelle 15', espece: 'Hêtre', volumeBoisOeuvreM3: 150, volumeBoisIndustrieM3: 50, volumeBoisChauffageStere: 20, nombrePerches: 70, nombrePerchettes: 120, etatBois: 'Abattu' },
+    { id: 'LOT-003', conventionId: 'CONV-001', numero: 'A-103', commune: 'Colmar', foret: 'Forêt de la Robertsau', lieuDit: 'Secteur Nord', espece: 'Pin', volumeBoisOeuvreM3: 80, volumeBoisIndustrieM3: 20.5, volumeBoisChauffageStere: 5, nombrePerches: 40, nombrePerchettes: 80, etatBois: 'Sur pied' },
+    { id: 'LOT-004', conventionId: 'CONV-002', numero: 'B-201', commune: 'Mulhouse', foret: 'Pins Chuchotants', lieuDit: 'Clairière Ouest', espece: 'Pin Sylvestre', volumeBoisOeuvreM3: 200, volumeBoisIndustrieM3: 0, volumeBoisChauffageStere: 0, nombrePerches: 0, nombrePerchettes: 0, etatBois: 'Sur pied' },
+    { id: 'LOT-005', conventionId: 'CONV-003', numero: 'C-301', commune: 'Nancy', foret: 'Crête d\'Érable', lieuDit: 'Mont-Sud', espece: 'Érable', volumeBoisOeuvreM3: 300, volumeBoisIndustrieM3: 0, volumeBoisChauffageStere: 0, nombrePerches: 0, nombrePerchettes: 0, etatBois: 'Abattu' },
+    { id: 'LOT-006', conventionId: 'CONV-003', numero: 'C-302', commune: 'Metz', foret: 'Forêt Domaniale', lieuDit: 'La sapinière', espece: 'Sapin', volumeBoisOeuvreM3: 450.8, volumeBoisIndustrieM3: 0, volumeBoisChauffageStere: 0, nombrePerches: 0, nombrePerchettes: 0, etatBois: 'Sur pied' },
+    { id: 'LOT-007', conventionId: 'CONV-004', numero: 'D-401', commune: 'Strasbourg', foret: 'Forêt Noire', lieuDit: 'Parcelle 1', espece: 'Chêne', volumeBoisOeuvreM3: 500, volumeBoisIndustrieM3: 0, volumeBoisChauffageStere: 0, nombrePerches: 0, nombrePerchettes: 0, etatBois: 'Abattu' },
+    { id: 'LOT-008', conventionId: 'CONV-004', numero: 'D-402', commune: 'Strasbourg', foret: 'Forêt Noire', lieuDit: 'Parcelle 2', espece: 'Hêtre', volumeBoisOeuvreM3: 400, volumeBoisIndustrieM3: 0, volumeBoisChauffageStere: 0, nombrePerches: 0, nombrePerchettes: 0, etatBois: 'Abattu' },
 ]
 
 
