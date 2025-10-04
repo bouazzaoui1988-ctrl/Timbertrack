@@ -174,15 +174,18 @@
           "type": "string",
           "description": "Reference to the associated payment record."
         },
-        "lotId": {
-            "type": "string",
-            "description": "The ID of the base lot this permit refers to."
+        "lotIds": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The IDs of the base lots this permit refers to."
         },
         "volumeBoisOeuvreM3": { "type": "number" },
         "volumeBoisIndustrieM3": { "type": "number" },
-        "volumeBoisChauffageStere": { "type": "number" }
+        "volumeBoisChauffageStere": { "type": "number" },
+        "nombrePerches": { "type": "number" },
+        "nombrePerchettes": { "type": "number" }
       },
-      "required": ["numero", "type", "date", "paiementId", "lotId", "volumeBoisOeuvreM3", "volumeBoisIndustrieM3", "volumeBoisChauffageStere"]
+      "required": ["numero", "type", "date", "paiementId", "lotIds", "volumeBoisOeuvreM3", "volumeBoisIndustrieM3", "volumeBoisChauffageStere", "nombrePerches", "nombrePerchettes"]
     }
   },
   "auth": {
