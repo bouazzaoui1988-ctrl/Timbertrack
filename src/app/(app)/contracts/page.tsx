@@ -430,9 +430,9 @@ export default function ContractsPage() {
                                         <TableCell>
                                           <Badge variant={lot.etatBois === 'Sur pied' ? 'secondary' : 'default'}>{lot.etatBois}</Badge>
                                         </TableCell>
-                                        <TableCell className="text-right">{lot.volumeBoisOeuvreM3.toFixed(2)}</TableCell>
-                                        <TableCell className="text-right">{lot.volumeBoisIndustrieM3.toFixed(2)}</TableCell>
-                                        <TableCell className="text-right">{lot.volumeBoisChauffageStere.toFixed(1)}</TableCell>
+                                        <TableCell className="text-right">{(lot.volumeBoisOeuvreM3 || 0).toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">{(lot.volumeBoisIndustrieM3 || 0).toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">{(lot.volumeBoisChauffageStere || 0).toFixed(1)}</TableCell>
                                         <TableCell className="text-right">{lot.nombrePerches}</TableCell>
                                         <TableCell className="text-right">{lot.nombrePerchettes}</TableCell>
                                         <TableCell className="text-right">
@@ -565,9 +565,9 @@ export default function ContractsPage() {
                                               </Tooltip>
                                             </TooltipProvider>
                                           </TableCell>
-                                          <TableCell className="text-right">{p.volumeBoisOeuvreM3.toFixed(2)}</TableCell>
-                                          <TableCell className="text-right">{p.volumeBoisIndustrieM3.toFixed(2)}</TableCell>
-                                          <TableCell className="text-right">{p.volumeBoisChauffageStere.toFixed(1)}</TableCell>
+                                          <TableCell className="text-right">{(p.volumeBoisOeuvreM3 || 0).toFixed(2)}</TableCell>
+                                          <TableCell className="text-right">{(p.volumeBoisIndustrieM3 || 0).toFixed(2)}</TableCell>
+                                          <TableCell className="text-right">{(p.volumeBoisChauffageStere || 0).toFixed(1)}</TableCell>
                                           <TableCell className="text-right">
                                               <div className="flex justify-end gap-2">
                                                   <Button variant="ghost" size="icon" onClick={() => openDialog('editPermis', p)}>
@@ -966,3 +966,5 @@ function PermisFormFields({
     </>
   );
 }
+
+    
