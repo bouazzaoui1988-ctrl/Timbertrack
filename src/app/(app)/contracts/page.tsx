@@ -2,7 +2,7 @@
 "use client"
 
 import * as React from "react"
-import { PlusCircle, ChevronsUpDown, Pencil, Trash2 } from "lucide-react"
+import { PlusCircle, ChevronsUpDown, Pencil, Trash2, ChevronDown, ChevronRight } from "lucide-react"
 import {
   Card,
   CardContent,
@@ -36,6 +36,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFooter
 } from "@/components/ui/table"
 import type { Convention, Exploitant, Lot, Paiement, Permis, PermisLotDetail } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -45,6 +46,7 @@ import { collection, doc, addDoc, updateDoc, deleteDoc, query, getDocs, writeBat
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
 export default function ContractsPage() {
   const firestore = useFirestore()
@@ -303,6 +305,14 @@ export default function ContractsPage() {
 
   const communes = ["Sidi Ali Benyoub", "Tabia", "Boukhanifis", "Bedrabine El Mokrani", "Chettouane Belaila", "Ben Badis", "Hassi Zahana", "Sidi Daho des Zairs", "Sidi Ali Boussidi", "Lamtar", "Aïn Kada"];
   const especes = ["Pin d'Alep", "Eucalyptus", "Chêne vert"];
+  
+  const totalPermisLots = permis?.reduce((acc, p) => acc.concat(p.detailsLots || []), [] as PermisLotDetail[]);
+  const totalPermisBO = totalPermisLots?.reduce((sum, d) => sum + d.volumeBoisOeuvreM3, 0) || 0;
+  const totalPermisBI = totalPermisLots?.reduce((sum, d) => sum + d.volumeBoisIndustrieM3, 0) || 0;
+  const totalPermisBC = totalPermisLots?.reduce((sum, d) => sum + d.volumeBoisChauffageStere, 0) || 0;
+  const totalPermisPerches = totalPermisLots?.reduce((sum, d) => sum + d.nombrePerches, 0) || 0;
+  const totalPermisPerchettes = totalPermisLots?.reduce((sum, d) => sum + d.nombrePerchettes, 0) || 0;
+  const uniqueLotsInPermis = new Set(totalPermisLots?.map(d => d.lotId));
 
 
   return (
@@ -527,76 +537,41 @@ export default function ContractsPage() {
                   <Table>
                       <TableHeader>
                           <TableRow>
+                              <TableHead className="w-[40px]"></TableHead>
                               <TableHead>N° Permis</TableHead>
                               <TableHead>Type</TableHead>
                               <TableHead>Date</TableHead>
                               <TableHead>Lots Réf.</TableHead>
-                              <TableHead className="text-right">Vol. BO (m³)</TableHead>
-                              <TableHead className="text-right">Vol. BI (m³)</TableHead>
-                              <TableHead className="text-right">Vol. BC (st)</TableHead>
-                              <TableHead className="text-right">Perches</TableHead>
-                              <TableHead className="text-right">Perchettes</TableHead>
+                              <TableHead className="text-right">Total BO (m³)</TableHead>
+                              <TableHead className="text-right">Total BI (m³)</TableHead>
+                              <TableHead className="text-right">Total BC (st)</TableHead>
+                              <TableHead className="text-right">Total Perches</TableHead>
+                              <TableHead className="text-right">Total Perchettes</TableHead>
                               <TableHead className="w-auto text-right">Actions</TableHead>
                           </TableRow>
                       </TableHeader>
                       <TableBody>
                           {permis && permis.length > 0 ? (
-                              permis.map((p) => {
-                                  const safeDetailsLots = p.detailsLots || [];
-                                  const totalBO = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisOeuvreM3, 0);
-                                  const totalBI = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisIndustrieM3, 0);
-                                  const totalBC = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisChauffageStere, 0);
-                                  const totalPerches = safeDetailsLots.reduce((sum, d) => sum + d.nombrePerches, 0);
-                                  const totalPerchettes = safeDetailsLots.reduce((sum, d) => sum + d.nombrePerchettes, 0);
-
-                                  return (
-                                      <TableRow key={p.id}>
-                                          <TableCell>{p.numero}</TableCell>
-                                          <TableCell><Badge variant="outline">{p.type}</Badge></TableCell>
-                                          <TableCell>{p.date}</TableCell>
-                                          <TableCell>
-                                            <div className="flex flex-wrap gap-1">
-                                              {safeDetailsLots?.map(detail => {
-                                                const lotRef = lots?.find(l => l.id === detail.lotId)
-                                                return lotRef ? (
-                                                  <TooltipProvider key={detail.lotId}>
-                                                    <Tooltip>
-                                                      <TooltipTrigger>
-                                                        <Badge variant="secondary">{lotRef.numero}</Badge>
-                                                      </TooltipTrigger>
-                                                      <TooltipContent>
-                                                          <p>{lotRef.foret}, {lotRef.commune}</p>
-                                                      </TooltipContent>
-                                                    </Tooltip>
-                                                  </TooltipProvider>
-                                                ) : null
-                                              })}
-                                            </div>
-                                          </TableCell>
-                                          <TableCell className="text-right">{totalBO.toFixed(2)}</TableCell>
-                                          <TableCell className="text-right">{totalBI.toFixed(2)}</TableCell>
-                                          <TableCell className="text-right">{totalBC.toFixed(1)}</TableCell>
-                                          <TableCell className="text-right">{totalPerches}</TableCell>
-                                          <TableCell className="text-right">{totalPerchettes}</TableCell>
-                                          <TableCell className="text-right">
-                                              <div className="flex justify-end gap-2">
-                                                  <Button variant="ghost" size="icon" onClick={() => openDialog('editPermis', p)}>
-                                                      <Pencil className="h-4 w-4" />
-                                                  </Button>
-                                                  <Button variant="ghost" size="icon" className="text-destructive" onClick={() => openDialog('deletePermis', p)}>
-                                                      <Trash2 className="h-4 w-4" />
-                                                  </Button>
-                                              </div>
-                                          </TableCell>
-                                      </TableRow>
-                                  )
-                              })
+                              permis.map((p) => <PermisRow key={p.id} permis={p} lots={lots || []} openDialog={openDialog} />)
                           ) : (
                               <TableRow>
-                                  <TableCell colSpan={10} className="text-center">Aucun permis trouvé pour cette convention.</TableCell>
+                                  <TableCell colSpan={11} className="text-center">Aucun permis trouvé pour cette convention.</TableCell>
                               </TableRow>
                           )}
                       </TableBody>
+                      <TableFooter>
+                          <TableRow>
+                              <TableCell colSpan={5} className="font-bold text-right">Totaux Généraux</TableCell>
+                              <TableCell className="text-right font-bold">{totalPermisBO.toFixed(2)}</TableCell>
+                              <TableCell className="text-right font-bold">{totalPermisBI.toFixed(2)}</TableCell>
+                              <TableCell className="text-right font-bold">{totalPermisBC.toFixed(1)}</TableCell>
+                              <TableCell className="text-right font-bold">{totalPermisPerches}</TableCell>
+                              <TableCell className="text-right font-bold">{totalPermisPerchettes}</TableCell>
+                              <TableCell className="text-right font-bold">
+                                  {uniqueLotsInPermis.size} Lot(s)
+                              </TableCell>
+                          </TableRow>
+                      </TableFooter>
                   </Table>
               </CardContent>
             </Card>
@@ -870,6 +845,115 @@ export default function ContractsPage() {
   )
 }
 
+function PermisRow({ permis, lots, openDialog }: { permis: Permis, lots: Lot[], openDialog: (dialog: any, data?: any) => void }) {
+  const [isOpen, setIsOpen] = React.useState(false);
+
+  const safeDetailsLots = permis.detailsLots || [];
+  const totalBO = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisOeuvreM3, 0);
+  const totalBI = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisIndustrieM3, 0);
+  const totalBC = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisChauffageStere, 0);
+  const totalPerches = safeDetailsLots.reduce((sum, d) => sum + d.nombrePerches, 0);
+  const totalPerchettes = safeDetailsLots.reduce((sum, d) => sum + d.nombrePerchettes, 0);
+  
+  return (
+    <>
+      <Collapsible asChild key={permis.id} open={isOpen} onOpenChange={setIsOpen}>
+          <>
+            <TableRow className="bg-muted/20">
+                <TableCell>
+                    <CollapsibleTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                            {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                            <span className="sr-only">Toggle details</span>
+                        </Button>
+                    </CollapsibleTrigger>
+                </TableCell>
+                <TableCell>{permis.numero}</TableCell>
+                <TableCell><Badge variant="outline">{permis.type}</Badge></TableCell>
+                <TableCell>{permis.date}</TableCell>
+                <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                        {safeDetailsLots?.map(detail => {
+                            const lotRef = lots?.find(l => l.id === detail.lotId)
+                            return lotRef ? (
+                                <TooltipProvider key={detail.lotId}>
+                                    <Tooltip>
+                                        <TooltipTrigger>
+                                            <Badge variant="secondary">{lotRef.numero}</Badge>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{lotRef.foret}, {lotRef.commune}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            ) : null
+                        })}
+                    </div>
+                </TableCell>
+                <TableCell className="text-right">{totalBO.toFixed(2)}</TableCell>
+                <TableCell className="text-right">{totalBI.toFixed(2)}</TableCell>
+                <TableCell className="text-right">{totalBC.toFixed(1)}</TableCell>
+                <TableCell className="text-right">{totalPerches}</TableCell>
+                <TableCell className="text-right">{totalPerchettes}</TableCell>
+                <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                        <Button variant="ghost" size="icon" onClick={() => openDialog('editPermis', permis)}>
+                            <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="text-destructive" onClick={() => openDialog('deletePermis', permis)}>
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
+                    </div>
+                </TableCell>
+            </TableRow>
+            <CollapsibleContent asChild>
+                <TableRow>
+                    <TableCell colSpan={11} className="p-0">
+                        <div className="p-4 bg-muted/50">
+                            <h4 className="font-semibold mb-2">Détail du permis N°{permis.numero}</h4>
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Lot</TableHead>
+                                        <TableHead>Commune</TableHead>
+                                        <TableHead>Forêt</TableHead>
+                                        <TableHead>État du Bois</TableHead>
+                                        <TableHead className="text-right">BO (m³)</TableHead>
+                                        <TableHead className="text-right">BI (m³)</TableHead>
+                                        <TableHead className="text-right">BC (st)</TableHead>
+                                        <TableHead className="text-right">Perches</TableHead>
+                                        <TableHead className="text-right">Perchettes</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {safeDetailsLots.map((detail, index) => {
+                                        const lot = lots.find(l => l.id === detail.lotId);
+                                        return (
+                                            <TableRow key={index}>
+                                                <TableCell>{lot?.numero || 'Inconnu'}</TableCell>
+                                                <TableCell>{lot?.commune}</TableCell>
+                                                <TableCell>{lot?.foret}</TableCell>
+                                                <TableCell>{lot?.etatBois}</TableCell>
+                                                <TableCell className="text-right">{detail.volumeBoisOeuvreM3.toFixed(2)}</TableCell>
+                                                <TableCell className="text-right">{detail.volumeBoisIndustrieM3.toFixed(2)}</TableCell>
+                                                <TableCell className="text-right">{detail.volumeBoisChauffageStere.toFixed(1)}</TableCell>
+                                                <TableCell className="text-right">{detail.nombrePerches}</TableCell>
+                                                <TableCell className="text-right">{detail.nombrePerchettes}</TableCell>
+                                            </TableRow>
+                                        );
+                                    })}
+                                </TableBody>
+                            </Table>
+                        </div>
+                    </TableCell>
+                </TableRow>
+            </CollapsibleContent>
+          </>
+      </Collapsible>
+    </>
+  );
+}
+
 
 function PermisForm({
   paiements,
@@ -1035,5 +1119,3 @@ function PermisForm({
     </form>
   );
 }
-
-    
