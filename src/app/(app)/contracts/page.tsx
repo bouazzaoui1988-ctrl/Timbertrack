@@ -2,7 +2,7 @@
 "use client"
 
 import * as React from "react"
-import { PlusCircle, ChevronsUpDown, Pencil, Trash2 } from "lucide-react"
+import { PlusCircle, ChevronsUpDown, Pencil, Trash2, ListTree } from "lucide-react"
 import {
   Card,
   CardContent,
@@ -43,6 +43,8 @@ import { Badge } from "@/components/ui/badge"
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
 import { collection, doc, addDoc, updateDoc, deleteDoc, query, getDocs, writeBatch } from "firebase/firestore"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Checkbox } from "@/components/ui/checkbox"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 export default function ContractsPage() {
   const firestore = useFirestore()
@@ -92,6 +94,7 @@ export default function ContractsPage() {
     addPermis: false,
     editPermis: false,
     deletePermis: false,
+    managePermisLots: false,
   })
   const [currentConvention, setCurrentConvention] = React.useState<Convention | null>(null)
   const [currentLot, setCurrentLot] = React.useState<Lot | null>(null)
@@ -257,11 +260,12 @@ export default function ContractsPage() {
     if (!selectedConvention || !firestore) return
 
     const formData = new FormData(event.currentTarget)
-    const permisData = {
+    const permisData: Omit<Permis, 'id'> = {
         numero: formData.get("numero") as string,
         type: formData.get("type") as 'Exploiter' | 'Enlever',
         date: formData.get("date") as string,
         paiementId: formData.get("paiementId") as string,
+        lotIds: currentPermis?.lotIds || [], // Preserve existing lotIds on update
     };
 
     const permisColRef = collection(firestore, 'conventions', selectedConvention.id, 'permis')
@@ -286,6 +290,16 @@ export default function ContractsPage() {
     setDialogs({ ...dialogs, deletePermis: false });
     setCurrentPermis(null);
   };
+  
+  const handleManagePermisLots = async (selectedLotIds: string[]) => {
+    if (!currentPermis || !selectedConvention || !firestore) return;
+
+    const permisRef = doc(firestore, 'conventions', selectedConvention.id, 'permis', currentPermis.id);
+    await updateDoc(permisRef, { lotIds: selectedLotIds });
+
+    toast({ title: "Lots du permis mis à jour" });
+    closeDialog('managePermisLots');
+  };
 
 
   const openDialog = (dialog: keyof typeof dialogs, data?: any) => {
@@ -306,31 +320,6 @@ export default function ContractsPage() {
 
   const communes = ["Sidi Ali Benyoub", "Tabia", "Boukhanifis", "Bedrabine El Mokrani", "Chettouane Belaila", "Ben Badis", "Hassi Zahana", "Sidi Daho des Zairs", "Sidi Ali Boussidi", "Lamtar", "Aïn Kada"];
   const especes = ["Pin d'Alep", "Eucalyptus", "Chêne vert"];
-
-  const PermisForm = ({ selectedPaiementId, onPaiementChange }: {selectedPaiementId?: string, onPaiementChange: (id: string) => void}) => {
-    const selectedPaiement = paiements?.find(p => p.id === selectedPaiementId);
-    return (
-      <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="paiementId">N° mandat de paiement</Label>
-            <Select name="paiementId" value={selectedPaiementId} onValueChange={onPaiementChange} required>
-                <SelectTrigger id="paiementId">
-                    <SelectValue placeholder="Sélectionnez un N° d'ordre" />
-                </SelectTrigger>
-                <SelectContent>
-                    {paiements?.map(p => (
-                        <SelectItem key={p.id} value={p.id}>{p.numeroOrdre}</SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-              <Label htmlFor="montantPaiementAuto">Montant du paiement</Label>
-              <Input id="montantPaiementAuto" name="montantPaiementAuto" readOnly value={selectedPaiement ? `${selectedPaiement.montantPaiement.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}` : "Sélectionnez un mandat"} />
-          </div>
-      </div>
-    )
-  }
 
 
   return (
@@ -560,6 +549,7 @@ export default function ContractsPage() {
                               <TableHead>Date</TableHead>
                               <TableHead>N° Ordre Paiement</TableHead>
                               <TableHead className="text-right">Montant</TableHead>
+                              <TableHead>Lots</TableHead>
                               <TableHead className="w-auto text-right">Actions</TableHead>
                           </TableRow>
                       </TableHeader>
@@ -567,6 +557,9 @@ export default function ContractsPage() {
                           {permis && permis.length > 0 ? (
                               permis.map((p) => {
                                   const paiement = paiements?.find(pa => pa.id === p.paiementId);
+                                  const associatedLots = lots?.filter(lot => p.lotIds?.includes(lot.id)) || [];
+                                  const totalVolume = associatedLots.reduce((acc, lot) => acc + lot.volumeBoisOeuvreM3, 0);
+
                                   return (
                                       <TableRow key={p.id}>
                                           <TableCell>{p.numero}</TableCell>
@@ -574,8 +567,23 @@ export default function ContractsPage() {
                                           <TableCell>{p.date}</TableCell>
                                           <TableCell>{paiement?.numeroOrdre}</TableCell>
                                           <TableCell className="text-right">{paiement?.montantPaiement.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}</TableCell>
+                                           <TableCell>
+                                            <TooltipProvider>
+                                              <Tooltip>
+                                                <TooltipTrigger>
+                                                  <Badge variant="secondary">{associatedLots.length} lot(s) / {totalVolume.toFixed(2)} m³</Badge>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                  {associatedLots.length > 0 ? associatedLots.map(l => l.numero).join(', ') : 'Aucun lot'}
+                                                </TooltipContent>
+                                              </Tooltip>
+                                            </TooltipProvider>
+                                          </TableCell>
                                           <TableCell className="text-right">
                                               <div className="flex justify-end gap-2">
+                                                  <Button variant="outline" size="sm" onClick={() => openDialog('managePermisLots', p)}>
+                                                      <ListTree className="h-4 w-4 mr-2" /> Gérer les lots
+                                                  </Button>
                                                   <Button variant="ghost" size="icon" onClick={() => openDialog('editPermis', p)}>
                                                       <Pencil className="h-4 w-4" />
                                                   </Button>
@@ -589,7 +597,7 @@ export default function ContractsPage() {
                               })
                           ) : (
                               <TableRow>
-                                  <TableCell colSpan={6} className="text-center">Aucun permis trouvé pour cette convention.</TableCell>
+                                  <TableCell colSpan={7} className="text-center">Aucun permis trouvé pour cette convention.</TableCell>
                               </TableRow>
                           )}
                       </TableBody>
@@ -884,12 +892,27 @@ export default function ContractsPage() {
           </DialogContent>
       </Dialog>
 
+       {/* Manage Permis Lots Dialog */}
+      <Dialog open={dialogs.managePermisLots} onOpenChange={(isOpen) => !isOpen && closeDialog('managePermisLots')}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Gérer les lots pour le permis n°{currentPermis?.numero}</DialogTitle>
+            <DialogDescription>
+              Sélectionnez les lots à associer à ce permis.
+            </DialogDescription>
+          </DialogHeader>
+          <ManagePermisLotsForm
+            permis={currentPermis}
+            lots={lots || []}
+            onSave={handleManagePermisLots}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   )
 
   function PermisFormWrapper() {
       const [selectedPaiementId, setSelectedPaiementId] = React.useState(currentPermis?.paiementId || '');
-
       const selectedPaiement = paiements?.find(p => p.id === selectedPaiementId);
 
       return (
@@ -915,3 +938,59 @@ export default function ContractsPage() {
       );
   }
 }
+
+function ManagePermisLotsForm({
+  permis,
+  lots,
+  onSave,
+}: {
+  permis: Permis | null;
+  lots: Lot[];
+  onSave: (selectedLotIds: string[]) => void;
+}) {
+  const [selectedIds, setSelectedIds] = React.useState<string[]>(permis?.lotIds || []);
+
+  const handleToggle = (lotId: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(lotId) ? prev.filter((id) => id !== lotId) : [...prev, lotId]
+    );
+  };
+  
+  const selectedLots = lots.filter(lot => selectedIds.includes(lot.id));
+  const totalVolume = selectedLots.reduce((acc, lot) => acc + lot.volumeBoisOeuvreM3, 0);
+
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex justify-between items-center bg-muted p-2 rounded-md">
+        <div className="text-sm font-medium">Lots sélectionnés: {selectedLots.length}</div>
+        <div className="text-sm font-medium">Volume BO total: {totalVolume.toFixed(2)} m³</div>
+      </div>
+      <ScrollArea className="h-72 w-full rounded-md border">
+        <div className="p-4">
+          <h4 className="mb-4 text-sm font-medium leading-none">Lots de la convention</h4>
+          {lots.map((lot) => (
+            <React.Fragment key={lot.id}>
+              <div className="flex items-center justify-between">
+                <Label htmlFor={`lot-${lot.id}`} className="flex flex-col gap-1">
+                  <span>Lot n°{lot.numero} - {lot.foret}, {lot.commune}</span>
+                  <span className="text-xs text-muted-foreground">Volume BO: {lot.volumeBoisOeuvreM3.toFixed(2)} m³</span>
+                </Label>
+                <Checkbox
+                  id={`lot-${lot.id}`}
+                  checked={selectedIds.includes(lot.id)}
+                  onCheckedChange={() => handleToggle(lot.id)}
+                />
+              </div>
+              <div className="my-2 border-b" />
+            </React.Fragment>
+          ))}
+        </div>
+      </ScrollArea>
+      <DialogFooter>
+        <Button onClick={() => onSave(selectedIds)}>Enregistrer les modifications</Button>
+      </DialogFooter>
+    </div>
+  );
+}
+

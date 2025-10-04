@@ -172,9 +172,14 @@
         "paiementId": {
           "type": "string",
           "description": "Reference to the associated payment record."
+        },
+        "lotIds": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "An array of lot IDs associated with this permit."
         }
       },
-      "required": ["numero", "type", "date", "paiementId"]
+      "required": ["numero", "type", "date", "paiementId", "lotIds"]
     }
   },
   "auth": {

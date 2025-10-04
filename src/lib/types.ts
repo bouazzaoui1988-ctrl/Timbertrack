@@ -54,4 +54,5 @@ export type Permis = {
   type: 'Exploiter' | 'Enlever';
   date: string;
   paiementId: string;
+  lotIds: string[];
 };
