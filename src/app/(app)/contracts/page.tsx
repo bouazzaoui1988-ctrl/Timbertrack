@@ -45,6 +45,7 @@ import { collection, doc, addDoc, updateDoc, deleteDoc, query, getDocs, writeBat
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 export default function ContractsPage() {
   const firestore = useFirestore()
@@ -994,3 +995,4 @@ function ManagePermisLotsForm({
   );
 }
 
+    
