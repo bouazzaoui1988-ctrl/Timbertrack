@@ -48,16 +48,20 @@ export type Paiement = {
   codePaiement: string;
 };
 
+export type PermisLotDetail = {
+  lotId: string;
+  volumeBoisOeuvreM3: number;
+  volumeBoisIndustrieM3: number;
+  volumeBoisChauffageStere: number;
+  nombrePerches: number;
+  nombrePerchettes: number;
+}
+
 export type Permis = {
   id: string;
   numero: string;
   type: 'Exploiter' | 'Enlever';
   date: string;
   paiementId: string;
-  lotIds: string[]; // Reference to multiple base Lots
-  volumeBoisOeuvreM3: number;
-  volumeBoisIndustrieM3: number;
-  volumeBoisChauffageStere: number;
-  nombrePerches: number;
-  nombrePerchettes: number;
+  detailsLots: PermisLotDetail[];
 };

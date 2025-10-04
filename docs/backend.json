@@ -154,6 +154,20 @@
       },
       "required": ["numeroOrdre", "datePaiement", "montantPaiement", "codePaiement"]
     },
+     "PermisLotDetail": {
+      "title": "PermisLotDetail",
+      "type": "object",
+      "description": "Represents the specific volumes authorized for a single lot within a permit.",
+      "properties": {
+        "lotId": { "type": "string" },
+        "volumeBoisOeuvreM3": { "type": "number" },
+        "volumeBoisIndustrieM3": { "type": "number" },
+        "volumeBoisChauffageStere": { "type": "number" },
+        "nombrePerches": { "type": "number" },
+        "nombrePerchettes": { "type": "number" }
+      },
+      "required": ["lotId", "volumeBoisOeuvreM3", "volumeBoisIndustrieM3", "volumeBoisChauffageStere", "nombrePerches", "nombrePerchettes"]
+    },
     "Permis": {
       "title": "Permis",
       "type": "object",
@@ -174,18 +188,15 @@
           "type": "string",
           "description": "Reference to the associated payment record."
         },
-        "lotIds": {
-            "type": "array",
-            "items": { "type": "string" },
-            "description": "The IDs of the base lots this permit refers to."
-        },
-        "volumeBoisOeuvreM3": { "type": "number" },
-        "volumeBoisIndustrieM3": { "type": "number" },
-        "volumeBoisChauffageStere": { "type": "number" },
-        "nombrePerches": { "type": "number" },
-        "nombrePerchettes": { "type": "number" }
+        "detailsLots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/backend/entities/PermisLotDetail"
+          },
+          "description": "An array detailing the authorized volumes for each lot covered by this permit."
+        }
       },
-      "required": ["numero", "type", "date", "paiementId", "lotIds", "volumeBoisOeuvreM3", "volumeBoisIndustrieM3", "volumeBoisChauffageStere", "nombrePerches", "nombrePerchettes"]
+      "required": ["numero", "type", "date", "paiementId", "detailsLots"]
     }
   },
   "auth": {

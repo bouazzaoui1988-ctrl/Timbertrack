@@ -37,14 +37,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import type { Convention, Exploitant, Lot, Paiement, Permis } from "@/lib/types"
+import type { Convention, Exploitant, Lot, Paiement, Permis, PermisLotDetail } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
 import { collection, doc, addDoc, updateDoc, deleteDoc, query, getDocs, writeBatch } from "firebase/firestore"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { Checkbox } from "@/components/ui/checkbox"
 import { ScrollArea } from "@/components/ui/scroll-area"
 
 export default function ContractsPage() {
@@ -255,40 +254,28 @@ export default function ContractsPage() {
     setCurrentPaiement(null)
   }
 
-  const handleAddOrUpdatePermis = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!selectedConvention || !firestore) return;
-  
-    const formData = new FormData(event.currentTarget);
-    const lotIds = formData.getAll("lotIds") as string[];
+    const handleAddOrUpdatePermis = async (detailsLots: PermisLotDetail[], commonData: Omit<Permis, 'id' | 'detailsLots'>) => {
+        if (!selectedConvention || !firestore) return;
 
-    const permisData: Omit<Permis, 'id'> = {
-        numero: formData.get("numero") as string,
-        type: formData.get("type") as 'Exploiter' | 'Enlever',
-        date: formData.get("date") as string,
-        paiementId: formData.get("paiementId") as string,
-        lotIds: lotIds,
-        volumeBoisOeuvreM3: parseFloat(formData.get("volumeBoisOeuvreM3") as string || '0'),
-        volumeBoisIndustrieM3: parseFloat(formData.get("volumeBoisIndustrieM3") as string || '0'),
-        volumeBoisChauffageStere: parseFloat(formData.get("volumeBoisChauffageStere") as string || '0'),
-        nombrePerches: parseInt(formData.get("nombrePerches") as string || '0', 10),
-        nombrePerchettes: parseInt(formData.get("nombrePerchettes") as string || '0', 10),
+        const permisData: Omit<Permis, 'id'> = {
+            ...commonData,
+            detailsLots: detailsLots,
+        };
+
+        const permisColRef = collection(firestore, 'conventions', selectedConvention.id, 'permis');
+
+        if (currentPermis) { // Update
+            const permisRef = doc(permisColRef, currentPermis.id);
+            await updateDoc(permisRef, permisData);
+            toast({ title: "Permis mis à jour" });
+            setDialogs({ ...dialogs, editPermis: false });
+        } else { // Add
+            await addDoc(permisColRef, permisData);
+            toast({ title: "Permis ajouté" });
+            setDialogs({ ...dialogs, addPermis: false });
+        }
+        setCurrentPermis(null);
     };
-  
-    const permisColRef = collection(firestore, 'conventions', selectedConvention.id, 'permis');
-  
-    if (currentPermis) { // Update
-        const permisRef = doc(permisColRef, currentPermis.id);
-        await updateDoc(permisRef, permisData);
-        toast({ title: "Permis mis à jour" });
-        setDialogs({ ...dialogs, editPermis: false });
-    } else { // Add
-        await addDoc(permisColRef, permisData);
-        toast({ title: "Permis ajouté" });
-        setDialogs({ ...dialogs, addPermis: false });
-    }
-    setCurrentPermis(null);
-  };
 
   const handleDeletePermis = async () => {
     if (!currentPermis || !selectedConvention || !firestore) return;
@@ -555,6 +542,12 @@ export default function ContractsPage() {
                       <TableBody>
                           {permis && permis.length > 0 ? (
                               permis.map((p) => {
+                                  const totalBO = p.detailsLots.reduce((sum, d) => sum + d.volumeBoisOeuvreM3, 0);
+                                  const totalBI = p.detailsLots.reduce((sum, d) => sum + d.volumeBoisIndustrieM3, 0);
+                                  const totalBC = p.detailsLots.reduce((sum, d) => sum + d.volumeBoisChauffageStere, 0);
+                                  const totalPerches = p.detailsLots.reduce((sum, d) => sum + d.nombrePerches, 0);
+                                  const totalPerchettes = p.detailsLots.reduce((sum, d) => sum + d.nombrePerchettes, 0);
+
                                   return (
                                       <TableRow key={p.id}>
                                           <TableCell>{p.numero}</TableCell>
@@ -562,10 +555,10 @@ export default function ContractsPage() {
                                           <TableCell>{p.date}</TableCell>
                                           <TableCell>
                                             <div className="flex flex-wrap gap-1">
-                                              {p.lotIds?.map(lotId => {
-                                                const lotRef = lots?.find(l => l.id === lotId)
+                                              {p.detailsLots?.map(detail => {
+                                                const lotRef = lots?.find(l => l.id === detail.lotId)
                                                 return lotRef ? (
-                                                  <TooltipProvider key={lotId}>
+                                                  <TooltipProvider key={detail.lotId}>
                                                     <Tooltip>
                                                       <TooltipTrigger>
                                                         <Badge variant="secondary">{lotRef.numero}</Badge>
@@ -579,11 +572,11 @@ export default function ContractsPage() {
                                               })}
                                             </div>
                                           </TableCell>
-                                          <TableCell className="text-right">{(p.volumeBoisOeuvreM3 || 0).toFixed(2)}</TableCell>
-                                          <TableCell className="text-right">{(p.volumeBoisIndustrieM3 || 0).toFixed(2)}</TableCell>
-                                          <TableCell className="text-right">{(p.volumeBoisChauffageStere || 0).toFixed(1)}</TableCell>
-                                          <TableCell className="text-right">{p.nombrePerches || 0}</TableCell>
-                                          <TableCell className="text-right">{p.nombrePerchettes || 0}</TableCell>
+                                          <TableCell className="text-right">{totalBO.toFixed(2)}</TableCell>
+                                          <TableCell className="text-right">{totalBI.toFixed(2)}</TableCell>
+                                          <TableCell className="text-right">{totalBC.toFixed(1)}</TableCell>
+                                          <TableCell className="text-right">{totalPerches}</TableCell>
+                                          <TableCell className="text-right">{totalPerchettes}</TableCell>
                                           <TableCell className="text-right">
                                               <div className="flex justify-end gap-2">
                                                   <Button variant="ghost" size="icon" onClick={() => openDialog('editPermis', p)}>
@@ -840,45 +833,19 @@ export default function ContractsPage() {
 
       {/* Permis Add/Edit Dialog */}
       <Dialog open={dialogs.addPermis || dialogs.editPermis} onOpenChange={(isOpen) => !isOpen && closeDialog(dialogs.addPermis ? 'addPermis' : 'editPermis')}>
-          <DialogContent className="sm:max-w-4xl">
+          <DialogContent className="max-w-5xl">
               <DialogHeader>
                   <DialogTitle>{currentPermis ? "Modifier le" : "Nouveau"} Permis d'Exploitation</DialogTitle>
                   <DialogDescription>
                       Remplissez les informations pour le permis de la convention "{selectedConvention?.name}".
                   </DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleAddOrUpdatePermis} className="grid gap-4 py-4">
-                   <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                           <Label htmlFor="numero">N° Permis</Label>
-                           <Input id="numero" name="numero" defaultValue={currentPermis?.numero} required />
-                        </div>
-                         <div className="space-y-2">
-                           <Label htmlFor="type">Type de Permis</Label>
-                           <Select name="type" defaultValue={currentPermis?.type} required>
-                               <SelectTrigger id="type">
-                                   <SelectValue placeholder="Sélectionnez un type" />
-                               </SelectTrigger>
-                               <SelectContent>
-                                   <SelectItem value="Exploiter">Exploiter</SelectItem>
-                                   <SelectItem value="Enlever">Enlever</SelectItem>
-                               </SelectContent>
-                           </Select>
-                        </div>
-                   </div>
-                   <div className="space-y-2">
-                       <Label htmlFor="date">Date du permis</Label>
-                       <Input id="date" name="date" type="date" defaultValue={currentPermis?.date} required />
-                   </div>
-                   
-                   <PermisFormFields 
-                    paiements={paiements || []} 
-                    lots={lots || []} 
-                    currentPermis={currentPermis} 
-                   />
-
-                  <Button type="submit" className="mt-4">Enregistrer le permis</Button>
-              </form>
+               <PermisForm 
+                paiements={paiements || []} 
+                lots={lots || []} 
+                currentPermis={currentPermis}
+                onSubmit={handleAddOrUpdatePermis}
+                />
           </DialogContent>
       </Dialog>
 
@@ -903,135 +870,167 @@ export default function ContractsPage() {
 }
 
 
-function PermisFormFields({
+function PermisForm({
   paiements,
   lots,
-  currentPermis
+  currentPermis,
+  onSubmit
 }: {
   paiements: Paiement[],
   lots: Lot[],
-  currentPermis: Permis | null
+  currentPermis: Permis | null,
+  onSubmit: (detailsLots: PermisLotDetail[], commonData: Omit<Permis, 'id' | 'detailsLots'>) => void
 }) {
-  const [selectedPaiementId, setSelectedPaiementId] = React.useState(currentPermis?.paiementId || '');
-  const selectedPaiement = paiements?.find(p => p.id === selectedPaiementId);
-  
-  const [selectedLotIds, setSelectedLotIds] = React.useState<string[]>(currentPermis?.lotIds || []);
-  
-  const handleLotSelection = (lotId: string, checked: boolean | string) => {
-    if (checked) {
-      setSelectedLotIds(prev => [...prev, lotId]);
+  const [commonData, setCommonData] = React.useState({
+    numero: currentPermis?.numero || '',
+    type: currentPermis?.type || 'Exploiter',
+    date: currentPermis?.date || '',
+    paiementId: currentPermis?.paiementId || '',
+  })
+
+  const [detailsLots, setDetailsLots] = React.useState<PermisLotDetail[]>(currentPermis?.detailsLots || []);
+  const selectedPaiement = paiements?.find(p => p.id === commonData.paiementId);
+
+  const handleCommonDataChange = (e: React.ChangeEvent<HTMLInputElement> | string, name: keyof typeof commonData) => {
+    if (typeof e === 'string') {
+        setCommonData(prev => ({ ...prev, [name]: e }));
     } else {
-      setSelectedLotIds(prev => prev.filter(id => id !== lotId));
+        setCommonData(prev => ({ ...prev, [name]: e.target.value }));
     }
   }
 
-  const selectedLots = lots?.filter(l => selectedLotIds.includes(l.id));
+  const addLotDetailRow = () => {
+    setDetailsLots(prev => [...prev, { lotId: '', volumeBoisOeuvreM3: 0, volumeBoisIndustrieM3: 0, volumeBoisChauffageStere: 0, nombrePerches: 0, nombrePerchettes: 0 }]);
+  }
+
+  const removeLotDetailRow = (index: number) => {
+    setDetailsLots(prev => prev.filter((_, i) => i !== index));
+  }
+
+  const handleDetailChange = (index: number, field: keyof PermisLotDetail, value: string | number) => {
+    const newDetails = [...detailsLots];
+    const detail = newDetails[index];
+    if (field === 'lotId') {
+      detail.lotId = value as string;
+    } else {
+      (detail[field] as number) = Number(value);
+    }
+    setDetailsLots(newDetails);
+  }
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    onSubmit(detailsLots, commonData as Omit<Permis, 'id' | 'detailsLots'>);
+  }
 
   return (
-    <>
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="paiementId">N° mandat de paiement</Label>
-          <Select name="paiementId" value={selectedPaiementId} onValueChange={setSelectedPaiementId} required>
-            <SelectTrigger id="paiementId">
-              <SelectValue placeholder="Sélectionnez un N° d'ordre" />
-            </SelectTrigger>
-            <SelectContent>
-              {paiements?.map(p => (
-                <SelectItem key={p.id} value={p.id}>{p.numeroOrdre} - {p.codePaiement}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="montantPaiementAuto">Montant du paiement</Label>
-          <Input id="montantPaiementAuto" readOnly value={selectedPaiement ? `${selectedPaiement.montantPaiement.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}` : "Sélectionnez un mandat"} />
-        </div>
-      </div>
-      
-      <div className="border-t my-4"></div>
-
-      <div className="grid grid-cols-2 gap-8">
-        <div className="space-y-2">
-          <Label>Lots de référence</Label>
-          <ScrollArea className="h-48 rounded-md border p-2">
+    <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              {lots.map(lot => (
-                <div key={lot.id} className="flex items-center space-x-2">
-                   <Checkbox 
-                      id={`lot-${lot.id}`} 
-                      name="lotIds"
-                      value={lot.id}
-                      checked={selectedLotIds.includes(lot.id)}
-                      onCheckedChange={(checked) => handleLotSelection(lot.id, checked)}
-                    />
-                  <Label htmlFor={`lot-${lot.id}`} className="font-normal flex-1">
-                    Lot n°{lot.numero} ({lot.foret}, {lot.commune})
-                  </Label>
-                </div>
-              ))}
+                <Label htmlFor="numero">N° Permis</Label>
+                <Input id="numero" value={commonData.numero} onChange={(e) => handleCommonDataChange(e, 'numero')} required />
             </div>
-          </ScrollArea>
+            <div className="space-y-2">
+                <Label htmlFor="type">Type de Permis</Label>
+                <Select name="type" value={commonData.type} onValueChange={(val) => handleCommonDataChange(val, 'type')} required>
+                    <SelectTrigger id="type"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="Exploiter">Exploiter</SelectItem>
+                        <SelectItem value="Enlever">Enlever</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+                <Label htmlFor="date">Date du permis</Label>
+                <Input id="date" type="date" value={commonData.date} onChange={(e) => handleCommonDataChange(e, 'date')} required />
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="paiementId">N° mandat de paiement</Label>
+                <Select name="paiementId" value={commonData.paiementId} onValueChange={(val) => handleCommonDataChange(val, 'paiementId')} required>
+                    <SelectTrigger id="paiementId"><SelectValue placeholder="Sélectionnez un N° d'ordre" /></SelectTrigger>
+                    <SelectContent>
+                    {paiements?.map(p => (
+                        <SelectItem key={p.id} value={p.id}>{p.numeroOrdre} - {p.codePaiement}</SelectItem>
+                    ))}
+                    </SelectContent>
+                </Select>
+            </div>
+        </div>
+         <div className="space-y-2">
+            <Label>Montant du paiement</Label>
+            <Input readOnly value={selectedPaiement ? `${selectedPaiement.montantPaiement.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}` : "Sélectionnez un mandat"} />
         </div>
 
-        <div className="space-y-4">
-           <Label>Détails des lots sélectionnés</Label>
-           <div className="grid grid-cols-3 gap-2 p-2 rounded-md bg-muted text-sm">
-              {selectedLots.length > 0 ? (
-                  selectedLots.map(lot => (
-                      <React.Fragment key={lot.id}>
-                          <div><span className="font-semibold">N°:</span> {lot.numero}</div>
-                          <div><span className="font-semibold">Forêt:</span> {lot.foret}</div>
-                          <div><span className="font-semibold">État:</span> {lot.etatBois}</div>
-                      </React.Fragment>
-                  ))
-              ) : <p className="col-span-3">Aucun lot sélectionné.</p>}
-           </div>
-        </div>
-      </div>
+        <div className="border-t my-4"></div>
 
+        <h3 className="text-lg font-medium">Détails des Lots Autorisés</h3>
+        <ScrollArea className="max-h-60 w-full">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className="w-[200px]">Lot Réf.</TableHead>
+                        <TableHead>Détails du Lot</TableHead>
+                        <TableHead className="text-right">BO (m³)</TableHead>
+                        <TableHead className="text-right">BI (m³)</TableHead>
+                        <TableHead className="text-right">BC (st)</TableHead>
+                        <TableHead className="text-right">Perches</TableHead>
+                        <TableHead className="text-right">Perchettes</TableHead>
+                        <TableHead className="w-10"></TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {detailsLots.map((detail, index) => {
+                        const selectedLot = lots.find(l => l.id === detail.lotId);
+                        return (
+                            <TableRow key={index}>
+                                <TableCell>
+                                    <Select value={detail.lotId} onValueChange={(val) => handleDetailChange(index, 'lotId', val)}>
+                                        <SelectTrigger><SelectValue placeholder="Choisir lot..." /></SelectTrigger>
+                                        <SelectContent>
+                                            {lots.map(l => (
+                                                <SelectItem key={l.id} value={l.id}>{l.numero}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </TableCell>
+                                <TableCell className="text-xs">
+                                  {selectedLot && `${selectedLot.foret}, ${selectedLot.commune}, ${selectedLot.etatBois}`}
+                                </TableCell>
+                                <TableCell>
+                                    <Input type="number" value={detail.volumeBoisOeuvreM3} onChange={e => handleDetailChange(index, 'volumeBoisOeuvreM3', e.target.value)} className="text-right" />
+                                </TableCell>
+                                <TableCell>
+                                    <Input type="number" value={detail.volumeBoisIndustrieM3} onChange={e => handleDetailChange(index, 'volumeBoisIndustrieM3', e.target.value)} className="text-right" />
+                                </TableCell>
+                                <TableCell>
+                                    <Input type="number" value={detail.volumeBoisChauffageStere} onChange={e => handleDetailChange(index, 'volumeBoisChauffageStere', e.target.value)} className="text-right" />
+                                </TableCell>
+                                <TableCell>
+                                    <Input type="number" value={detail.nombrePerches} onChange={e => handleDetailChange(index, 'nombrePerches', e.target.value)} className="text-right" />
+                                </TableCell>
+                                <TableCell>
+                                    <Input type="number" value={detail.nombrePerchettes} onChange={e => handleDetailChange(index, 'nombrePerchettes', e.target.value)} className="text-right" />
+                                </TableCell>
+                                <TableCell>
+                                    <Button type="button" variant="ghost" size="icon" onClick={() => removeLotDetailRow(index)}>
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                    </Button>
+                                </TableCell>
+                            </TableRow>
+                        )
+                    })}
+                </TableBody>
+            </Table>
+        </ScrollArea>
+        <Button type="button" variant="outline" onClick={addLotDetailRow} className="mt-2">
+            <PlusCircle className="mr-2 h-4 w-4" /> Ajouter une ligne de lot
+        </Button>
 
-      <p className="text-sm font-medium mt-4">Volumes autorisés par le permis</p>
-       <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Catégorie</TableHead>
-              <TableHead className="text-right">Volume / Nombre</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow>
-              <TableCell><Label htmlFor="volumeBoisOeuvreM3">Volume Bois d'Oeuvre (m³)</Label></TableCell>
-              <TableCell>
-                <Input id="volumeBoisOeuvreM3" name="volumeBoisOeuvreM3" type="number" step="0.01" defaultValue={currentPermis?.volumeBoisOeuvreM3 ?? 0} className="text-right" required />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell><Label htmlFor="volumeBoisIndustrieM3">Volume Bois d'Industrie (m³)</Label></TableCell>
-              <TableCell>
-                <Input id="volumeBoisIndustrieM3" name="volumeBoisIndustrieM3" type="number" step="0.01" defaultValue={currentPermis?.volumeBoisIndustrieM3 ?? 0} className="text-right" required />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell><Label htmlFor="volumeBoisChauffageStere">Volume Bois de Chauffage (stère)</Label></TableCell>
-              <TableCell>
-                <Input id="volumeBoisChauffageStere" name="volumeBoisChauffageStere" type="number" step="0.1" defaultValue={currentPermis?.volumeBoisChauffageStere ?? 0} className="text-right" required />
-              </TableCell>
-            </TableRow>
-             <TableRow>
-              <TableCell><Label htmlFor="nombrePerches">Nombre de Perches</Label></TableCell>
-              <TableCell>
-                <Input id="nombrePerches" name="nombrePerches" type="number" defaultValue={currentPermis?.nombrePerches ?? 0} className="text-right" required />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell><Label htmlFor="nombrePerchettes">Nombre de Perchettes</Label></TableCell>
-              <TableCell>
-                <Input id="nombrePerchettes" name="nombrePerchettes" type="number" defaultValue={currentPermis?.nombrePerchettes ?? 0} className="text-right" required />
-              </TableCell>
-            </TableRow>
-          </TableBody>
-       </Table>
-    </>
+        <DialogFooter>
+            <Button type="submit" className="mt-4">Enregistrer le permis</Button>
+        </DialogFooter>
+    </form>
   );
 }
