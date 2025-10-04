@@ -542,11 +542,12 @@ export default function ContractsPage() {
                       <TableBody>
                           {permis && permis.length > 0 ? (
                               permis.map((p) => {
-                                  const totalBO = p.detailsLots.reduce((sum, d) => sum + d.volumeBoisOeuvreM3, 0);
-                                  const totalBI = p.detailsLots.reduce((sum, d) => sum + d.volumeBoisIndustrieM3, 0);
-                                  const totalBC = p.detailsLots.reduce((sum, d) => sum + d.volumeBoisChauffageStere, 0);
-                                  const totalPerches = p.detailsLots.reduce((sum, d) => sum + d.nombrePerches, 0);
-                                  const totalPerchettes = p.detailsLots.reduce((sum, d) => sum + d.nombrePerchettes, 0);
+                                  const safeDetailsLots = p.detailsLots || [];
+                                  const totalBO = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisOeuvreM3, 0);
+                                  const totalBI = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisIndustrieM3, 0);
+                                  const totalBC = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisChauffageStere, 0);
+                                  const totalPerches = safeDetailsLots.reduce((sum, d) => sum + d.nombrePerches, 0);
+                                  const totalPerchettes = safeDetailsLots.reduce((sum, d) => sum + d.nombrePerchettes, 0);
 
                                   return (
                                       <TableRow key={p.id}>
@@ -555,7 +556,7 @@ export default function ContractsPage() {
                                           <TableCell>{p.date}</TableCell>
                                           <TableCell>
                                             <div className="flex flex-wrap gap-1">
-                                              {p.detailsLots?.map(detail => {
+                                              {safeDetailsLots?.map(detail => {
                                                 const lotRef = lots?.find(l => l.id === detail.lotId)
                                                 return lotRef ? (
                                                   <TooltipProvider key={detail.lotId}>
@@ -1034,3 +1035,5 @@ function PermisForm({
     </form>
   );
 }
+
+    
