@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "ExploitationRecord": {
@@ -173,13 +174,15 @@
           "type": "string",
           "description": "Reference to the associated payment record."
         },
-        "lotIds": {
-            "type": "array",
-            "items": { "type": "string" },
-            "description": "An array of lot IDs associated with this permit."
-        }
+        "lotId": {
+            "type": "string",
+            "description": "The ID of the base lot this permit refers to."
+        },
+        "volumeBoisOeuvreM3": { "type": "number" },
+        "volumeBoisIndustrieM3": { "type": "number" },
+        "volumeBoisChauffageStere": { "type": "number" }
       },
-      "required": ["numero", "type", "date", "paiementId", "lotIds"]
+      "required": ["numero", "type", "date", "paiementId", "lotId", "volumeBoisOeuvreM3", "volumeBoisIndustrieM3", "volumeBoisChauffageStere"]
     }
   },
   "auth": {

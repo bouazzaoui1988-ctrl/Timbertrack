@@ -54,5 +54,8 @@ export type Permis = {
   type: 'Exploiter' | 'Enlever';
   date: string;
   paiementId: string;
-  lotIds: string[];
+  lotId: string; // Reference to a single base Lot
+  volumeBoisOeuvreM3: number;
+  volumeBoisIndustrieM3: number;
+  volumeBoisChauffageStere: number;
 };
