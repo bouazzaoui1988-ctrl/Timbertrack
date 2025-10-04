@@ -4,65 +4,99 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { ExploitationLog } from "@/lib/types";
-import { Leaf, Sprout, Trees } from "lucide-react";
+import type { FicheNavette } from "@/lib/types";
+import { Leaf, Sprout, Trees, Logs, Palmtree } from "lucide-react";
 
 type StatsCardsProps = {
-  logs: ExploitationLog[];
+  fiches: FicheNavette[];
 };
 
-export function StatsCards({ logs }: StatsCardsProps) {
-  const totalQuantity = logs.reduce((acc, log) => acc + log.quantity, 0);
-  const totalLogs = logs.length;
+export function StatsCards({ fiches }: StatsCardsProps) {
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
 
-  const woodTypeCounts = logs.reduce((acc, log) => {
-    acc[log.woodType] = (acc[log.woodType] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
+  const fichesThisMonth = fiches.filter(fiche => {
+    const ficheDate = new Date(fiche.date);
+    return ficheDate.getMonth() === currentMonth && ficheDate.getFullYear() === currentYear;
+  });
 
-  const mostCommonWoodType = Object.entries(woodTypeCounts).reduce(
-    (a, b) => (b[1] > a[1] ? b : a),
-    ["N/A", 0]
-  )[0];
+  const volumesThisMonth = fichesThisMonth.flatMap(f => f.volumes);
+
+  const totals = {
+    bo: volumesThisMonth.reduce((acc, v) => acc + (v.volumeBoisOeuvreM3 || 0), 0),
+    bi: volumesThisMonth.reduce((acc, v) => acc + (v.volumeBoisIndustrieM3 || 0), 0),
+    bc: volumesThisMonth.reduce((acc, v) => acc + (v.volumeBoisChauffageStere || 0), 0),
+    perches: volumesThisMonth.reduce((acc, v) => acc + (v.nombrePerches || 0), 0),
+    perchettes: volumesThisMonth.reduce((acc, v) => acc + (v.nombrePerchettes || 0), 0),
+  };
+  
+  const monthName = now.toLocaleString('fr-FR', { month: 'long' });
 
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">
-            Quantité Totale Récoltée
+            Bois d'Oeuvre (Mois)
           </CardTitle>
           <Trees className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{totalQuantity.toFixed(1)} m³</div>
+          <div className="text-2xl font-bold">{totals.bo.toFixed(2)} m³</div>
           <p className="text-xs text-muted-foreground">
-            provenant de {totalLogs} journaux enregistrés
+            Total pour {monthName}
           </p>
         </CardContent>
       </Card>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">
-            Type de Bois le Plus Courant
+            Bois d'Industrie (Mois)
           </CardTitle>
-          <Leaf className="h-4 w-4 text-muted-foreground" />
+          <Logs className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{mostCommonWoodType}</div>
-          <p className="text-xs text-muted-foreground">
-            Représente {woodTypeCounts[mostCommonWoodType] || 0} sur {totalLogs} journaux
+          <div className="text-2xl font-bold">{totals.bi.toFixed(2)} m³</div>
+           <p className="text-xs text-muted-foreground">
+            Total pour {monthName}
           </p>
         </CardContent>
       </Card>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Activité Récente</CardTitle>
+          <CardTitle className="text-sm font-medium">Bois de Chauffage (Mois)</CardTitle>
           <Sprout className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">+ {logs.slice(0, 3).length} nouveaux journaux</div>
-          <p className="text-xs text-muted-foreground">au cours des 3 derniers jours</p>
+          <div className="text-2xl font-bold">{totals.bc.toFixed(1)} st</div>
+          <p className="text-xs text-muted-foreground">
+           Total pour {monthName}
+          </p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium">Perches (Mois)</CardTitle>
+          <Palmtree className="h-4 w-4 text-muted-foreground" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">{totals.perches}</div>
+           <p className="text-xs text-muted-foreground">
+            Total pour {monthName}
+          </p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium">Perchettes (Mois)</CardTitle>
+          <Leaf className="h-4 w-4 text-muted-foreground" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">{totals.perchettes}</div>
+           <p className="text-xs text-muted-foreground">
+            Total pour {monthName}
+          </p>
         </CardContent>
       </Card>
     </div>

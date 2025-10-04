@@ -1,13 +1,28 @@
 
 
-export type ExploitationLog = {
+export type VolumeExploiteDetail = {
+  lotId: string;
+  volumeBoisOeuvreM3: number;
+  volumeBoisIndustrieM3: number;
+  volumeBoisChauffageStere: number;
+  nombrePerches: number;
+  nombrePerchettes: number;
+}
+
+export type FicheNavette = {
   id: string;
-  location: string;
-  woodType: "Pine" | "Oak" | "Maple" | "Birch" | "Walnut";
-  quantity: number; // in cubic meters
+  conventionId?: string; // Optional: for client-side joining
+  numeroFicheNavette: string;
   date: string;
+  numeroPermisColportage: string;
+  nombreOuvriers: number;
+  destinationCamion: string;
+  typeCamion: string;
+  matriculeCamion: string;
+  volumes: VolumeExploiteDetail[];
   recordedBy: string;
 };
+
 
 export type Exploitant = {
   id: string;
@@ -21,7 +36,7 @@ export type Lot = {
   commune: string;
   foret: string;
   lieuDit: string;
-  espece: string;
+  espece: "Pin d'Alep" | "Eucalyptus" | "Chêne vert";
   volumeBoisOeuvreM3: number;
   volumeBoisIndustrieM3: number;
   volumeBoisChauffageStere: number;
@@ -35,13 +50,16 @@ export type Convention = {
   id: string;
   exploitantId: string;
   name: string;
-  date: string;
+  dateConvention: string;
+  dateLancement: string;
   montant: number;
   delaiInitial: number;
+  dateCloture?: string; // Optional: for client-side calculation
 };
 
 export type Paiement = {
   id: string;
+  conventionId?: string; // Optional: for client-side joining
   numeroOrdre: string;
   datePaiement: string;
   montantPaiement: number;
@@ -59,9 +77,20 @@ export type PermisLotDetail = {
 
 export type Permis = {
   id: string;
+  conventionId?: string; // Optional: for client-side joining
   numero: string;
   type: 'Exploiter' | 'Enlever';
   date: string;
   paiementId: string;
   detailsLots: PermisLotDetail[];
+};
+
+// This is deprecated, use FicheNavette instead
+export type ExploitationLog = {
+  id: string;
+  lotId: string;
+  woodType: "Pin d'Alep" | "Eucalyptus" | "Chêne vert";
+  quantity: number; // in cubic meters
+  date: string;
+  recordedBy: string;
 };

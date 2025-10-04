@@ -1,8 +1,8 @@
-
 "use client"
 
 import * as React from "react"
-import { PlusCircle, ChevronsUpDown, Pencil, Trash2, ChevronDown, ChevronRight } from "lucide-react"
+import { PlusCircle, ChevronsUpDown, Pencil, Trash2, ChevronDown, ChevronRight, Printer } from "lucide-react"
+import Link from "next/link"
 import {
   Card,
   CardContent,
@@ -124,7 +124,8 @@ export default function ContractsPage() {
     const conventionData = {
       name: formData.get("name") as string,
       exploitantId: exploitantId,
-      date: formData.get("date") as string,
+      dateConvention: formData.get("dateConvention") as string,
+      dateLancement: formData.get("dateLancement") as string,
       montant: parseFloat(formData.get("montant") as string),
       delaiInitial: parseInt(formData.get("delaiInitial") as string, 10),
     }
@@ -307,11 +308,11 @@ export default function ContractsPage() {
   const especes = ["Pin d'Alep", "Eucalyptus", "Chêne vert"];
   
   const totalPermisLots = permis?.reduce((acc, p) => acc.concat(p.detailsLots || []), [] as PermisLotDetail[]);
-  const totalPermisBO = totalPermisLots?.reduce((sum, d) => sum + d.volumeBoisOeuvreM3, 0) || 0;
-  const totalPermisBI = totalPermisLots?.reduce((sum, d) => sum + d.volumeBoisIndustrieM3, 0) || 0;
-  const totalPermisBC = totalPermisLots?.reduce((sum, d) => sum + d.volumeBoisChauffageStere, 0) || 0;
-  const totalPermisPerches = totalPermisLots?.reduce((sum, d) => sum + d.nombrePerches, 0) || 0;
-  const totalPermisPerchettes = totalPermisLots?.reduce((sum, d) => sum + d.nombrePerchettes, 0) || 0;
+  const totalPermisBO = totalPermisLots?.reduce((sum, d) => sum + (d.volumeBoisOeuvreM3 || 0), 0) || 0;
+  const totalPermisBI = totalPermisLots?.reduce((sum, d) => sum + (d.volumeBoisIndustrieM3 || 0), 0) || 0;
+  const totalPermisBC = totalPermisLots?.reduce((sum, d) => sum + (d.volumeBoisChauffageStere || 0), 0) || 0;
+  const totalPermisPerches = totalPermisLots?.reduce((sum, d) => sum + (d.nombrePerches || 0), 0) || 0;
+  const totalPermisPerchettes = totalPermisLots?.reduce((sum, d) => sum + (d.nombrePerchettes || 0), 0) || 0;
   const uniqueLotsInPermis = new Set(totalPermisLots?.map(d => d.lotId));
 
 
@@ -338,7 +339,8 @@ export default function ContractsPage() {
               <TableRow>
                 <TableHead>Nom</TableHead>
                 <TableHead>Exploitant</TableHead>
-                <TableHead>Date</TableHead>
+                <TableHead>Date Convention</TableHead>
+                <TableHead>Date Lancement</TableHead>
                 <TableHead>Délai Initial (jours)</TableHead>
                 <TableHead className="text-right">Montant</TableHead>
                 <TableHead className="w-[40px]"></TableHead>
@@ -356,7 +358,8 @@ export default function ContractsPage() {
                   <TableCell>
                     {getExploitantName(convention.exploitantId)}
                   </TableCell>
-                  <TableCell>{convention.date}</TableCell>
+                  <TableCell>{convention.dateConvention}</TableCell>
+                  <TableCell>{convention.dateLancement}</TableCell>
                    <TableCell>{convention.delaiInitial}</TableCell>
                   <TableCell className="text-right">
                     {convention.montant.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}
@@ -552,7 +555,7 @@ export default function ContractsPage() {
                       </TableHeader>
                       <TableBody>
                           {permis && permis.length > 0 ? (
-                              permis.map((p) => <PermisRow key={p.id} permis={p} lots={lots || []} openDialog={openDialog} />)
+                              permis.map((p) => <PermisRow key={p.id} permis={p} conventionId={selectedConvention.id} lots={lots || []} openDialog={openDialog} />)
                           ) : (
                               <TableRow>
                                   <TableCell colSpan={11} className="text-center">Aucun permis trouvé pour cette convention.</TableCell>
@@ -562,11 +565,11 @@ export default function ContractsPage() {
                       <TableFooter>
                           <TableRow>
                               <TableCell colSpan={5} className="font-bold text-right">Totaux Généraux</TableCell>
-                              <TableCell className="text-right font-bold">{totalPermisBO.toFixed(2)}</TableCell>
-                              <TableCell className="text-right font-bold">{totalPermisBI.toFixed(2)}</TableCell>
-                              <TableCell className="text-right font-bold">{totalPermisBC.toFixed(1)}</TableCell>
-                              <TableCell className="text-right font-bold">{totalPermisPerches}</TableCell>
-                              <TableCell className="text-right font-bold">{totalPermisPerchettes}</TableCell>
+                              <TableCell className="text-right font-bold">{(totalPermisBO || 0).toFixed(2)}</TableCell>
+                              <TableCell className="text-right font-bold">{(totalPermisBI || 0).toFixed(2)}</TableCell>
+                              <TableCell className="text-right font-bold">{(totalPermisBC || 0).toFixed(1)}</TableCell>
+                              <TableCell className="text-right font-bold">{totalPermisPerches || 0}</TableCell>
+                              <TableCell className="text-right font-bold">{totalPermisPerchettes || 0}</TableCell>
                               <TableCell className="text-right font-bold">
                                   {uniqueLotsInPermis.size} Lot(s)
                               </TableCell>
@@ -614,18 +617,24 @@ export default function ContractsPage() {
               </div>
                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                      <Label htmlFor="date">Date de la convention</Label>
-                      <Input id="date" name="date" type="date" defaultValue={currentConvention?.date} required />
+                      <Label htmlFor="dateConvention">Date de la convention</Label>
+                      <Input id="dateConvention" name="dateConvention" type="date" defaultValue={currentConvention?.dateConvention} required />
                   </div>
+                  <div className="space-y-2">
+                      <Label htmlFor="dateLancement">Date de lancement</Label>
+                      <Input id="dateLancement" name="dateLancement" type="date" defaultValue={currentConvention?.dateLancement} required />
+                  </div>
+               </div>
+                <div className="grid grid-cols-2 gap-4">
                    <div className="space-y-2">
                       <Label htmlFor="delaiInitial">Délai initial d'exploitation (jours)</Label>
                       <Input id="delaiInitial" name="delaiInitial" type="number" defaultValue={currentConvention?.delaiInitial} required />
                   </div>
-               </div>
-               <div className="space-y-2">
-                  <Label htmlFor="montant">Montant (DZD)</Label>
-                  <Input id="montant" name="montant" type="number" step="0.01" defaultValue={currentConvention?.montant} placeholder="50000" required />
-              </div>
+                   <div className="space-y-2">
+                      <Label htmlFor="montant">Montant (DZD)</Label>
+                      <Input id="montant" name="montant" type="number" step="0.01" defaultValue={currentConvention?.montant} placeholder="50000" required />
+                  </div>
+                </div>
               <Button type="submit" className="mt-4">Enregistrer</Button>
           </form>
         </DialogContent>
@@ -845,15 +854,15 @@ export default function ContractsPage() {
   )
 }
 
-function PermisRow({ permis, lots, openDialog }: { permis: Permis, lots: Lot[], openDialog: (dialog: any, data?: any) => void }) {
+function PermisRow({ permis, conventionId, lots, openDialog }: { permis: Permis, conventionId: string, lots: Lot[], openDialog: (dialog: any, data?: any) => void }) {
   const [isOpen, setIsOpen] = React.useState(false);
 
   const safeDetailsLots = permis.detailsLots || [];
-  const totalBO = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisOeuvreM3, 0);
-  const totalBI = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisIndustrieM3, 0);
-  const totalBC = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisChauffageStere, 0);
-  const totalPerches = safeDetailsLots.reduce((sum, d) => sum + d.nombrePerches, 0);
-  const totalPerchettes = safeDetailsLots.reduce((sum, d) => sum + d.nombrePerchettes, 0);
+  const totalBO = safeDetailsLots.reduce((sum, d) => sum + (d.volumeBoisOeuvreM3 || 0), 0);
+  const totalBI = safeDetailsLots.reduce((sum, d) => sum + (d.volumeBoisIndustrieM3 || 0), 0);
+  const totalBC = safeDetailsLots.reduce((sum, d) => sum + (d.volumeBoisChauffageStere || 0), 0);
+  const totalPerches = safeDetailsLots.reduce((sum, d) => sum + (d.nombrePerches || 0), 0);
+  const totalPerchettes = safeDetailsLots.reduce((sum, d) => sum + (d.nombrePerchettes || 0), 0);
   
   return (
     <>
@@ -890,13 +899,18 @@ function PermisRow({ permis, lots, openDialog }: { permis: Permis, lots: Lot[], 
                         })}
                     </div>
                 </TableCell>
-                <TableCell className="text-right">{totalBO.toFixed(2)}</TableCell>
-                <TableCell className="text-right">{totalBI.toFixed(2)}</TableCell>
-                <TableCell className="text-right">{totalBC.toFixed(1)}</TableCell>
-                <TableCell className="text-right">{totalPerches}</TableCell>
-                <TableCell className="text-right">{totalPerchettes}</TableCell>
+                <TableCell className="text-right">{(totalBO || 0).toFixed(2)}</TableCell>
+                <TableCell className="text-right">{(totalBI || 0).toFixed(2)}</TableCell>
+                <TableCell className="text-right">{(totalBC || 0).toFixed(1)}</TableCell>
+                <TableCell className="text-right">{totalPerches || 0}</TableCell>
+                <TableCell className="text-right">{totalPerchettes || 0}</TableCell>
                 <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
+                        <Button variant="ghost" size="icon" asChild>
+                           <Link href={`/print/contracts/${conventionId}/permis/${permis.id}`}>
+                              <Printer className="h-4 w-4" />
+                           </Link>
+                        </Button>
                         <Button variant="ghost" size="icon" onClick={() => openDialog('editPermis', permis)}>
                             <Pencil className="h-4 w-4" />
                         </Button>
@@ -934,11 +948,11 @@ function PermisRow({ permis, lots, openDialog }: { permis: Permis, lots: Lot[], 
                                                 <TableCell>{lot?.commune}</TableCell>
                                                 <TableCell>{lot?.foret}</TableCell>
                                                 <TableCell>{lot?.etatBois}</TableCell>
-                                                <TableCell className="text-right">{detail.volumeBoisOeuvreM3.toFixed(2)}</TableCell>
-                                                <TableCell className="text-right">{detail.volumeBoisIndustrieM3.toFixed(2)}</TableCell>
-                                                <TableCell className="text-right">{detail.volumeBoisChauffageStere.toFixed(1)}</TableCell>
-                                                <TableCell className="text-right">{detail.nombrePerches}</TableCell>
-                                                <TableCell className="text-right">{detail.nombrePerchettes}</TableCell>
+                                                <TableCell className="text-right">{(detail.volumeBoisOeuvreM3 || 0).toFixed(2)}</TableCell>
+                                                <TableCell className="text-right">{(detail.volumeBoisIndustrieM3 || 0).toFixed(2)}</TableCell>
+                                                <TableCell className="text-right">{(detail.volumeBoisChauffageStere || 0).toFixed(1)}</TableCell>
+                                                <TableCell className="text-right">{detail.nombrePerches || 0}</TableCell>
+                                                <TableCell className="text-right">{detail.nombrePerchettes || 0}</TableCell>
                                             </TableRow>
                                         );
                                     })}
@@ -1119,3 +1133,7 @@ function PermisForm({
     </form>
   );
 }
+
+    
+
+    

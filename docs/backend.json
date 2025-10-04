@@ -1,46 +1,52 @@
 
 {
   "entities": {
-    "ExploitationRecord": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "ExploitationRecord",
+    "VolumeExploiteDetail": {
+      "title": "VolumeExploiteDetail",
       "type": "object",
-      "description": "Represents a record of timber exploitation activities.",
+      "description": "Represents the specific volumes exploited for a single lot within a Fiche Navette.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the exploitation record."
-        },
-        "location": {
-          "type": "string",
-          "description": "Geographic location of the exploitation area."
-        },
-        "woodType": {
-          "type": "string",
-          "description": "Type of wood being exploited (e.g., Oak, Pine, etc.)."
-        },
-        "quantity": {
-          "type": "number",
-          "description": "Quantity of wood exploited, measured in cubic meters or other unit."
-        },
-        "date": {
-          "type": "string",
-          "description": "Date of the exploitation activity.",
-          "format": "date-time"
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the User who recorded this exploitation. (Relationship: User 1:N ExploitationRecord)"
+        "lotId": { "type": "string" },
+        "volumeBoisOeuvreM3": { "type": "number" },
+        "volumeBoisIndustrieM3": { "type": "number" },
+        "volumeBoisChauffageStere": { "type": "number" },
+        "nombrePerches": { "type": "number" },
+        "nombrePerchettes": { "type": "number" }
+      },
+      "required": ["lotId", "volumeBoisOeuvreM3", "volumeBoisIndustrieM3", "volumeBoisChauffageStere", "nombrePerches", "nombrePerchettes"]
+    },
+     "FicheNavette": {
+      "title": "FicheNavette",
+      "type": "object",
+      "description": "Represents a shuttle form for timber exploitation, containing transport details and exploited volumes.",
+      "properties": {
+        "numeroFicheNavette": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "numeroPermisColportage": { "type": "string" },
+        "nombreOuvriers": { "type": "number" },
+        "destinationCamion": { "type": "string" },
+        "typeCamion": { "type": "string" },
+        "matriculeCamion": { "type": "string" },
+        "recordedBy": { "type": "string" },
+        "volumes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/backend/entities/VolumeExploiteDetail"
+          },
+          "description": "An array detailing the exploited volumes for each lot."
         }
       },
-      "required": [
-        "id",
-        "location",
-        "woodType",
-        "quantity",
-        "date",
-        "userId"
-      ]
+      "required": ["numeroFicheNavette", "date", "numeroPermisColportage", "nombreOuvriers", "destinationCamion", "typeCamion", "matriculeCamion", "volumes", "recordedBy"]
+    },
+    "FicheNavetteIndex": {
+      "title": "FicheNavetteIndex",
+      "type": "object",
+      "description": "An index to ensure the uniqueness of numeroFicheNavette across all conventions.",
+      "properties": {
+        "numero": { "type": "string" },
+        "conventionId": { "type": "string" }
+      },
+      "required": ["numero", "conventionId"]
     },
     "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -93,9 +99,15 @@
           "type": "string",
           "description": "ID of the timber operator."
         },
-        "date": {
+        "dateConvention": {
           "type": "string",
-          "format": "date"
+          "format": "date",
+          "description": "The date the convention document was created."
+        },
+        "dateLancement": {
+          "type": "string",
+          "format": "date",
+          "description": "The official start date for exploitation."
         },
         "montant": {
           "type": "number",
@@ -106,7 +118,7 @@
           "description": "The initial exploitation period in days."
         }
       },
-      "required": ["name", "exploitantId", "date", "montant", "delaiInitial"]
+      "required": ["name", "exploitantId", "dateConvention", "dateLancement", "montant", "delaiInitial"]
     },
     "Lot": {
       "title": "Lot",
@@ -117,7 +129,7 @@
         "commune": { "type": "string" },
         "foret": { "type": "string" },
         "lieuDit": { "type": "string" },
-        "espece": { "type": "string" },
+        "espece": { "type": "string", "enum": ["Pin d'Alep", "Eucalyptus", "Chêne vert"] },
         "volumeBoisOeuvreM3": { "type": "number" },
         "volumeBoisIndustrieM3": { "type": "number" },
         "volumeBoisChauffageStere": { "type": "number" },
@@ -223,26 +235,6 @@
           ]
         }
       },
-      {
-        "path": "/users/{userId}/exploitationRecords/{exploitationRecordId}",
-        "definition": {
-          "entityName": "ExploitationRecord",
-          "schema": {
-            "$ref": "#/backend/entities/ExploitationRecord"
-          },
-          "description": "Stores exploitation records for each user. Only the authenticated user can read/write their own exploitation records. Includes userId as a param.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "exploitationRecordId",
-              "description": "The unique identifier of the exploitation record."
-            }
-          ]
-        }
-      },
        {
         "path": "/exploitants",
         "definition": {
@@ -276,6 +268,20 @@
         "definition": {
           "schema": { "$ref": "#/backend/entities/Permis" },
           "description": "List of all permits for a specific convention."
+        }
+      },
+      {
+        "path": "/conventions/{conventionId}/realisations",
+        "definition": {
+          "schema": { "$ref": "#/backend/entities/FicheNavette" },
+          "description": "List of all shuttle forms (realisations) for a specific convention."
+        }
+      },
+       {
+        "path": "/ficheNavetteIndex",
+        "definition": {
+          "schema": { "$ref": "#/backend/entities/FicheNavetteIndex" },
+          "description": "Index for ensuring numeroFicheNavette uniqueness."
         }
       }
     ],

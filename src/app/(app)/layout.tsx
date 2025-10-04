@@ -42,13 +42,14 @@ import { signOut } from "firebase/auth"
 const navLinks = [
     { href: "/dashboard", icon: Home, label: "Tableau de bord" },
     { href: "/contracts", icon: FileText, label: "Conventions" },
-    { href: "#", icon: Trees, label: "Journaux d'exploitation" },
+    { href: "/realisation", icon: Trees, label: "Journaux d'exploitation" },
     { href: "#", icon: AreaChart, label: "Analyses" },
 ]
 
 const pageTitles: { [key: string]: string } = {
     "/dashboard": "Tableau de bord",
     "/contracts": "Conventions",
+    "/realisation": "Réalisation d'Exploitation",
 }
 
 export default function AppLayout({

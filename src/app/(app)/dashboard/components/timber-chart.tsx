@@ -14,19 +14,29 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart"
-import type { ExploitationLog } from "@/lib/types"
+import type { FicheNavette, Lot } from "@/lib/types"
 
 type TimberChartProps = {
-  logs: ExploitationLog[];
+  fiches: FicheNavette[];
+  lots: Lot[];
 };
 
-export function TimberChart({ logs }: TimberChartProps) {
-    const chartData = logs.reduce((acc, log) => {
-        const existing = acc.find(item => item.woodType === log.woodType);
+export function TimberChart({ fiches, lots }: TimberChartProps) {
+    const getLotWoodType = (lotId: string) => {
+      return lots.find(l => l.id === lotId)?.espece || 'Inconnu';
+    }
+
+    const allVolumes = fiches.flatMap(f => f.volumes);
+    
+    const chartData = allVolumes.reduce((acc, log) => {
+        const woodType = getLotWoodType(log.lotId);
+        const existing = acc.find(item => item.woodType === woodType);
+        const totalVolume = (log.volumeBoisOeuvreM3 || 0) + (log.volumeBoisIndustrieM3 || 0);
+
         if (existing) {
-            existing.quantity += log.quantity;
+            existing.quantity += totalVolume;
         } else {
-            acc.push({ woodType: log.woodType, quantity: log.quantity });
+            acc.push({ woodType: woodType, quantity: totalVolume });
         }
         return acc;
     }, [] as { woodType: string; quantity: number }[]).sort((a,b) => b.quantity - a.quantity);
@@ -42,7 +52,7 @@ export function TimberChart({ logs }: TimberChartProps) {
     <Card>
       <CardHeader>
         <CardTitle>Bois par Type</CardTitle>
-        <CardDescription>Quantité totale de bois exploité par type de bois.</CardDescription>
+        <CardDescription>Quantité totale de bois (BO + BI) exploité par type.</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="h-64 w-full">
