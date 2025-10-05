@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import type { Convention, Exploitant, FicheNavette, Lot, ShuttleSheetReportData } from "@/lib/types";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { useRouter } from "next/navigation";
+import { ShuttleSheetDocument } from "./shuttle-sheet-document";
 
 
 export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiches }: {
@@ -17,12 +17,12 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
     allLots: Lot[],
     allFiches: FicheNavette[],
 }) {
-    const router = useRouter();
     const currentYear = getYear(new Date());
     const currentWeek = getWeek(new Date(), { weekStartsOn: 0 });
 
     const [year, setYear] = React.useState<string>(currentYear.toString());
     const [weekNumber, setWeekNumber] = React.useState<string>(currentWeek.toString());
+    const [reportData, setReportData] = React.useState<ShuttleSheetReportData | null>(null);
     
     const years = Array.from(new Set(allFiches.map(f => new Date(f.date).getFullYear()))).sort((a, b) => b - a);
     if (!years.includes(currentYear)) {
@@ -64,51 +64,82 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
 
         const weekLabel = `Semaine N°${weekNumber} / ${year} (du ${format(from, "dd/MM/yyyy")} au ${format(to, "dd/MM/yyyy")})`;
 
-        const reportData: ShuttleSheetReportData = {
+        const data: ShuttleSheetReportData = {
             week: weekLabel,
             fiches: filteredFiches,
             totals,
-            lots: allLots, // Pass all lots for lookup
-            conventions, // Pass all conventions
-            exploitants, // Pass all exploitants
+            lots: allLots,
+            conventions,
+            exploitants,
         };
         
-        sessionStorage.setItem("shuttleSheetReportData", JSON.stringify(reportData));
-        window.open("/print/shuttle-sheet-report", "_blank");
+        setReportData(data);
     };
 
+     React.useEffect(() => {
+        if(reportData) {
+            const handleBeforePrint = () => document.body.classList.add('is-printing-report');
+            const handleAfterPrint = () => {
+                document.body.classList.remove('is-printing-report');
+                setReportData(null); // Clean up after printing
+            }
+    
+            window.addEventListener('beforeprint', handleBeforePrint);
+            window.addEventListener('afterprint', handleAfterPrint);
+            
+            // Allow state to update before printing
+            const timer = setTimeout(() => {
+                window.print();
+            }, 100);
+    
+            return () => {
+                clearTimeout(timer);
+                window.removeEventListener('beforeprint', handleBeforePrint);
+                window.removeEventListener('afterprint', handleAfterPrint);
+            };
+        }
+    }, [reportData]);
+
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Bilan Hebdomadaire des Fiches Navettes</CardTitle>
-                <CardDescription>Générez un rapport de toutes les fiches navettes pour une semaine donnée.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="flex flex-wrap items-end gap-4">
-                    <div className="space-y-2">
-                        <Label>Année</Label>
-                        <Select value={year} onValueChange={setYear}>
-                            <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
-                            <SelectContent>{years.map(y => <SelectItem key={y} value={y.toString()}>{y}</SelectItem>)}</SelectContent>
-                        </Select>
+        <>
+            <Card className="no-print">
+                <CardHeader>
+                    <CardTitle>Bilan Hebdomadaire des Fiches Navettes</CardTitle>
+                    <CardDescription>Générez un rapport de toutes les fiches navettes pour une semaine donnée.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="flex flex-wrap items-end gap-4">
+                        <div className="space-y-2">
+                            <Label>Année</Label>
+                            <Select value={year} onValueChange={setYear}>
+                                <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
+                                <SelectContent>{years.map(y => <SelectItem key={y} value={y.toString()}>{y}</SelectItem>)}</SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Semaine N°</Label>
+                            <Select value={weekNumber} onValueChange={setWeekNumber}>
+                                <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    {weeks.map(w => <SelectItem key={w} value={w}>{w}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                         <div className="space-y-2">
+                            <Label>Période</Label>
+                            <Input readOnly value={weekDateRangeLabel} className="w-[240px] bg-muted" />
+                        </div>
+                        
+                        <Button onClick={generateReport}>Générer & Imprimer</Button>
                     </div>
-                    <div className="space-y-2">
-                        <Label>Semaine N°</Label>
-                        <Select value={weekNumber} onValueChange={setWeekNumber}>
-                            <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                                {weeks.map(w => <SelectItem key={w} value={w}>{w}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                     <div className="space-y-2">
-                        <Label>Période</Label>
-                        <Input readOnly value={weekDateRangeLabel} className="w-[240px] bg-muted" />
-                    </div>
-                    
-                    <Button onClick={generateReport}>Générer & Imprimer</Button>
+                </CardContent>
+            </Card>
+
+            {reportData && (
+                 <div className="printable-report hidden">
+                    <ShuttleSheetDocument {...reportData} />
                 </div>
-            </CardContent>
-        </Card>
+            )}
+        </>
     )
 }
