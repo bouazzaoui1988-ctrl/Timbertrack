@@ -70,25 +70,18 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
             totals,
             lots: allLots
         });
+        
+        setTimeout(() => {
+             const handleBeforePrint = () => document.body.classList.add('is-printing-report');
+             const handleAfterPrint = () => {
+                 document.body.classList.remove('is-printing-report');
+                 setReportData(null);
+             }
+             window.addEventListener('beforeprint', handleBeforePrint);
+             window.addEventListener('afterprint', handleAfterPrint, { once: true });
+             window.print();
+        }, 100);
     };
-    
-    React.useEffect(() => {
-        if(reportData) {
-            const handleBeforePrint = () => document.body.classList.add('is-printing-report');
-            const handleAfterPrint = () => document.body.classList.remove('is-printing-report');
-    
-            window.addEventListener('beforeprint', handleBeforePrint);
-            window.addEventListener('afterprint', handleAfterPrint);
-            
-            window.print();
-            setReportData(null); // Reset after printing
-    
-            return () => {
-                window.removeEventListener('beforeprint', handleBeforePrint);
-                window.removeEventListener('afterprint', handleAfterPrint);
-            };
-        }
-    }, [reportData]);
 
     return (
         <>
