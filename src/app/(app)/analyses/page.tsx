@@ -1,0 +1,98 @@
+"use client";
+import * as React from "react";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, getDocs, query } from "firebase/firestore";
+import type { Convention, Exploitant, FicheNavette, Lot, Paiement } from "@/lib/types";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ExploitationReport } from "./components/exploitation-report";
+import { LoaderCircle } from "lucide-react";
+
+
+export default function AnalysesPage() {
+    const firestore = useFirestore();
+
+    const [isLoading, setIsLoading] = React.useState(true);
+    const [conventions, setConventions] = React.useState<Convention[]>([]);
+    const [exploitants, setExploitants] = React.useState<Exploitant[]>([]);
+    const [allFiches, setAllFiches] = React.useState<FicheNavette[]>([]);
+    const [allLots, setAllLots] = React.useState<Lot[]>([]);
+    const [allPaiements, setAllPaiements] = React.useState<Paiement[]>([]);
+
+    React.useEffect(() => {
+        const fetchAllData = async () => {
+            if (!firestore) return;
+            setIsLoading(true);
+
+            const conventionsQuery = query(collection(firestore, 'conventions'));
+            const exploitantsQuery = query(collection(firestore, 'exploitants'));
+
+            const [conventionsSnap, exploitantsSnap] = await Promise.all([
+                getDocs(conventionsQuery),
+                getDocs(exploitantsQuery)
+            ]);
+
+            const conventionsData = conventionsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Convention));
+            const exploitantsData = exploitantsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Exploitant));
+            
+            setConventions(conventionsData);
+            setExploitants(exploitantsData);
+            
+            if (conventionsData.length > 0) {
+                 const fichesPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'realisations'))));
+                 const lotsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'lots'))));
+                 const paiementsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'paiements'))));
+                
+                 const [fichesSnapshots, lotsSnapshots, paiementsSnapshots] = await Promise.all([
+                    Promise.all(fichesPromises),
+                    Promise.all(lotsPromises),
+                    Promise.all(paiementsPromises),
+                 ]);
+
+                const fiches = fichesSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as FicheNavette)));
+                setAllFiches(fiches);
+
+                const lots = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
+                setAllLots(lots);
+                
+                const paiements = paiementsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Paiement)));
+                setAllPaiements(paiements);
+            }
+            
+            setIsLoading(false);
+        }
+        fetchAllData();
+    }, [firestore]);
+
+
+    if (isLoading) {
+        return (
+            <div className="flex h-full w-full items-center justify-center">
+                <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
+            </div>
+        );
+    }
+    
+    return (
+        <Tabs defaultValue="exploitation">
+            <TabsList>
+                <TabsTrigger value="exploitation">Bilan d'Exploitation</TabsTrigger>
+                <TabsTrigger value="financier">Bilan Financier</TabsTrigger>
+                <TabsTrigger value="navette">Bilan Fiches Navettes</TabsTrigger>
+            </TabsList>
+            <TabsContent value="exploitation">
+                <ExploitationReport 
+                    conventions={conventions}
+                    exploitants={exploitants}
+                    allLots={allLots}
+                    allFiches={allFiches}
+                />
+            </TabsContent>
+            <TabsContent value="financier">
+                 <div className="p-4 text-center text-muted-foreground">Le bilan financier sera bientôt disponible.</div>
+            </TabsContent>
+            <TabsContent value="navette">
+                <div className="p-4 text-center text-muted-foreground">Le bilan des fiches navettes sera bientôt disponible.</div>
+            </TabsContent>
+        </Tabs>
+    );
+}

@@ -43,13 +43,14 @@ const navLinks = [
     { href: "/dashboard", icon: Home, label: "Tableau de bord" },
     { href: "/contracts", icon: FileText, label: "Conventions" },
     { href: "/realisation", icon: Trees, label: "Journaux d'exploitation" },
-    { href: "#", icon: AreaChart, label: "Analyses" },
+    { href: "/analyses", icon: AreaChart, label: "Analyses" },
 ]
 
 const pageTitles: { [key: string]: string } = {
     "/dashboard": "Tableau de bord",
     "/contracts": "Conventions",
     "/realisation": "Réalisation d'Exploitation",
+    "/analyses": "Analyses et Rapports",
 }
 
 export default function AppLayout({

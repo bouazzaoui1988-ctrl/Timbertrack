@@ -94,3 +94,29 @@ export type ExploitationLog = {
   date: string;
   recordedBy: string;
 };
+
+export type AggregatedVolume = {
+    lotId: string;
+    lotNumero: string;
+    lotForet: string;
+    espece: string;
+    volumeBoisOeuvreM3: number;
+    volumeBoisIndustrieM3: number;
+    volumeBoisChauffageStere: number;
+    nombrePerches: number;
+    nombrePerchettes: number;
+}
+
+export type ExploitationReportData = {
+    convention: Convention;
+    exploitant: Exploitant;
+    period: string;
+    data: AggregatedVolume[];
+    totals: {
+        volumeBoisOeuvreM3: number;
+        volumeBoisIndustrieM3: number;
+        volumeBoisChauffageStere: number;
+        nombrePerches: number;
+        nombrePerchettes: number;
+    }
+}
