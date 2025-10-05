@@ -78,13 +78,27 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
         
         setPreviewData(data);
     };
-
+    
     const handlePrint = () => {
-        if (previewData) {
-            sessionStorage.setItem('shuttleSheetReportData', JSON.stringify(previewData));
-            window.open('/print/analyses/shuttle-sheet-report', '_blank');
-        }
+        const printCallback = () => window.print();
+        setTimeout(printCallback, 100);
     };
+
+    React.useEffect(() => {
+        if (previewData) {
+            const handleBeforePrint = () => document.body.classList.add('is-printing-report');
+            const handleAfterPrint = () => document.body.classList.remove('is-printing-report');
+    
+            window.addEventListener('beforeprint', handleBeforePrint);
+            window.addEventListener('afterprint', handleAfterPrint);
+            
+            return () => {
+                window.removeEventListener('beforeprint', handleBeforePrint);
+                window.removeEventListener('afterprint', handleAfterPrint);
+            };
+        }
+    }, [previewData]);
+
 
     return (
         <>
@@ -130,7 +144,7 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
                         </div>
                         <Button onClick={handlePrint} variant="outline">
                             <Printer className="mr-2 h-4 w-4" />
-                            Exporter en PDF / Imprimer
+                            Imprimer
                         </Button>
                     </CardHeader>
                     <CardContent>
@@ -140,6 +154,10 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
                     </CardContent>
                 </Card>
             )}
+
+            <div className="printable-report hidden">
+                {previewData ? <ShuttleSheetDocument {...previewData} /> : null}
+            </div>
         </>
     )
 }
