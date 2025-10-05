@@ -1,5 +1,6 @@
 
 
+
 export type VolumeExploiteDetail = {
   lotId: string;
   volumeBoisOeuvreM3: number;
@@ -112,6 +113,21 @@ export type ExploitationReportData = {
     exploitant: Exploitant;
     period: string;
     data: AggregatedVolume[];
+    totals: {
+        volumeBoisOeuvreM3: number;
+        volumeBoisIndustrieM3: number;
+        volumeBoisChauffageStere: number;
+        nombrePerches: number;
+        nombrePerchettes: number;
+    }
+}
+
+export type ShuttleSheetReportData = {
+    convention: Convention;
+    exploitant: Exploitant;
+    week: string;
+    fiches: FicheNavette[];
+    lots: Lot[];
     totals: {
         volumeBoisOeuvreM3: number;
         volumeBoisIndustrieM3: number;

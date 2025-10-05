@@ -6,6 +6,7 @@ import type { Convention, Exploitant, FicheNavette, Lot, Paiement } from "@/lib/
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ExploitationReport } from "./components/exploitation-report";
 import { LoaderCircle } from "lucide-react";
+import { ShuttleSheetReport } from "./components/shuttle-sheet-report";
 
 
 export default function AnalysesPage() {
@@ -76,8 +77,8 @@ export default function AnalysesPage() {
         <Tabs defaultValue="exploitation">
             <TabsList>
                 <TabsTrigger value="exploitation">Bilan d'Exploitation</TabsTrigger>
-                <TabsTrigger value="financier">Bilan Financier</TabsTrigger>
                 <TabsTrigger value="navette">Bilan Fiches Navettes</TabsTrigger>
+                <TabsTrigger value="financier">Bilan Financier</TabsTrigger>
             </TabsList>
             <TabsContent value="exploitation">
                 <ExploitationReport 
@@ -87,11 +88,16 @@ export default function AnalysesPage() {
                     allFiches={allFiches}
                 />
             </TabsContent>
+             <TabsContent value="navette">
+                 <ShuttleSheetReport
+                    conventions={conventions}
+                    exploitants={exploitants}
+                    allLots={allLots}
+                    allFiches={allFiches}
+                />
+            </TabsContent>
             <TabsContent value="financier">
                  <div className="p-4 text-center text-muted-foreground">Le bilan financier sera bientôt disponible.</div>
-            </TabsContent>
-            <TabsContent value="navette">
-                <div className="p-4 text-center text-muted-foreground">Le bilan des fiches navettes sera bientôt disponible.</div>
             </TabsContent>
         </Tabs>
     );
