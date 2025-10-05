@@ -5,6 +5,7 @@
 
 
 
+
 export type VolumeExploiteDetail = {
   lotId: string;
   volumeBoisOeuvreM3: number;
@@ -110,6 +111,7 @@ export type AggregatedVolume = {
     lotNumero: string;
     lotForet: string;
     conventionName: string;
+    conventionDate?: string;
     espece: string;
     volumeBoisOeuvreM3: number;
     volumeBoisIndustrieM3: number;
