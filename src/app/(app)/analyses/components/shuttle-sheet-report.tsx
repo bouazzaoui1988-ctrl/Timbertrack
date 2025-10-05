@@ -43,12 +43,15 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
     const weekDateRangeLabel = `Du ${format(from, "dd/MM/yyyy")} au ${format(to, "dd/MM/yyyy")}`;
 
     const generateReport = () => {
+        const { from: weekStart, to: weekEnd } = getWeekDateRange(parseInt(year), parseInt(weekNumber));
+
         const filteredFiches = allFiches
             .filter(fiche => {
                  const ficheDate = new Date(fiche.date);
+                 // Adjust for timezone offset before comparison
                  const userTimezoneOffset = ficheDate.getTimezoneOffset() * 60000;
                  const adjustedFicheDate = new Date(ficheDate.getTime() + userTimezoneOffset);
-                return adjustedFicheDate >= from && adjustedFicheDate <= to;
+                 return adjustedFicheDate >= weekStart && adjustedFicheDate <= weekEnd;
             })
             .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
         
@@ -62,7 +65,7 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
             return acc;
         }, { volumeBoisOeuvreM3: 0, volumeBoisIndustrieM3: 0, volumeBoisChauffageStere: 0, nombrePerches: 0, nombrePerchettes: 0 });
 
-        const weekLabel = `Semaine N°${weekNumber} / ${year} (du ${format(from, "dd/MM/yyyy")} au ${format(to, "dd/MM/yyyy")})`;
+        const weekLabel = `Semaine N°${weekNumber} / ${year} (du ${format(weekStart, "dd/MM/yyyy")} au ${format(weekEnd, "dd/MM/yyyy")})`;
 
         const data: ShuttleSheetReportData = {
             week: weekLabel,
@@ -114,21 +117,21 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
                         </div>
                         
                         <Button onClick={generateReport}>Générer le rapport</Button>
-                        {previewData && (
-                            <Button onClick={handlePrint} variant="outline">
-                                <Printer className="mr-2 h-4 w-4" />
-                                Imprimer l'aperçu
-                            </Button>
-                        )}
                     </div>
                 </CardContent>
             </Card>
 
             {previewData && (
                  <Card className="mt-8 no-print">
-                    <CardHeader>
-                        <CardTitle>Aperçu du Rapport</CardTitle>
-                        <CardDescription>{previewData.week}</CardDescription>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <div>
+                            <CardTitle>Aperçu du Rapport</CardTitle>
+                            <CardDescription>{previewData.week}</CardDescription>
+                        </div>
+                        <Button onClick={handlePrint} variant="outline">
+                            <Printer className="mr-2 h-4 w-4" />
+                            Exporter en PDF / Imprimer
+                        </Button>
                     </CardHeader>
                     <CardContent>
                         <div className="border rounded-lg p-4 max-h-[80vh] overflow-auto bg-gray-100">
