@@ -8,8 +8,6 @@ import { Button } from "@/components/ui/button";
 import type { Convention, Exploitant, FicheNavette, Lot, ShuttleSheetReportData } from "@/lib/types";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { ShuttleSheetDocument } from "./shuttle-sheet-document";
-
 
 export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiches }: {
     conventions: Convention[],
@@ -22,7 +20,6 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
 
     const [year, setYear] = React.useState<string>(currentYear.toString());
     const [weekNumber, setWeekNumber] = React.useState<string>(currentWeek.toString());
-    const [reportData, setReportData] = React.useState<ShuttleSheetReportData | null>(null);
     
     const years = Array.from(new Set(allFiches.map(f => new Date(f.date).getFullYear()))).sort((a, b) => b - a);
     if (!years.includes(currentYear)) {
@@ -42,7 +39,7 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
     const { from, to } = getWeekDateRange(parseInt(year), parseInt(weekNumber));
     const weekDateRangeLabel = `Du ${format(from, "dd/MM/yyyy")} au ${format(to, "dd/MM/yyyy")}`;
 
-    const generateReport = () => {
+    const generateReportAndNavigate = () => {
         const filteredFiches = allFiches
             .filter(fiche => {
                 const ficheDate = new Date(fiche.date);
@@ -73,32 +70,10 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
             exploitants,
         };
         
-        setReportData(data);
+        // Store data in session storage and open new tab
+        sessionStorage.setItem('shuttleSheetReportData', JSON.stringify(data));
+        window.open('/print/analyses/shuttle-sheet-report', '_blank');
     };
-
-     React.useEffect(() => {
-        if(reportData) {
-            const handleBeforePrint = () => document.body.classList.add('is-printing-report');
-            const handleAfterPrint = () => {
-                document.body.classList.remove('is-printing-report');
-                setReportData(null); // Clean up after printing
-            }
-    
-            window.addEventListener('beforeprint', handleBeforePrint);
-            window.addEventListener('afterprint', handleAfterPrint);
-            
-            // Allow state to update before printing
-            const timer = setTimeout(() => {
-                window.print();
-            }, 100);
-    
-            return () => {
-                clearTimeout(timer);
-                window.removeEventListener('beforeprint', handleBeforePrint);
-                window.removeEventListener('afterprint', handleAfterPrint);
-            };
-        }
-    }, [reportData]);
 
     return (
         <>
@@ -130,16 +105,10 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
                             <Input readOnly value={weekDateRangeLabel} className="w-[240px] bg-muted" />
                         </div>
                         
-                        <Button onClick={generateReport}>Générer & Imprimer</Button>
+                        <Button onClick={generateReportAndNavigate}>Générer & Imprimer</Button>
                     </div>
                 </CardContent>
             </Card>
-
-            {reportData && (
-                 <div className="printable-report hidden">
-                    <ShuttleSheetDocument {...reportData} />
-                </div>
-            )}
         </>
     )
 }
