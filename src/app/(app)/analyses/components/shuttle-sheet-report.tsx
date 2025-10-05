@@ -29,7 +29,7 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
     if (!years.includes(currentYear)) {
         years.unshift(currentYear);
     }
-    const weeks = Array.from({ length: 52 }, (_, i) => (i + 1).toString());
+    const weeks = Array.from({ length: 53 }, (_, i) => (i + 1).toString());
 
 
     const getWeekDateRange = (year: number, weekNum: number) => {
@@ -66,7 +66,7 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
             return acc;
         }, { volumeBoisOeuvreM3: 0, volumeBoisIndustrieM3: 0, volumeBoisChauffageStere: 0, nombrePerches: 0, nombrePerchettes: 0 });
 
-        const weekLabel = `Semaine N°${weekNumber} (du ${format(from, "dd/MM/yyyy")} au ${format(to, "dd/MM/yyyy")})`;
+        const weekLabel = `Semaine N°${weekNumber} / ${year} (du ${format(from, "dd/MM/yyyy")} au ${format(to, "dd/MM/yyyy")})`;
 
         setReportData({
             week: weekLabel,
@@ -81,7 +81,10 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
     React.useEffect(() => {
         if(reportData) {
             const handleBeforePrint = () => document.body.classList.add('is-printing-report');
-            const handleAfterPrint = () => document.body.classList.remove('is-printing-report');
+            const handleAfterPrint = () => {
+                document.body.classList.remove('is-printing-report');
+                setReportData(null); // Reset report data after printing
+            }
     
             window.addEventListener('beforeprint', handleBeforePrint);
             window.addEventListener('afterprint', handleAfterPrint);
@@ -108,6 +111,10 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
                         top: 0;
                         left: 0;
                         width: 100%;
+                    }
+                    @page {
+                        size: A4 landscape;
+                        margin: 1cm;
                     }
                 }
             `}</style>
