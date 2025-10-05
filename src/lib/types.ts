@@ -3,6 +3,7 @@
 
 
 
+
 export type VolumeExploiteDetail = {
   lotId: string;
   volumeBoisOeuvreM3: number;
@@ -116,8 +117,8 @@ export type AggregatedVolume = {
 }
 
 export type ExploitationReportData = {
-    convention: Convention;
-    exploitant: Exploitant;
+    convention?: Convention;
+    exploitant?: Exploitant;
     period: string;
     data: AggregatedVolume[];
     totals: {

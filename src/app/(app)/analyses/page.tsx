@@ -52,21 +52,25 @@ export default function AnalysesPage() {
                 const lots = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
                 setAllLots(lots);
 
-                const fiches = fichesSnapshots.flatMap((snap, index) => snap.docs.map(doc => {
+                const fiches = fichesSnapshots.flatMap((snap, index) => {
                     const convention = conventionsData[index];
                     const exploitant = exploitantsData.find(e => e.id === convention.exploitantId);
-                    const ficheLots = (doc.data().volumes as any[]).map(v => lots.find(l => l.id === v.lotId)).filter(Boolean) as Lot[];
                     
-                    return { 
-                        id: doc.id, 
-                        conventionId: convention.id, 
-                        ...doc.data(),
-                        exploitantName: exploitant?.name || 'Inconnu',
-                        lotDetails: ficheLots,
-                        conventionName: convention.name,
-                        dateConvention: convention.dateConvention
-                    } as FicheNavette
-                }));
+                    return snap.docs.map(doc => {
+                        const ficheData = doc.data() as Omit<FicheNavette, 'id' | 'conventionId'>;
+                        const ficheLots = (ficheData.volumes || []).map(v => lots.find(l => l.id === v.lotId)).filter(Boolean) as Lot[];
+                        
+                        return { 
+                            id: doc.id, 
+                            conventionId: convention.id, 
+                            ...ficheData,
+                            exploitantName: exploitant?.name || 'Inconnu',
+                            lotDetails: ficheLots,
+                            conventionName: convention.name,
+                            dateConvention: convention.dateConvention
+                        } as FicheNavette;
+                    });
+                });
                 setAllFiches(fiches);
                 
                 const paiements = paiementsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Paiement)));
@@ -96,8 +100,6 @@ export default function AnalysesPage() {
             </TabsList>
             <TabsContent value="exploitation">
                 <ExploitationReport 
-                    conventions={conventions}
-                    exploitants={exploitants}
                     allLots={allLots}
                     allFiches={allFiches}
                 />
