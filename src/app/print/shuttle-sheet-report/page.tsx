@@ -12,40 +12,47 @@ export default function ShuttleSheetPrintPage() {
     const router = useRouter();
     const { user, isUserLoading } = useUser();
     const [reportData, setReportData] = React.useState<ShuttleSheetReportData | null>(null);
-    const [isLoading, setIsLoading] = React.useState(true);
+    const [isLoadingData, setIsLoadingData] = React.useState(true);
 
     React.useEffect(() => {
-        if (!isUserLoading && !user) {
+        // Wait until Firebase has checked the auth state.
+        if (isUserLoading) {
+            return; // Do nothing while auth is loading.
+        }
+
+        // If auth is loaded and there's no user, then redirect.
+        if (!user) {
             router.push('/login');
             return;
         }
 
-        if (user) {
-            try {
-                const storedData = sessionStorage.getItem("shuttleSheetReportData");
-                if (storedData) {
-                    const parsedData = JSON.parse(storedData) as ShuttleSheetReportData;
+        // If we have a user, proceed to load data from sessionStorage.
+        try {
+            const storedData = sessionStorage.getItem("shuttleSheetReportData");
+            if (storedData) {
+                const parsedData = JSON.parse(storedData) as ShuttleSheetReportData;
 
-                    // Re-enrich data since functions can't be stored in JSON
+                // Re-enrich data since functions can't be stored in JSON
+                if (parsedData.fiches && parsedData.conventions && parsedData.exploitants && parsedData.lots) {
                     parsedData.fiches.forEach(fiche => {
-                        const convention = parsedData.conventions?.find(c => c.id === fiche.conventionId);
+                        const convention = parsedData.conventions!.find(c => c.id === fiche.conventionId);
                         fiche.conventionName = convention?.name;
                         fiche.dateConvention = convention?.dateConvention;
-                        fiche.exploitantName = parsedData.exploitants?.find(e => e.id === convention?.exploitantId)?.name;
+                        fiche.exploitantName = parsedData.exploitants!.find(e => e.id === convention?.exploitantId)?.name;
                         fiche.lotDetails = fiche.volumes.map(v => parsedData.lots.find(l => l.id === v.lotId)).filter(Boolean) as any[];
                     });
-                    
-                    setReportData(parsedData);
                 }
-            } catch (error) {
-                console.error("Failed to parse report data from sessionStorage", error);
-            } finally {
-                setIsLoading(false);
+                
+                setReportData(parsedData);
             }
+        } catch (error) {
+            console.error("Failed to parse report data from sessionStorage", error);
+        } finally {
+            setIsLoadingData(false);
         }
     }, [isUserLoading, user, router]);
 
-    if (isLoading || isUserLoading) {
+    if (isLoadingData || isUserLoading) {
         return (
             <div className="flex h-screen w-full items-center justify-center bg-background">
                 <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
@@ -67,9 +74,9 @@ export default function ShuttleSheetPrintPage() {
              <header className="p-4 bg-white shadow-md flex justify-between items-center no-print">
                  <h1 className="text-lg font-bold">Aperçu du Bilan Hebdomadaire</h1>
                  <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => router.back()}>
+                    <Button variant="outline" onClick={() => window.close()}>
                         <ArrowLeft className="mr-2 h-4 w-4" />
-                        Retour
+                        Fermer
                     </Button>
                     <Button onClick={() => window.print()}>
                         <Printer className="mr-2 h-4 w-4" />
