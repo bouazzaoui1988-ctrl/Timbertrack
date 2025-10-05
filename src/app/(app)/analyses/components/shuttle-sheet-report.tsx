@@ -2,13 +2,11 @@
 
 import * as React from "react";
 import { startOfWeek, endOfWeek, format, getWeek, getYear, startOfYear, addWeeks } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import type { Convention, Exploitant, FicheNavette, Lot, ShuttleSheetReportData } from "@/lib/types";
 import { ShuttleSheetDocument } from "./shuttle-sheet-document";
-import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 
@@ -48,10 +46,15 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
     const generateReport = () => {
         const { from, to } = getWeekDateRange(parseInt(year), parseInt(weekNumber));
 
-        const filteredFiches = allFiches.filter(fiche => {
-            const ficheDate = new Date(fiche.date);
-            return ficheDate >= from && ficheDate <= to;
-        });
+        const filteredFiches = allFiches
+            .filter(fiche => {
+                const ficheDate = new Date(fiche.date);
+                // Adjust for timezone when comparing dates
+                const userTimezoneOffset = ficheDate.getTimezoneOffset() * 60000;
+                const adjustedFicheDate = new Date(ficheDate.getTime() + userTimezoneOffset);
+                return adjustedFicheDate >= from && adjustedFicheDate <= to;
+            })
+            .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
         
         const allVolumes = filteredFiches.flatMap(f => f.volumes);
         const totals = allVolumes.reduce((acc, lot) => {
@@ -70,6 +73,7 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
             fiches: filteredFiches,
             lots: allLots,
             conventions: conventions,
+            exploitants: exploitants,
             totals,
         });
     };

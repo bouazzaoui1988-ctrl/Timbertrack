@@ -1,8 +1,8 @@
 "use client";
 
-import type { ShuttleSheetReportData } from "@/lib/types";
+import type { FicheNavette, ShuttleSheetReportData } from "@/lib/types";
 
-export function ShuttleSheetDocument({ week, fiches, lots, conventions, totals }: ShuttleSheetReportData) {
+export function ShuttleSheetDocument({ week, fiches, totals }: ShuttleSheetReportData) {
 
     const formatDate = (dateString?: string) => {
         if (!dateString) return '';
@@ -11,83 +11,126 @@ export function ShuttleSheetDocument({ week, fiches, lots, conventions, totals }
         const adjustedDate = new Date(date.getTime() + userTimezoneOffset);
         return adjustedDate.toLocaleDateString('fr-FR', {day: '2-digit', month: '2-digit', year: 'numeric'});
     }
+    
+    const weekNumber = week.match(/N°(\d+)/)?.[1] || '';
+    const year = week.match(/(\d{4})/)?.[0] || '';
+    const weekPeriod = week.substring(week.indexOf("(du"));
 
-    const getLotNumero = (lotId: string) => lots.find(l => l.id === lotId)?.numero || 'Inconnu';
-    const getConventionName = (conventionId?: string) => conventions?.find(c => c.id === conventionId)?.name || 'Inconnue';
+    const Row = ({ fiche }: { fiche: FicheNavette }) => {
+        const uniqueLots = fiche.lotDetails ? [...new Map(fiche.lotDetails.map(item => [item['id'], item])).values()] : [];
 
+        const totals = fiche.volumes.reduce((acc, v) => {
+            acc.bo += v.volumeBoisOeuvreM3 || 0;
+            acc.bi += v.volumeBoisIndustrieM3 || 0;
+            acc.bc += v.volumeBoisChauffageStere || 0;
+            acc.perches += v.nombrePerches || 0;
+            acc.perchettes += v.nombrePerchettes || 0;
+            return acc;
+        }, { bo: 0, bi: 0, bc: 0, perches: 0, perchettes: 0 });
+
+        return (
+            <tr className="text-center text-[9pt] align-top">
+                <td className="border border-black p-1">{fiche.numeroFicheNavette.split('/')[0] || ''}</td>
+                <td className="border border-black p-1">{formatDate(fiche.date)}</td>
+                <td className="border border-black p-1">{fiche.conventionName}</td>
+                <td className="border border-black p-1">{formatDate(fiche.dateConvention)}</td>
+                <td className="border border-black p-1">{fiche.exploitantName}</td>
+                <td className="border border-black p-1 text-left">
+                    {uniqueLots.map(l => <div key={l.id}>{l.foret} / {l.commune} / {l.lieuDit}</div>)}
+                </td>
+                <td className="border border-black p-1 text-left">
+                    {uniqueLots.map(l => <div key={l.id}>{l.etatBois}</div>)}
+                </td>
+                <td className="border border-black p-1 text-left">
+                    {uniqueLots.map(l => <div key={l.id}>{l.espece}</div>)}
+                </td>
+                <td className="border border-black p-1">{totals.bo.toFixed(2)}</td>
+                <td className="border border-black p-1">{totals.bi.toFixed(2)}</td>
+                <td className="border border-black p-1">{totals.bc.toFixed(1)}</td>
+                <td className="border border-black p-1">{totals.perches}</td>
+                <td className="border border-black p-1">{totals.perchettes}</td>
+                <td className="border border-black p-1">{fiche.nombreOuvriers}</td>
+                <td className="border border-black p-1"></td>
+                <td className="border border-black p-1">{fiche.destinationCamion}</td>
+                <td className="border border-black p-1">{fiche.matriculeCamion}</td>
+                <td className="border border-black p-1"></td>
+            </tr>
+        )
+    }
 
     return (
-        <div className="bg-white text-black p-8 font-serif text-sm">
-            <header className="text-center mb-8">
-                <h1 className="text-xl font-bold">BILAN HEBDOMADAIRE DES FICHES NAVETTES</h1>
-                <h2 className="text-lg">{week}</h2>
-            </header>
-
-            <section>
-                <table className="w-full border-collapse border border-gray-400">
-                    <thead className="bg-gray-100">
-                        <tr className="text-center font-bold">
-                            <th className="border border-gray-400 p-1">Date</th>
-                            <th className="border border-gray-400 p-1">N° Fiche</th>
-                            <th className="border border-gray-400 p-1">Convention</th>
-                            <th className="border border-gray-400 p-1">Lot(s)</th>
-                            <th className="border border-gray-400 p-1">Destination</th>
-                            <th className="border border-gray-400 p-1">Matricule</th>
-                            <th className="border border-gray-400 p-1">Vol. BO (m³)</th>
-                            <th className="border border-gray-400 p-1">Vol. BI (m³)</th>
-                            <th className="border border-gray-400 p-1">Vol. BC (st)</th>
-                            <th className="border border-gray-400 p-1">Perches</th>
-                            <th className="border border-gray-400 p-1">Perchettes</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {fiches.map(fiche => {
-                            const ficheTotals = fiche.volumes.reduce((acc, v) => {
-                                acc.bo += v.volumeBoisOeuvreM3 || 0;
-                                acc.bi += v.volumeBoisIndustrieM3 || 0;
-                                acc.bc += v.volumeBoisChauffageStere || 0;
-                                acc.perches += v.nombrePerches || 0;
-                                acc.perchettes += v.nombrePerchettes || 0;
-                                return acc;
-                            }, { bo: 0, bi: 0, bc: 0, perches: 0, perchettes: 0 });
-                             const uniqueLotIds = [...new Set(fiche.volumes.map(v => v.lotId))];
-
-                            return(
-                            <tr key={fiche.id}>
-                                <td className="border border-gray-400 p-1 text-center">{formatDate(fiche.date)}</td>
-                                <td className="border border-gray-400 p-1 text-center">{fiche.numeroFicheNavette}</td>
-                                <td className="border border-gray-400 p-1">{getConventionName(fiche.conventionId)}</td>
-                                <td className="border border-gray-400 p-1 text-center">{uniqueLotIds.map(getLotNumero).join(', ')}</td>
-                                <td className="border border-gray-400 p-1">{fiche.destinationCamion}</td>
-                                <td className="border border-gray-400 p-1 text-center">{fiche.matriculeCamion}</td>
-                                <td className="border border-gray-400 p-1 text-right">{ficheTotals.bo.toFixed(2)}</td>
-                                <td className="border border-gray-400 p-1 text-right">{ficheTotals.bi.toFixed(2)}</td>
-                                <td className="border border-gray-400 p-1 text-right">{ficheTotals.bc.toFixed(1)}</td>
-                                <td className="border border-gray-400 p-1 text-right">{ficheTotals.perches}</td>
-                                <td className="border border-gray-400 p-1 text-right">{ficheTotals.perchettes}</td>
-                            </tr>
-                        )})}
-                    </tbody>
-                    <tfoot className="bg-gray-100 font-bold">
-                        <tr>
-                            <td colSpan={6} className="border border-gray-400 p-1 text-right">TOTAL</td>
-                            <td className="border border-gray-400 p-1 text-right">{(totals.volumeBoisOeuvreM3 || 0).toFixed(2)}</td>
-                            <td className="border border-gray-400 p-1 text-right">{(totals.volumeBoisIndustrieM3 || 0).toFixed(2)}</td>
-                            <td className="border border-gray-400 p-1 text-right">{(totals.volumeBoisChauffageStere || 0).toFixed(1)}</td>
-                            <td className="border border-gray-400 p-1 text-right">{totals.nombrePerches || 0}</td>
-                            <td className="border border-gray-400 p-1 text-right">{totals.nombrePerchettes || 0}</td>
-                        </tr>
-                    </tfoot>
-                </table>
-                 {fiches.length === 0 && <p className="text-center mt-4 text-gray-500">Aucune fiche navette pour la semaine sélectionnée.</p>}
-            </section>
+        <div className="bg-white text-black p-4 font-['Century_Gothic']" dir="rtl">
+            <div className="text-center font-bold text-sm">
+                <p>الجمهـــوريـة الجـزائـريــة الديمقـراطية الشعبيــة</p>
+                <p>وزارة الفلاحــة و التنمية الريفيـة</p>
+                <p>المديرية العامــــة للغـــــابــــات</p>
+            </div>
             
-            <footer className="mt-16 text-right">
-                <div className="inline-block text-center">
-                    <p>Fait à Sidi Bel Abbès, le {new Date().toLocaleDateString('fr-FR')}</p>
-                    <p className="mt-8 font-bold">Le Chef de Circonscription</p>
+            <div className="flex justify-between items-start mt-4 text-xs">
+                <div className="text-left font-bold text-gray-700">
+                    <p>Sidi Ali Benyoub le: {new Date().toLocaleDateString('fr-FR')}</p>
                 </div>
-            </footer>
+                <div className="text-right font-bold">
+                    <p>محافظــــة الغابات سيدي بلعباس</p>
+                    <p>مقاطعة الغابات سيدي علي بن يوب</p>
+                </div>
+            </div>
+
+            <div className="flex justify-between items-center mt-4">
+                 <div className="text-center flex-1">
+                    <p className="text-lg font-bold text-gray-700">البطاقة المتنقلة للخشب</p>
+                    <p className="text-xs font-bold text-gray-600">{`الأسبوع من ${weekPeriod.replace('(du ', '').replace(')', '')}`}</p>
+                 </div>
+                 <div className="font-bold text-xs">الرقم (الاسبوع) : {weekNumber} /{year}</div>
+            </div>
+
+            <table className="w-full border-collapse border border-black mt-4 text-[8pt]">
+                <thead className="font-bold text-center align-middle">
+                    <tr>
+                        <td rowSpan={3} className="border border-black p-1">رقم رخصة التجوال</td>
+                        <td rowSpan={3} className="border border-black p-1">تاريخ رخصة التجوال</td>
+                        <td rowSpan={2} colSpan={2} className="border border-black p-1">رقم الصفقة أو مقرر عدم المعارضة</td>
+                        <td rowSpan={3} className="border border-black p-1">مؤسسة الاستغلال</td>
+                        <td rowSpan={3} className="border border-black p-1">الموقع</td>
+                        <td rowSpan={3} className="border border-black p-1">الطبيعة</td>
+                        <td rowSpan={3} className="border border-black p-1">الصنف</td>
+                        <td colSpan={5} className="border border-black p-1">الكمية</td>
+                        <td rowSpan={3} className="border border-black p-1">عدد العمال</td>
+                        <td rowSpan={3} className="border border-black p-1">عدد أيام العمل</td>
+                        <td rowSpan={3} className="border border-black p-1">الوجهة</td>
+                        <td rowSpan={3} className="border border-black p-1">لوحة التسجيل</td>
+                        <td rowSpan={3} className="border border-black p-1">ملاحظة</td>
+                    </tr>
+                    <tr>
+                        <td colSpan={2} className="border border-black p-1">خشب عملي</td>
+                        <td rowSpan={2} className="border border-black p-1">خشب تدفئة (ستار)</td>
+                        <td colSpan={2} className="border border-black p-1">أعمدة</td>
+                    </tr>
+                    <tr>
+                        <td className="border border-black p-1">رقم</td>
+                        <td className="border border-black p-1">تاريخها</td>
+                        <td className="border border-black p-1">خشب عملي (م3)</td>
+                        <td className="border border-black p-1">خشب صناعي (م3)</td>
+                        <td className="border border-black p-1">أعمدة (وحدة)</td>
+                        <td className="border border-black p-1">أعمدة صغرى (وحدة)</td>
+                    </tr>
+                </thead>
+                <tbody>
+                    {fiches.map(fiche => <Row key={fiche.id} fiche={fiche} />)}
+                </tbody>
+                <tfoot className="font-bold text-center text-sm">
+                    <tr>
+                        <td colSpan={8} className="border border-black p-1">المجمـــــــــــــــــــــــــــــــــوع</td>
+                        <td className="border border-black p-1">{(totals.volumeBoisOeuvreM3 || 0).toFixed(2)}</td>
+                        <td className="border border-black p-1">{(totals.volumeBoisIndustrieM3 || 0).toFixed(2)}</td>
+                        <td className="border border-black p-1">{(totals.volumeBoisChauffageStere || 0).toFixed(1)}</td>
+                        <td className="border border-black p-1">{totals.nombrePerches || 0}</td>
+                        <td className="border border-black p-1">{totals.nombrePerchettes || 0}</td>
+                        <td colSpan={5} className="border border-black p-1"></td>
+                    </tr>
+                </tfoot>
+            </table>
+             {fiches.length === 0 && <p className="text-center mt-4 text-gray-500">Aucune fiche navette pour la semaine sélectionnée.</p>}
         </div>
     );
 }

@@ -2,6 +2,7 @@
 
 
 
+
 export type VolumeExploiteDetail = {
   lotId: string;
   volumeBoisOeuvreM3: number;
@@ -23,6 +24,11 @@ export type FicheNavette = {
   matriculeCamion: string;
   volumes: VolumeExploiteDetail[];
   recordedBy: string;
+  // Optional fields for report generation
+  exploitantName?: string;
+  lotDetails?: Lot[];
+  conventionName?: string;
+  dateConvention?: string;
 };
 
 
@@ -128,8 +134,7 @@ export type ShuttleSheetReportData = {
     fiches: FicheNavette[];
     lots: Lot[];
     conventions?: Convention[];
-    convention?: Convention; // Optional if global
-    exploitant?: Exploitant; // Optional if global
+    exploitants?: Exploitant[];
     totals: {
         volumeBoisOeuvreM3: number;
         volumeBoisIndustrieM3: number;
