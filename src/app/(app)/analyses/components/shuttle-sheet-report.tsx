@@ -1,15 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { addDays, startOfWeek, endOfWeek, format } from 'date-fns';
+import { startOfWeek, endOfWeek, format, getWeek, getYear, startOfYear, addWeeks } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { DateRange } from "react-day-picker";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar as CalendarIcon } from "lucide-react";
-import { Calendar } from "@/components/ui/calendar";
 import type { Convention, Exploitant, FicheNavette, Lot, ShuttleSheetReportData } from "@/lib/types";
 import { ShuttleSheetDocument } from "./shuttle-sheet-document";
 import { cn } from "@/lib/utils";
@@ -21,21 +17,33 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
     allLots: Lot[],
     allFiches: FicheNavette[],
 }) {
-    const [date, setDate] = React.useState<DateRange | undefined>({
-        from: startOfWeek(new Date(), { weekStartsOn: 0 }),
-        to: endOfWeek(new Date(), { weekStartsOn: 0 }),
-    });
+    const currentYear = getYear(new Date());
+    const currentWeek = getWeek(new Date(), { weekStartsOn: 0 });
+
+    const [year, setYear] = React.useState<string>(currentYear.toString());
+    const [weekNumber, setWeekNumber] = React.useState<string>(currentWeek.toString());
     const [selectedConventionId, setSelectedConventionId] = React.useState<string | null>(null);
 
     const [reportData, setReportData] = React.useState<ShuttleSheetReportData | null>(null);
 
+    const years = Array.from(new Set(allFiches.map(f => new Date(f.date).getFullYear()))).sort((a, b) => b - a);
+    if (!years.includes(currentYear)) {
+        years.unshift(currentYear);
+    }
+    const weeks = Array.from({ length: 52 }, (_, i) => (i + 1).toString());
+
+
+    const getWeekDateRange = (year: number, weekNum: number) => {
+        const firstDayOfYear = startOfYear(new Date(year, 0, 1));
+        const targetDay = addWeeks(firstDayOfYear, weekNum - 1);
+        const from = startOfWeek(targetDay, { weekStartsOn: 0 }); // Sunday
+        const to = endOfWeek(targetDay, { weekStartsOn: 0 }); // Saturday
+        return { from, to };
+    };
+
     const generateReport = () => {
         if (!selectedConventionId) {
             alert("Veuillez sélectionner une convention.");
-            return;
-        }
-        if (!date || !date.from || !date.to) {
-            alert("Veuillez sélectionner une semaine.");
             return;
         }
 
@@ -43,11 +51,13 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
         const exploitant = exploitants.find(e => e.id === convention?.exploitantId);
         if (!convention || !exploitant) return;
 
+        const { from, to } = getWeekDateRange(parseInt(year), parseInt(weekNumber));
+
         const fichesForConvention = allFiches.filter(f => f.conventionId === selectedConventionId);
 
         const filteredFiches = fichesForConvention.filter(fiche => {
             const ficheDate = new Date(fiche.date);
-            return ficheDate >= date.from! && ficheDate <= date.to!;
+            return ficheDate >= from && ficheDate <= to;
         });
         
         const allVolumes = filteredFiches.flatMap(f => f.volumes);
@@ -60,12 +70,12 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
             return acc;
         }, { volumeBoisOeuvreM3: 0, volumeBoisIndustrieM3: 0, volumeBoisChauffageStere: 0, nombrePerches: 0, nombrePerchettes: 0 });
 
-        const week = `Semaine du ${format(date.from, "dd/MM/yyyy")} au ${format(date.to, "dd/MM/yyyy")}`;
+        const weekLabel = `Semaine N°${weekNumber} (du ${format(from, "dd/MM/yyyy")} au ${format(to, "dd/MM/yyyy")})`;
 
         setReportData({
             convention,
             exploitant,
-            week,
+            week: weekLabel,
             fiches: filteredFiches,
             lots: allLots.filter(l => l.conventionId === selectedConventionId),
             totals,
@@ -119,46 +129,21 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
                                 <SelectContent>{conventions.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
                             </Select>
                         </div>
-                        <div className="grid gap-2">
-                            <label>Semaine</label>
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                <Button
-                                    id="date"
-                                    variant={"outline"}
-                                    className={cn(
-                                    "w-[300px] justify-start text-left font-normal",
-                                    !date && "text-muted-foreground"
-                                    )}
-                                >
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {date?.from ? (
-                                    date.to ? (
-                                        <>
-                                        {format(date.from, "LLL dd, y")} -{" "}
-                                        {format(date.to, "LLL dd, y")}
-                                        </>
-                                    ) : (
-                                        format(date.from, "LLL dd, y")
-                                    )
-                                    ) : (
-                                    <span>Choisissez une semaine</span>
-                                    )}
-                                </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="start">
-                                <Calendar
-                                    initialFocus
-                                    mode="range"
-                                    defaultMonth={date?.from}
-                                    selected={date}
-                                    onSelect={setDate}
-                                    numberOfMonths={1}
-                                    locale={fr}
-                                    showWeekNumber
-                                />
-                                </PopoverContent>
-                            </Popover>
+                        <div className="space-y-2">
+                            <label>Année</label>
+                            <Select value={year} onValueChange={setYear}>
+                                <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
+                                <SelectContent>{years.map(y => <SelectItem key={y} value={y.toString()}>{y}</SelectItem>)}</SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <label>Semaine N°</label>
+                            <Select value={weekNumber} onValueChange={setWeekNumber}>
+                                <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    {weeks.map(w => <SelectItem key={w} value={w}>{w}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
                         </div>
                         
                         <Button onClick={generateReport}>Générer & Imprimer</Button>
