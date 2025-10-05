@@ -2,7 +2,7 @@
 
 import type { ShuttleSheetReportData } from "@/lib/types";
 
-export function ShuttleSheetDocument({ convention, exploitant, week, fiches, lots, totals }: ShuttleSheetReportData) {
+export function ShuttleSheetDocument({ week, fiches, lots, conventions, totals }: ShuttleSheetReportData) {
 
     const formatDate = (dateString?: string) => {
         if (!dateString) return '';
@@ -13,6 +13,8 @@ export function ShuttleSheetDocument({ convention, exploitant, week, fiches, lot
     }
 
     const getLotNumero = (lotId: string) => lots.find(l => l.id === lotId)?.numero || 'Inconnu';
+    const getConventionName = (conventionId?: string) => conventions?.find(c => c.id === conventionId)?.name || 'Inconnue';
+
 
     return (
         <div className="bg-white text-black p-8 font-serif text-sm">
@@ -21,19 +23,13 @@ export function ShuttleSheetDocument({ convention, exploitant, week, fiches, lot
                 <h2 className="text-lg">{week}</h2>
             </header>
 
-            <section className="mb-4">
-                <div className="grid grid-cols-2 gap-x-8 gap-y-1">
-                    <div><strong>Convention:</strong> {convention.name}</div>
-                    <div><strong>Exploitant:</strong> {exploitant.name}</div>
-                </div>
-            </section>
-
             <section>
                 <table className="w-full border-collapse border border-gray-400">
                     <thead className="bg-gray-100">
                         <tr className="text-center font-bold">
                             <th className="border border-gray-400 p-1">Date</th>
                             <th className="border border-gray-400 p-1">N° Fiche</th>
+                            <th className="border border-gray-400 p-1">Convention</th>
                             <th className="border border-gray-400 p-1">Lot(s)</th>
                             <th className="border border-gray-400 p-1">Destination</th>
                             <th className="border border-gray-400 p-1">Matricule</th>
@@ -60,6 +56,7 @@ export function ShuttleSheetDocument({ convention, exploitant, week, fiches, lot
                             <tr key={fiche.id}>
                                 <td className="border border-gray-400 p-1 text-center">{formatDate(fiche.date)}</td>
                                 <td className="border border-gray-400 p-1 text-center">{fiche.numeroFicheNavette}</td>
+                                <td className="border border-gray-400 p-1">{getConventionName(fiche.conventionId)}</td>
                                 <td className="border border-gray-400 p-1 text-center">{uniqueLotIds.map(getLotNumero).join(', ')}</td>
                                 <td className="border border-gray-400 p-1">{fiche.destinationCamion}</td>
                                 <td className="border border-gray-400 p-1 text-center">{fiche.matriculeCamion}</td>
@@ -73,7 +70,7 @@ export function ShuttleSheetDocument({ convention, exploitant, week, fiches, lot
                     </tbody>
                     <tfoot className="bg-gray-100 font-bold">
                         <tr>
-                            <td colSpan={5} className="border border-gray-400 p-1 text-right">TOTAL</td>
+                            <td colSpan={6} className="border border-gray-400 p-1 text-right">TOTAL</td>
                             <td className="border border-gray-400 p-1 text-right">{(totals.volumeBoisOeuvreM3 || 0).toFixed(2)}</td>
                             <td className="border border-gray-400 p-1 text-right">{(totals.volumeBoisIndustrieM3 || 0).toFixed(2)}</td>
                             <td className="border border-gray-400 p-1 text-right">{(totals.volumeBoisChauffageStere || 0).toFixed(1)}</td>

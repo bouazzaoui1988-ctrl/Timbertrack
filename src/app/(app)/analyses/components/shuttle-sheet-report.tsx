@@ -24,7 +24,6 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
 
     const [year, setYear] = React.useState<string>(currentYear.toString());
     const [weekNumber, setWeekNumber] = React.useState<string>(currentWeek.toString());
-    const [selectedConventionId, setSelectedConventionId] = React.useState<string | null>(null);
 
     const [reportData, setReportData] = React.useState<ShuttleSheetReportData | null>(null);
 
@@ -47,20 +46,9 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
     const weekDateRangeLabel = `Du ${format(from, "dd/MM/yyyy")} au ${format(to, "dd/MM/yyyy")}`;
 
     const generateReport = () => {
-        if (!selectedConventionId) {
-            alert("Veuillez sélectionner une convention.");
-            return;
-        }
-
-        const convention = conventions.find(c => c.id === selectedConventionId);
-        const exploitant = exploitants.find(e => e.id === convention?.exploitantId);
-        if (!convention || !exploitant) return;
-
         const { from, to } = getWeekDateRange(parseInt(year), parseInt(weekNumber));
 
-        const fichesForConvention = allFiches.filter(f => f.conventionId === selectedConventionId);
-
-        const filteredFiches = fichesForConvention.filter(fiche => {
+        const filteredFiches = allFiches.filter(fiche => {
             const ficheDate = new Date(fiche.date);
             return ficheDate >= from && ficheDate <= to;
         });
@@ -78,11 +66,10 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
         const weekLabel = `Semaine N°${weekNumber} (du ${format(from, "dd/MM/yyyy")} au ${format(to, "dd/MM/yyyy")})`;
 
         setReportData({
-            convention,
-            exploitant,
             week: weekLabel,
             fiches: filteredFiches,
-            lots: allLots.filter(l => l.conventionId === selectedConventionId),
+            lots: allLots,
+            conventions: conventions,
             totals,
         });
     };
@@ -123,17 +110,10 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
             <Card className="no-print">
                 <CardHeader>
                     <CardTitle>Bilan Hebdomadaire des Fiches Navettes</CardTitle>
-                    <CardDescription>Générez un rapport des fiches navettes pour une semaine donnée.</CardDescription>
+                    <CardDescription>Générez un rapport de toutes les fiches navettes pour une semaine donnée.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="flex flex-wrap items-end gap-4">
-                        <div className="space-y-2">
-                            <Label>Convention</Label>
-                            <Select onValueChange={setSelectedConventionId} value={selectedConventionId || undefined}>
-                                <SelectTrigger className="w-[300px]"><SelectValue placeholder="Sélectionner une convention..." /></SelectTrigger>
-                                <SelectContent>{conventions.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
-                            </Select>
-                        </div>
                         <div className="space-y-2">
                             <Label>Année</Label>
                             <Select value={year} onValueChange={setYear}>
