@@ -23,8 +23,6 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
     const [year, setYear] = React.useState<string>(currentYear.toString());
     const [weekNumber, setWeekNumber] = React.useState<string>(currentWeek.toString());
 
-    const [reportData, setReportData] = React.useState<ShuttleSheetReportData | null>(null);
-
     const years = Array.from(new Set(allFiches.map(f => new Date(f.date).getFullYear()))).sort((a, b) => b - a);
     if (!years.includes(currentYear)) {
         years.unshift(currentYear);
@@ -44,80 +42,12 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
     const weekDateRangeLabel = `Du ${format(from, "dd/MM/yyyy")} au ${format(to, "dd/MM/yyyy")}`;
 
     const generateReport = () => {
-        const { from, to } = getWeekDateRange(parseInt(year), parseInt(weekNumber));
-
-        const filteredFiches = allFiches
-            .filter(fiche => {
-                const ficheDate = new Date(fiche.date);
-                // Adjust for timezone when comparing dates
-                const userTimezoneOffset = ficheDate.getTimezoneOffset() * 60000;
-                const adjustedFicheDate = new Date(ficheDate.getTime() + userTimezoneOffset);
-                return adjustedFicheDate >= from && adjustedFicheDate <= to;
-            })
-            .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-        
-        const allVolumes = filteredFiches.flatMap(f => f.volumes);
-        const totals = allVolumes.reduce((acc, lot) => {
-            acc.volumeBoisOeuvreM3 += lot.volumeBoisOeuvreM3 || 0;
-            acc.volumeBoisIndustrieM3 += lot.volumeBoisIndustrieM3 || 0;
-            acc.volumeBoisChauffageStere += lot.volumeBoisChauffageStere || 0;
-            acc.nombrePerches += lot.nombrePerches || 0;
-            acc.nombrePerchettes += lot.nombrePerchettes || 0;
-            return acc;
-        }, { volumeBoisOeuvreM3: 0, volumeBoisIndustrieM3: 0, volumeBoisChauffageStere: 0, nombrePerches: 0, nombrePerchettes: 0 });
-
-        const weekLabel = `Semaine N°${weekNumber} / ${year} (du ${format(from, "dd/MM/yyyy")} au ${format(to, "dd/MM/yyyy")})`;
-
-        setReportData({
-            week: weekLabel,
-            fiches: filteredFiches,
-            lots: allLots,
-            conventions: conventions,
-            exploitants: exploitants,
-            totals,
-        });
+        const url = `/print/analyses/shuttle-sheet/${year}/${weekNumber}`;
+        window.open(url, '_blank');
     };
-
-    React.useEffect(() => {
-        if(reportData) {
-            const handleBeforePrint = () => document.body.classList.add('is-printing-report');
-            const handleAfterPrint = () => {
-                document.body.classList.remove('is-printing-report');
-                setReportData(null); // Reset report data after printing
-            }
-    
-            window.addEventListener('beforeprint', handleBeforePrint);
-            window.addEventListener('afterprint', handleAfterPrint);
-            
-            window.print();
-    
-            return () => {
-                window.removeEventListener('beforeprint', handleBeforePrint);
-                window.removeEventListener('afterprint', handleAfterPrint);
-            };
-        }
-    }, [reportData]);
 
     return (
         <>
-             <style>{`
-                @media print {
-                    body.is-printing-report > *:not(.printable-report) {
-                        display: none !important;
-                    }
-                    body.is-printing-report .printable-report {
-                        display: block !important;
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                    }
-                    @page {
-                        size: A4 landscape;
-                        margin: 1cm;
-                    }
-                }
-            `}</style>
             <Card className="no-print">
                 <CardHeader>
                     <CardTitle>Bilan Hebdomadaire des Fiches Navettes</CardTitle>
@@ -150,9 +80,6 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
                     </div>
                 </CardContent>
             </Card>
-             <div className="printable-report hidden">
-                {reportData ? <ShuttleSheetDocument {...reportData} /> : null}
-            </div>
         </>
     )
 }
