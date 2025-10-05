@@ -102,6 +102,7 @@ export default function AnalysesPage() {
                 <ExploitationReport 
                     allLots={allLots}
                     allFiches={allFiches}
+                    conventions={conventions}
                 />
             </TabsContent>
              <TabsContent value="navette">
