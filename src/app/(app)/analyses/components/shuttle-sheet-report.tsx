@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import type { Convention, Exploitant, FicheNavette, Lot, ShuttleSheetReportData } from "@/lib/types";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { ShuttleSheetDocument } from "./shuttle-sheet-document";
+import { Printer } from "lucide-react";
 
 export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiches }: {
     conventions: Convention[],
@@ -20,6 +22,7 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
 
     const [year, setYear] = React.useState<string>(currentYear.toString());
     const [weekNumber, setWeekNumber] = React.useState<string>(currentWeek.toString());
+    const [previewData, setPreviewData] = React.useState<ShuttleSheetReportData | null>(null);
     
     const years = Array.from(new Set(allFiches.map(f => new Date(f.date).getFullYear()))).sort((a, b) => b - a);
     if (!years.includes(currentYear)) {
@@ -39,10 +42,10 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
     const { from, to } = getWeekDateRange(parseInt(year), parseInt(weekNumber));
     const weekDateRangeLabel = `Du ${format(from, "dd/MM/yyyy")} au ${format(to, "dd/MM/yyyy")}`;
 
-    const generateReportAndNavigate = () => {
+    const generateReport = () => {
         const filteredFiches = allFiches
             .filter(fiche => {
-                const ficheDate = new Date(fiche.date);
+                 const ficheDate = new Date(fiche.date);
                  const userTimezoneOffset = ficheDate.getTimezoneOffset() * 60000;
                  const adjustedFicheDate = new Date(ficheDate.getTime() + userTimezoneOffset);
                 return adjustedFicheDate >= from && adjustedFicheDate <= to;
@@ -70,9 +73,14 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
             exploitants,
         };
         
-        // Store data in session storage and open new tab
-        sessionStorage.setItem('shuttleSheetReportData', JSON.stringify(data));
-        window.open('/print/analyses/shuttle-sheet-report', '_blank');
+        setPreviewData(data);
+    };
+
+    const handlePrint = () => {
+        if (previewData) {
+            sessionStorage.setItem('shuttleSheetReportData', JSON.stringify(previewData));
+            window.open('/print/analyses/shuttle-sheet-report', '_blank');
+        }
     };
 
     return (
@@ -105,10 +113,30 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
                             <Input readOnly value={weekDateRangeLabel} className="w-[240px] bg-muted" />
                         </div>
                         
-                        <Button onClick={generateReportAndNavigate}>Générer & Imprimer</Button>
+                        <Button onClick={generateReport}>Générer le rapport</Button>
+                        {previewData && (
+                            <Button onClick={handlePrint} variant="outline">
+                                <Printer className="mr-2 h-4 w-4" />
+                                Imprimer l'aperçu
+                            </Button>
+                        )}
                     </div>
                 </CardContent>
             </Card>
+
+            {previewData && (
+                 <Card className="mt-8 no-print">
+                    <CardHeader>
+                        <CardTitle>Aperçu du Rapport</CardTitle>
+                        <CardDescription>{previewData.week}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="border rounded-lg p-4 max-h-[80vh] overflow-auto bg-gray-100">
+                             <ShuttleSheetDocument {...previewData} />
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
         </>
     )
 }
