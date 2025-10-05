@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import type { Convention, Exploitant, FicheNavette, Lot, ShuttleSheetReportData } from "@/lib/types";
 import { ShuttleSheetDocument } from "./shuttle-sheet-document";
 import { cn } from "@/lib/utils";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 
 
 export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiches }: {
@@ -40,6 +42,9 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
         const to = endOfWeek(targetDay, { weekStartsOn: 0 }); // Saturday
         return { from, to };
     };
+
+    const { from, to } = getWeekDateRange(parseInt(year), parseInt(weekNumber));
+    const weekDateRangeLabel = `Du ${format(from, "dd/MM/yyyy")} au ${format(to, "dd/MM/yyyy")}`;
 
     const generateReport = () => {
         if (!selectedConventionId) {
@@ -123,27 +128,31 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
                 <CardContent className="space-y-4">
                     <div className="flex flex-wrap items-end gap-4">
                         <div className="space-y-2">
-                            <label>Convention</label>
+                            <Label>Convention</Label>
                             <Select onValueChange={setSelectedConventionId} value={selectedConventionId || undefined}>
                                 <SelectTrigger className="w-[300px]"><SelectValue placeholder="Sélectionner une convention..." /></SelectTrigger>
                                 <SelectContent>{conventions.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
                             </Select>
                         </div>
                         <div className="space-y-2">
-                            <label>Année</label>
+                            <Label>Année</Label>
                             <Select value={year} onValueChange={setYear}>
                                 <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
                                 <SelectContent>{years.map(y => <SelectItem key={y} value={y.toString()}>{y}</SelectItem>)}</SelectContent>
                             </Select>
                         </div>
                         <div className="space-y-2">
-                            <label>Semaine N°</label>
+                            <Label>Semaine N°</Label>
                             <Select value={weekNumber} onValueChange={setWeekNumber}>
                                 <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     {weeks.map(w => <SelectItem key={w} value={w}>{w}</SelectItem>)}
                                 </SelectContent>
                             </Select>
+                        </div>
+                         <div className="space-y-2">
+                            <Label>Période</Label>
+                            <Input readOnly value={weekDateRangeLabel} className="w-[240px] bg-muted" />
                         </div>
                         
                         <Button onClick={generateReport}>Générer & Imprimer</Button>
