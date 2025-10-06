@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { LoaderCircle, PlusCircle, Trash2 } from "lucide-react";
 import type { Circonscription } from "@/lib/types";
-import { useCollection, useFirestore } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection, addDoc, deleteDoc, doc } from "firebase/firestore";
 import {
   Table,
@@ -57,9 +57,11 @@ export function Circonscriptions() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [itemToDelete, setItemToDelete] = React.useState<Circonscription | null>(null);
 
-  const { data: circonscriptions, isLoading } = useCollection<Circonscription>(
-    firestore ? collection(firestore, 'circonscriptions') : null
+  const circonscriptionsQuery = useMemoFirebase(() => 
+    firestore ? collection(firestore, 'circonscriptions') : null,
+    [firestore]
   );
+  const { data: circonscriptions, isLoading } = useCollection<Circonscription>(circonscriptionsQuery);
 
   const form = useForm<z.infer<typeof circonscriptionSchema>>({
     resolver: zodResolver(circonscriptionSchema),
@@ -204,18 +206,18 @@ export function Circonscriptions() {
     </Card>
 
      <AlertDialog open={!!itemToDelete} onOpenChange={(open) => !open && setItemToDelete(null)}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Cette action est irréversible. La circonscription "{itemToDelete?.name}" sera supprimée.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Annuler</AlertDialogCancel>
-          <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+            <AlertDialogDescription>
+                Cette action est irréversible. La circonscription "{itemToDelete?.name}" sera supprimée.
+            </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
     </AlertDialog>
     </>
   );
