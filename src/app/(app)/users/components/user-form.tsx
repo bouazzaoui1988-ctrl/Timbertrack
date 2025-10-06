@@ -94,31 +94,35 @@ export function UserForm({ isOpen, onClose, user, circonscriptions }: UserFormPr
     setIsSubmitting(true)
 
     try {
-        let circonscriptionId: string | null = null;
-        if (values.role === 'chefCirconscription' && values.circonscriptionName) {
-            circonscriptionId = await getCirconscriptionIdByName(firestore, values.circonscriptionName);
-            if (!circonscriptionId) {
-                // This case should ideally not happen if the combobox is populated correctly
-                // but as a fallback, we could create the circonscription or show an error.
-                // For now, we'll show an error.
-                throw new Error(`Circonscription "${values.circonscriptionName}" non trouvée.`);
-            }
-        }
-        
         const userData: Partial<UserProfile> = {
             email: values.email,
             role: values.role as UserRole,
-            circonscriptionId: circonscriptionId || undefined,
-            circonscriptionName: values.role === 'chefCirconscription' ? values.circonscriptionName : undefined
         };
 
+        if (values.role === 'chefCirconscription' && values.circonscriptionName) {
+            const circonscriptionId = await getCirconscriptionIdByName(firestore, values.circonscriptionName);
+            if (!circonscriptionId) {
+                throw new Error(`Circonscription "${values.circonscriptionName}" non trouvée.`);
+            }
+            userData.circonscriptionId = circonscriptionId;
+            userData.circonscriptionName = values.circonscriptionName;
+        } else {
+            // Ensure these fields are not even in the object if the role is not chefCirconscription
+            delete userData.circonscriptionId;
+            delete userData.circonscriptionName;
+        }
+        
         if (user) { // Update user
             const userRef = doc(firestore, "users", user.id);
-            await updateDoc(userRef, {
+            // When updating, we need to explicitly set fields to null or delete them if they are no longer applicable
+             const updateData = {
                 role: userData.role,
-                circonscriptionId: userData.circonscriptionId,
-                circonscriptionName: userData.circonscriptionName
-            });
+                circonscriptionId: userData.circonscriptionId || null,
+                circonscriptionName: userData.circonscriptionName || null,
+            };
+
+            await updateDoc(userRef, updateData);
+
             toast({
                 title: "Utilisateur mis à jour",
                 description: `Le compte pour ${values.email} a été mis à jour.`,
@@ -137,12 +141,14 @@ export function UserForm({ isOpen, onClose, user, circonscriptions }: UserFormPr
             // For this implementation, we will use the email as the ID, which is not best practice
             // but simplifies things without a backend function to create auth users.
             const newDocRef = doc(firestore, "users", values.email);
-            await setDoc(newDocRef, {
+            
+            const createData = {
                  email: userData.email,
                  role: userData.role,
-                 circonscriptionId: userData.circonscriptionId,
-                 circonscriptionName: userData.circonscriptionName
-            });
+                 ...(userData.circonscriptionId && { circonscriptionId: userData.circonscriptionId }),
+                 ...(userData.circonscriptionName && { circonscriptionName: userData.circonscriptionName }),
+            };
+            await setDoc(newDocRef, createData);
 
             toast({
                 title: "Profil utilisateur créé",
@@ -223,5 +229,3 @@ export function UserForm({ isOpen, onClose, user, circonscriptions }: UserFormPr
     </Dialog>
   )
 }
-
-    
