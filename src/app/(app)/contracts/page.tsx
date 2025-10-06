@@ -737,7 +737,7 @@ export default function ContractsPage() {
       )}
 
       {/* Convention Add/Edit Dialog */}
-      {(dialogs.addConvention || dialogs.editConvention) && (
+      {(dialogs.addConvention || dialogs.editConvention) && circonscriptions && (
         <ConventionForm
           isOpen={dialogs.addConvention || dialogs.editConvention}
           onClose={() => closeDialog(dialogs.addConvention ? 'addConvention' : 'editConvention')}
