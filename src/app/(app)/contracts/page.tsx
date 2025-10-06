@@ -48,7 +48,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { LoaderCircle } from "lucide-react"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useRouter } from "next/navigation"
 
 
@@ -60,22 +59,18 @@ export default function ContractsPage() {
   const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null)
 
  const conventionsQuery = useMemoFirebase(() => {
-    if (!firestore || isUserLoading) return null; // Attendre que le profil soit chargé
+    if (!firestore || isUserLoading || !profile) return null;
 
     let q = query(collection(firestore, 'conventions'));
 
-    // Appliquer le filtre uniquement si l'utilisateur est un chef de circonscription et a un ID de circonscription
-    if (profile?.role === 'chefCirconscription' && profile.circonscriptionId) {
+    if (profile.role === 'chefCirconscription' && profile.circonscriptionId) {
       return query(q, where('circonscriptionId', '==', profile.circonscriptionId));
     }
     
-    // Pour admin et chefService, retourner la requête sans filtre
-    // Si le profil est chargé mais que l'utilisateur n'est pas chef de circo, il voit tout
-    if (profile && (profile.role === 'admin' || profile.role === 'chefService')) {
+    if (profile.role === 'admin' || profile.role === 'chefService') {
       return q;
     }
 
-    // Si le profil est en cours de chargement, ou si c'est un chef de circo sans ID, ne rien retourner pour l'instant
     return null;
 
   }, [firestore, profile, isUserLoading]);
@@ -97,7 +92,6 @@ export default function ContractsPage() {
   const { data: circonscriptions, isLoading: isLoadingCirconscriptions } = useCollection<Circonscription>(circonscriptionsQuery);
   
   React.useEffect(() => {
-    // Si la convention sélectionnée n'est plus dans la liste filtrée, la désélectionner
     if (selectedConvention && conventions && !conventions.find(c => c.id === selectedConvention.id)) {
         setSelectedConvention(null);
     }
@@ -331,6 +325,11 @@ export default function ContractsPage() {
     setDialogs({ ...dialogs, deletePermis: false });
     setCurrentPermis(null);
   };
+  
+  const handlePrintPermis = (permisToPrint: Permis) => {
+      router.push(`/print/contracts/${selectedConvention?.id}/permis/${permisToPrint.id}`);
+  }
+
 
   const openDialog = (dialog: keyof typeof dialogs, data?: any) => {
     if (dialog.includes('Convention')) setCurrentConvention(data)
@@ -631,7 +630,7 @@ export default function ContractsPage() {
                       </TableHeader>
                       <TableBody>
                           {permis && permis.length > 0 ? (
-                              permis.map((p) => <PermisRow key={p.id} permis={p} lots={lots || []} openDialog={openDialog} canManagePermis={canManagePermis} />)
+                              permis.map((p) => <PermisRow key={p.id} permis={p} lots={lots || []} openDialog={openDialog} canManagePermis={canManagePermis} onPrint={handlePrintPermis} />)
                           ) : (
                               <TableRow>
                                   <TableCell colSpan={11} className="text-center">Aucun permis trouvé pour cette convention.</TableCell>
@@ -912,42 +911,57 @@ function ConventionForm({
   getExploitantName: (id: string) => string;
   circonscriptions: Circonscription[];
 }) {
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-    control
-  } = useForm({
-    defaultValues: {
-      name: convention?.name || '',
-      exploitantName: convention ? getExploitantName(convention.exploitantId) : '',
-      circonscriptionId: convention?.circonscriptionId || '',
-      dateConvention: convention?.dateConvention || '',
-      dateLancement: convention?.dateLancement || '',
-      montant: convention?.montant || 0,
-      delaiInitial: convention?.delaiInitial || 0,
-    }
+  const [formData, setFormData] = React.useState({
+      name: '',
+      exploitantName: '',
+      circonscriptionId: '',
+      dateConvention: '',
+      dateLancement: '',
+      montant: 0,
+      delaiInitial: 0,
   });
-
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-   React.useEffect(() => {
+  React.useEffect(() => {
     if (isOpen) {
-      reset({
-        name: convention?.name || '',
-        exploitantName: convention ? getExploitantName(convention.exploitantId) : '',
-        circonscriptionId: convention?.circonscriptionId || '',
-        dateConvention: convention?.dateConvention || '',
-        dateLancement: convention?.dateLancement || '',
-        montant: convention?.montant || 0,
-        delaiInitial: convention?.delaiInitial || 0,
-      });
+      if (convention) {
+        setFormData({
+          name: convention.name || '',
+          exploitantName: convention.exploitantId ? getExploitantName(convention.exploitantId) : '',
+          circonscriptionId: convention.circonscriptionId || '',
+          dateConvention: convention.dateConvention || '',
+          dateLancement: convention.dateLancement || '',
+          montant: convention.montant || 0,
+          delaiInitial: convention.delaiInitial || 0,
+        });
+      } else {
+        setFormData({
+          name: '',
+          exploitantName: '',
+          circonscriptionId: '',
+          dateConvention: '',
+          dateLancement: '',
+          montant: 0,
+          delaiInitial: 0,
+        });
+      }
     }
-  }, [isOpen, convention, reset, getExploitantName]);
+  }, [isOpen, convention, getExploitantName]);
 
-  const handleFormSubmit = async (formData: any) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value, type } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === 'number' ? parseFloat(value) || 0 : value,
+    }));
+  };
+
+  const handleSelectChange = (name: string, value: string) => {
+      setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     setIsSubmitting(true);
     const { exploitantName, ...conventionData } = formData;
      try {
@@ -964,7 +978,7 @@ function ConventionForm({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[600px]">
-        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+        <form onSubmit={handleFormSubmit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>{convention ? "Modifier" : "Nouvelle"} Convention</DialogTitle>
             <DialogDescription>Remplissez les informations pour la convention.</DialogDescription>
@@ -973,8 +987,9 @@ function ConventionForm({
           <div className="space-y-2">
             <Label htmlFor="circonscriptionId">Circonscription</Label>
             <Select
-              defaultValue={convention?.circonscriptionId}
-              onValueChange={(value) => control.setValue('circonscriptionId', value)}
+              name="circonscriptionId"
+              value={formData.circonscriptionId}
+              onValueChange={(value) => handleSelectChange('circonscriptionId', value)}
               required
             >
               <SelectTrigger>
@@ -993,33 +1008,33 @@ function ConventionForm({
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="name">Nom de la convention</Label>
-              <Input id="name" {...register("name")} placeholder="Convention Annuelle 2024" required />
+              <Input id="name" name="name" value={formData.name} onChange={handleChange} placeholder="Convention Annuelle 2024" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="exploitantName">Exploitant</Label>
-              <Input id="exploitantName" {...register("exploitantName")} placeholder="Nom de l'exploitant" required />
+              <Input id="exploitantName" name="exploitantName" value={formData.exploitantName} onChange={handleChange} placeholder="Nom de l'exploitant" required />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="dateConvention">Date de la convention</Label>
-              <Input id="dateConvention" type="date" {...register("dateConvention")} required />
+              <Input id="dateConvention" name="dateConvention" type="date" value={formData.dateConvention} onChange={handleChange} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="dateLancement">Date de lancement</Label>
-              <Input id="dateLancement" type="date" {...register("dateLancement")} required />
+              <Input id="dateLancement" name="dateLancement" type="date" value={formData.dateLancement} onChange={handleChange} required />
             </div>
           </div>
           
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="delaiInitial">Délai initial (jours)</Label>
-              <Input id="delaiInitial" type="number" {...register("delaiInitial", { valueAsNumber: true })} required />
+              <Input id="delaiInitial" name="delaiInitial" type="number" value={formData.delaiInitial} onChange={handleChange} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="montant">Montant (DZD)</Label>
-              <Input id="montant" type="number" step="0.01" {...register("montant", { valueAsNumber: true })} required />
+              <Input id="montant" name="montant" type="number" step="0.01" value={formData.montant} onChange={handleChange} required />
             </div>
           </div>
 
@@ -1318,7 +1333,5 @@ function PermisForm({
     </form>
   );
 }
-
-
 
     
