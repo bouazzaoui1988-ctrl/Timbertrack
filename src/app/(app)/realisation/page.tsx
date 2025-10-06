@@ -48,18 +48,31 @@ import { Combobox } from "@/components/ui/combobox";
 
 export default function RealisationPage() {
   const firestore = useFirestore();
-  const { user, profile } = useUser();
+  const { user, profile, isUserLoading } = useUser();
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [deleteDialog, setDeleteDialog] = React.useState(false);
   const [currentFiche, setCurrentFiche] = React.useState<FicheNavette | null>(null);
   const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null);
 
-  const conventionsQuery = useMemoFirebase(() => 
-    firestore && user ? query(collection(firestore, 'conventions')) : null, 
-    [firestore, user]
-  );
-  const { data: conventions } = useCollection<Convention>(conventionsQuery);
+  const conventionsQuery = useMemoFirebase(() => {
+    if (!firestore || isUserLoading || !profile) return null;
+
+    let q = query(collection(firestore, 'conventions'));
+
+    if (profile.role === 'chefCirconscription' && profile.circonscriptionId) {
+        return query(q, where('circonscriptionId', '==', profile.circonscriptionId));
+    }
+    
+    if (profile.role === 'admin' || profile.role === 'chefService') {
+        return q;
+    }
+
+    return null; // Return null if no valid role to prevent fetching all data
+  }, [firestore, profile, isUserLoading]);
+
+  const { data: conventions, isLoading: isLoadingConventions } = useCollection<Convention>(conventionsQuery);
+
 
   const lotsQuery = useMemoFirebase(() => 
     firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'lots')) : null,
@@ -144,12 +157,16 @@ export default function RealisationPage() {
       ficheCount: fichesNavettes.length,
     };
   }, [fichesNavettes]);
+
+  const cardTitle = profile?.role === 'chefCirconscription' && profile.circonscriptionName 
+    ? `Sélectionner une Convention de ${profile.circonscriptionName}`
+    : "Sélectionner une Convention";
   
   return (
     <div className="flex flex-col gap-4">
         <Card>
             <CardHeader>
-                <CardTitle>Sélectionner une Convention</CardTitle>
+                <CardTitle>{cardTitle}</CardTitle>
                 <CardDescription>Choisissez une convention pour voir ou ajouter des fiches navettes.</CardDescription>
             </CardHeader>
             <CardContent>
