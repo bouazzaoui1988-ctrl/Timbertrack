@@ -43,21 +43,21 @@ import type { Convention, Exploitant, Lot, Paiement, Permis, PermisLotDetail } f
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase"
-import { collection, doc, addDoc, updateDoc, deleteDoc, query, getDocs, writeBatch } from "firebase/firestore"
+import { collection, doc, addDoc, updateDoc, deleteDoc, query, getDocs, writeBatch, where } from "firebase/firestore"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { LoaderCircle } from "lucide-react"
 
 export default function ContractsPage() {
   const firestore = useFirestore()
   const { user, profile } = useUser()
 
-  const conventionsQuery = useMemoFirebase(() => 
-    firestore && user ? collection(firestore, 'conventions') : null, 
-    [firestore, user]
-  )
-  const { data: conventions } = useCollection<Convention>(conventionsQuery)
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [allConventions, setAllConventions] = React.useState<Convention[]>([]);
+  const [filteredConventions, setFilteredConventions] = React.useState<Convention[]>([]);
+  const [allLots, setAllLots] = React.useState<Lot[]>([]);
 
   const exploitantsQuery = useMemoFirebase(() =>
     firestore && user ? collection(firestore, 'exploitants') : null,
@@ -66,6 +66,51 @@ export default function ContractsPage() {
   const { data: exploitants } = useCollection<Exploitant>(exploitantsQuery)
   
   const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null)
+
+  // Fetch all conventions and all lots
+    React.useEffect(() => {
+        const fetchData = async () => {
+            if (!firestore || !user) return;
+            setIsLoading(true);
+
+            const conventionsSnap = await getDocs(query(collection(firestore, 'conventions')));
+            const conventionsData = conventionsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Convention));
+            setAllConventions(conventionsData);
+
+            if (conventionsData.length > 0) {
+                const lotsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'lots'))));
+                const lotsSnapshots = await Promise.all(lotsPromises);
+                const lotsData = lotsSnapshots.flatMap((snap, index) => 
+                    snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot))
+                );
+                setAllLots(lotsData);
+            }
+             setIsLoading(false);
+        };
+        fetchData();
+    }, [firestore, user]);
+
+    // Filter conventions based on user profile and fetched lots
+    React.useEffect(() => {
+        if (isLoading) return;
+
+        if (profile?.role === 'chefCirconscription' && profile.communes) {
+            const userCommunes = new Set(profile.communes);
+            const visibleLotConventionIds = new Set(
+                allLots.filter(lot => userCommunes.has(lot.commune)).map(lot => lot.conventionId)
+            );
+            setFilteredConventions(allConventions.filter(c => visibleLotConventionIds.has(c.id)));
+        } else {
+            setFilteredConventions(allConventions);
+        }
+        
+        // Reset selection if it's no longer in the filtered list
+        if (selectedConvention && !filteredConventions.find(c => c.id === selectedConvention.id)) {
+            setSelectedConvention(null);
+        }
+
+    }, [isLoading, profile, allLots, allConventions, selectedConvention]);
+
 
   const lotsQuery = useMemoFirebase(() => 
     firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'lots')) : null
@@ -167,20 +212,20 @@ export default function ContractsPage() {
     try {
       const batch = writeBatch(firestore)
       
-      const lotsQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'lots')));
-      lotsQuerySnapshot.forEach((lotDoc) => {
-        batch.delete(lotDoc.ref);
-      });
+      const subcollections = ['lots', 'paiements', 'permis', 'realisations'];
+      for (const sub of subcollections) {
+        const subcollectionSnap = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, sub)));
+        subcollectionSnap.forEach((doc) => batch.delete(doc.ref));
+      }
+      
+      const realisationsSnap = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'realisations')));
+      const ficheNumeros = realisationsSnap.docs.map(d => d.data().numeroFicheNavette);
 
-      const paiementsQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'paiements')));
-      paiementsQuerySnapshot.forEach((paiementDoc) => {
-        batch.delete(paiementDoc.ref);
-      });
-
-      const permisQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'permis')));
-      permisQuerySnapshot.forEach((permisDoc) => {
-        batch.delete(permisDoc.ref);
-      });
+      if (ficheNumeros.length > 0) {
+        const indexQuery = query(collection(firestore, 'ficheNavetteIndex'), where("numero", "in", ficheNumeros));
+        const indexSnap = await getDocs(indexQuery);
+        indexSnap.forEach(doc => batch.delete(doc.ref));
+      }
 
       const conventionRef = doc(firestore, 'conventions', currentConvention.id);
       batch.delete(conventionRef);
@@ -326,10 +371,10 @@ export default function ContractsPage() {
     if (profile?.role === 'chefCirconscription' && profile.communes) {
         return profile.communes;
     }
-    // A default or full list for other roles
-    const allCommunes = ["Sidi Ali Benyoub", "Tabia", "Boukhanifis", "Bedrabine El Mokrani", "Chettouane Belaila", "Ben Badis", "Hassi Zahana", "Sidi Daho des Zairs", "Sidi Ali Boussidi", "Lamtar", "Aïn Kada", "Ras El Ma", "Oued Sebaa", "Sidi Chaib", "Marhoum", "Redjem Demouche"];
-    return [...new Set(allCommunes)];
-  }, [profile]);
+    const allCommunesFromLots = allLots.map(l => l.commune);
+    const defaultCommunes = ["Sidi Ali Benyoub", "Tabia", "Boukhanifis", "Bedrabine El Mokrani", "Chettouane Belaila", "Ben Badis", "Hassi Zahana", "Sidi Daho des Zairs", "Sidi Ali Boussidi", "Lamtar", "Aïn Kada", "Ras El Ma", "Oued Sebaa", "Sidi Chaib", "Marhoum", "Redjem Demouche"];
+    return [...new Set([...allCommunesFromLots, ...defaultCommunes])];
+  }, [profile, allLots]);
   
   const especes = ["Pin d'Alep", "Eucalyptus", "Chêne vert"];
   
@@ -341,6 +386,13 @@ export default function ContractsPage() {
   const totalPermisPerchettes = totalPermisLots?.reduce((sum, d) => sum + (d.nombrePerchettes || 0), 0) || 0;
   const uniqueLotsInPermis = new Set(totalPermisLots?.map(d => d.lotId));
 
+  if (isLoading) {
+    return (
+        <div className="flex h-full w-full items-center justify-center p-8">
+            <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
+        </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -374,7 +426,7 @@ export default function ContractsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {conventions?.map((convention) => (
+              {filteredConventions?.map((convention) => (
                 <TableRow 
                   key={convention.id}
                   onClick={() => setSelectedConvention(convention)}
