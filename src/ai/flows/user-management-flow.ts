@@ -7,8 +7,8 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { getAuth } from 'firebase-admin/auth';
-import { initializeApp, getApps, App } from 'firebase-admin/app';
-import { UserProfile } from '@/lib/types';
+import { initializeApp, getApps, App, credential } from 'firebase-admin/app';
+import { UserProfile, Circonscription } from '@/lib/types';
 import { getFirestore } from 'firebase-admin/firestore';
 
 // Ensure Firebase Admin is initialized
@@ -18,12 +18,20 @@ function getAdminApp(): App {
   if (existingApp) {
     return existingApp;
   }
-
-  // In a managed environment like Firebase App Hosting or Cloud Functions,
-  // initializeApp() can be called without arguments to use the environment's
-  // default service account credentials.
+  // In a managed environment, initializeApp() can be called without arguments.
   return initializeApp({}, appName);
 }
+
+// Helper to get Circonscription ID from its name
+async function getCirconscriptionIdByName(firestore: FirebaseFirestore.Firestore, name: string): Promise<string | null> {
+    const circonscriptionsRef = firestore.collection('circonscriptions');
+    const snapshot = await circonscriptionsRef.where('name', '==', name).limit(1).get();
+    if (snapshot.empty) {
+        return null;
+    }
+    return snapshot.docs[0].id;
+}
+
 
 // Schemas for Create
 const CreateUserInputSchema = z.object({
@@ -31,7 +39,7 @@ const CreateUserInputSchema = z.object({
   password: z.string().min(6),
   username: z.string(),
   role: z.enum(['admin', 'chefService', 'chefCirconscription']),
-  circonscriptionId: z.string().optional(),
+  circonscriptionName: z.string().optional(),
 });
 export type CreateUserInput = z.infer<typeof CreateUserInputSchema>;
 
@@ -47,7 +55,7 @@ const UpdateUserInputSchema = z.object({
   uid: z.string(),
   username: z.string(),
   role: z.enum(['admin', 'chefService', 'chefCirconscription']),
-  circonscriptionId: z.string().optional(),
+  circonscriptionName: z.string().optional(),
 });
 export type UpdateUserInput = z.infer<typeof UpdateUserInputSchema>;
 
@@ -81,6 +89,13 @@ export const createUserFlow = ai.defineFlow(
     const auth = getAuth(adminApp);
     const firestore = getFirestore(adminApp);
 
+    let circonscriptionId: string | undefined = undefined;
+    if (input.role === 'chefCirconscription' && input.circonscriptionName) {
+        const foundId = await getCirconscriptionIdByName(firestore, input.circonscriptionName);
+        if (!foundId) throw new Error(`Circonscription '${input.circonscriptionName}' not found.`);
+        circonscriptionId = foundId;
+    }
+
     const userRecord = await auth.createUser({
       email: input.email,
       password: input.password,
@@ -88,8 +103,8 @@ export const createUserFlow = ai.defineFlow(
     });
 
     const customClaims: { [key: string]: any } = { role: input.role };
-    if (input.role === 'chefCirconscription' && input.circonscriptionId) {
-      customClaims.circonscriptionId = input.circonscriptionId;
+    if (circonscriptionId) {
+      customClaims.circonscriptionId = circonscriptionId;
     }
     await auth.setCustomUserClaims(userRecord.uid, customClaims);
 
@@ -99,8 +114,9 @@ export const createUserFlow = ai.defineFlow(
       email: input.email,
       role: input.role,
     };
-     if (input.role === 'chefCirconscription' && input.circonscriptionId) {
-      userProfile.circonscriptionId = input.circonscriptionId;
+     if (circonscriptionId) {
+      userProfile.circonscriptionId = circonscriptionId;
+      userProfile.circonscriptionName = input.circonscriptionName;
     }
 
     await firestore.collection('users').doc(userRecord.uid).set(userProfile);
@@ -123,12 +139,19 @@ export const updateUserFlow = ai.defineFlow(
         const adminApp = getAdminApp();
         const auth = getAuth(adminApp);
         const firestore = getFirestore(adminApp);
+
+        let circonscriptionId: string | undefined = undefined;
+        if (input.role === 'chefCirconscription' && input.circonscriptionName) {
+            const foundId = await getCirconscriptionIdByName(firestore, input.circonscriptionName);
+            if (!foundId) throw new Error(`Circonscription '${input.circonscriptionName}' not found.`);
+            circonscriptionId = foundId;
+        }
         
         await auth.updateUser(input.uid, { displayName: input.username });
 
         const customClaims: { [key: string]: any } = { role: input.role };
-        if (input.role === 'chefCirconscription' && input.circonscriptionId) {
-            customClaims.circonscriptionId = input.circonscriptionId;
+        if (circonscriptionId) {
+            customClaims.circonscriptionId = circonscriptionId;
         } else {
             customClaims.circonscriptionId = null; // Remove claim if not chefCirconscription
         }
@@ -138,11 +161,13 @@ export const updateUserFlow = ai.defineFlow(
         const userProfileUpdate: Partial<UserProfile> = {
             username: input.username,
             role: input.role,
-            circonscriptionId: input.circonscriptionId || undefined,
+            circonscriptionId: circonscriptionId,
+            circonscriptionName: input.circonscriptionName,
         };
         
         if (input.role !== 'chefCirconscription') {
             userProfileUpdate.circonscriptionId = undefined;
+            userProfileUpdate.circonscriptionName = undefined;
         }
 
         await userProfileRef.update(userProfileUpdate);

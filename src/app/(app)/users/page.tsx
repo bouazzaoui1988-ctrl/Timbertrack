@@ -96,11 +96,6 @@ export default function UsersPage() {
     }
   };
 
-  const getCirconscriptionName = (id?: string) => {
-    if (!id) return 'N/A';
-    return circonscriptions?.find(c => c.id === id)?.name || "Inconnue";
-  };
-  
   const isLoading = isUserLoading || isLoadingUsers || isLoadingCirconscriptions;
 
   if (isLoading || !currentUser || !currentUser.email || !ADMIN_EMAILS.includes(currentUser.email)) {
@@ -153,7 +148,7 @@ export default function UsersPage() {
                       <Badge>{user.role}</Badge>
                     </TableCell>
                     <TableCell>
-                      {getCirconscriptionName(user.circonscriptionId)}
+                      {user.circonscriptionName || 'N/A'}
                     </TableCell>
                     <TableCell className="text-right">
                        <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(user)}>

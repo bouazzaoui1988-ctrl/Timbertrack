@@ -34,15 +34,15 @@ const userSchema = z.object({
   email: z.string().email("Veuillez saisir une adresse e-mail valide."),
   password: z.string().optional(),
   role: z.enum(["admin", "chefService", "chefCirconscription"], { required_error: "Le rôle est requis." }),
-  circonscriptionId: z.string().optional(),
+  circonscriptionName: z.string().optional(),
 }).refine(data => {
     if (data.role === 'chefCirconscription') {
-        return !!data.circonscriptionId;
+        return !!data.circonscriptionName;
     }
     return true;
 }, {
     message: "La circonscription est requise pour ce rôle.",
-    path: ["circonscriptionId"],
+    path: ["circonscriptionName"],
 });
 
 type UserFormProps = {
@@ -64,16 +64,16 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
       email: userToEdit?.email || "",
       password: "",
       role: userToEdit?.role,
-      circonscriptionId: userToEdit?.circonscriptionId,
+      circonscriptionName: userToEdit?.circonscriptionName,
     },
   });
   
   const role = form.watch("role");
 
-  // When role changes, reset circonscriptionId
+  // When role changes, reset circonscriptionName
   React.useEffect(() => {
     if (role !== 'chefCirconscription') {
-        form.setValue('circonscriptionId', undefined);
+        form.setValue('circonscriptionName', undefined);
     }
   }, [role, form]);
 
@@ -81,7 +81,7 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
     setIsSubmitting(true);
     setFormError(null);
     
-    const finalCirconscriptionId = values.role === 'chefCirconscription' ? values.circonscriptionId : undefined;
+    const finalCirconscriptionName = values.role === 'chefCirconscription' ? values.circonscriptionName : undefined;
 
     try {
         if (userToEdit) {
@@ -90,7 +90,7 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
                 uid: userToEdit.id,
                 username: values.username,
                 role: values.role,
-                circonscriptionId: finalCirconscriptionId,
+                circonscriptionName: finalCirconscriptionName,
             });
             toast({ title: "Utilisateur mis à jour avec succès" });
         } else {
@@ -105,7 +105,7 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
                 password: values.password,
                 username: values.username,
                 role: values.role,
-                circonscriptionId: finalCirconscriptionId,
+                circonscriptionName: finalCirconscriptionName,
             });
             toast({ title: "Utilisateur créé avec succès" });
         }
@@ -122,7 +122,7 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
   }
 
   const circonscriptionOptions = React.useMemo(() => 
-    circonscriptions.map(c => ({ value: c.id, label: c.name })), 
+    circonscriptions.map(c => ({ value: c.name, label: c.name })), 
   [circonscriptions]);
 
 
@@ -200,7 +200,7 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
             {role === 'chefCirconscription' && (
                 <FormField
                     control={form.control}
-                    name="circonscriptionId"
+                    name="circonscriptionName"
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>Circonscription</FormLabel>
