@@ -4,9 +4,6 @@
 import * as React from "react"
 import { PlusCircle, ChevronsUpDown, Pencil, Trash2, ChevronDown, ChevronRight, Printer } from "lucide-react"
 import Link from "next/link"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import * as z from "zod"
 import {
   Card,
   CardContent,
@@ -32,14 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+
 import { useToast } from "@/hooks/use-toast"
 import {
   Table,
@@ -60,22 +50,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { LoaderCircle } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
-const conventionSchema = z.object({
-  name: z.string().min(1, "Le nom est requis"),
-  exploitantName: z.string().min(1, "Le nom de l'exploitant est requis"),
-  circonscriptionId: z.string().min(1, "La circonscription est requise"),
-  dateConvention: z.string().min(1, "La date est requise"),
-  dateLancement: z.string().min(1, "La date est requise"),
-  montant: z.preprocess(
-    (a) => parseFloat(z.string().parse(a)),
-    z.number().positive("Le montant doit être positif")
-  ),
-  delaiInitial: z.preprocess(
-    (a) => parseInt(z.string().parse(a), 10),
-    z.number().int().positive("Le délai doit être un entier positif")
-  ),
-});
 
 export default function ContractsPage() {
   const firestore = useFirestore()
@@ -90,7 +66,7 @@ export default function ContractsPage() {
     firestore && user ? collection(firestore, 'exploitants') : null,
     [firestore, user]
   )
-  const { data: exploitants } = useCollection<Exploitant>(exploitantsQuery)
+  const { data: exploitants, refetch: refetchExploitants } = useCollection<Exploitant>(exploitantsQuery)
 
   const circonscriptionsQuery = useMemoFirebase(() => 
     firestore ? collection(firestore, 'circonscriptions') : null,
@@ -109,29 +85,31 @@ export default function ContractsPage() {
   const canManagePaiements = isAdmin || isChefCirconscription;
   const canManagePermis = isAdmin || isChefCirconscription;
 
+  const refetchData = React.useCallback(async () => {
+    if (!firestore || !user) return;
+    setIsLoading(true);
+
+    const conventionsSnap = await getDocs(query(collection(firestore, 'conventions')));
+    const conventionsData = conventionsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Convention));
+    setAllConventions(conventionsData);
+
+    if (conventionsData.length > 0) {
+        const lotsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'lots'))));
+        const lotsSnapshots = await Promise.all(lotsPromises);
+        const lotsData = lotsSnapshots.flatMap((snap, index) => 
+            snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot))
+        );
+        setAllLots(lotsData);
+    }
+    refetchExploitants();
+    setIsLoading(false);
+  }, [firestore, user, refetchExploitants]);
+
 
   // Fetch all conventions and all lots
     React.useEffect(() => {
-        const fetchData = async () => {
-            if (!firestore || !user) return;
-            setIsLoading(true);
-
-            const conventionsSnap = await getDocs(query(collection(firestore, 'conventions')));
-            const conventionsData = conventionsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Convention));
-            setAllConventions(conventionsData);
-
-            if (conventionsData.length > 0) {
-                const lotsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'lots'))));
-                const lotsSnapshots = await Promise.all(lotsPromises);
-                const lotsData = lotsSnapshots.flatMap((snap, index) => 
-                    snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot))
-                );
-                setAllLots(lotsData);
-            }
-             setIsLoading(false);
-        };
-        fetchData();
-    }, [firestore, user]);
+        refetchData();
+    }, [refetchData]);
 
     // Filter conventions based on user profile and fetched lots
     React.useEffect(() => {
@@ -222,11 +200,10 @@ export default function ContractsPage() {
     return circonscriptions?.find(c => c.id === circonscriptionId)?.name || "Inconnue";
   }
 
-  const handleAddOrUpdateConvention = async (values: z.infer<typeof conventionSchema>) => {
+  const handleAddOrUpdateConvention = async (conventionData: any, exploitantName: string) => {
     if (!firestore) return;
-    const { exploitantName, ...conventionData } = values;
+    
     let exploitantId = '';
-
     const existingExploitant = exploitants?.find(e => e.name === exploitantName);
     if (existingExploitant) {
       exploitantId = existingExploitant.id;
@@ -251,6 +228,7 @@ export default function ContractsPage() {
       setDialogs({ ...dialogs, addConvention: false })
     }
     setCurrentConvention(null)
+    refetchData();
   }
   
   const handleDeleteConvention = async () => {
@@ -280,6 +258,7 @@ export default function ContractsPage() {
       await batch.commit();
 
       toast({ title: "Convention supprimée", description: "La convention et tous ses documents associés ont été supprimés." });
+      refetchData();
     } catch (error) {
       console.error("Erreur lors de la suppression de la convention : ", error);
       toast({ title: "Erreur", description: "La suppression a échoué.", variant: "destructive" });
@@ -972,153 +951,164 @@ function ConventionForm({
 }: {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (values: z.infer<typeof conventionSchema>) => Promise<void>;
+  onSubmit: (data: any, exploitantName: string) => Promise<void>;
   convention: Convention | null;
   getExploitantName: (id: string) => string;
   circonscriptions: Circonscription[];
 }) {
-    const form = useForm<z.infer<typeof conventionSchema>>({
-    resolver: zodResolver(conventionSchema),
-    defaultValues: {
-      name: convention?.name || "",
-      exploitantName: convention ? getExploitantName(convention.exploitantId) : "",
-      circonscriptionId: convention?.circonscriptionId || "",
-      dateConvention: convention?.dateConvention || "",
-      dateLancement: convention?.dateLancement || "",
-      montant: convention?.montant || 0,
-      delaiInitial: convention?.delaiInitial || 0,
-    },
+
+  const [formData, setFormData] = React.useState({
+    name: '',
+    exploitantName: '',
+    circonscriptionId: '',
+    dateConvention: '',
+    dateLancement: '',
+    montant: '',
+    delaiInitial: '',
   });
 
-  const { formState: { isSubmitting }, handleSubmit, reset } = form;
+  const [error, setError] = React.useState('');
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  
+  React.useEffect(() => {
+    if (convention) {
+      setFormData({
+        name: convention.name || '',
+        exploitantName: convention.exploitantId ? getExploitantName(convention.exploitantId) : '',
+        circonscriptionId: convention.circonscriptionId || '',
+        dateConvention: convention.dateConvention || '',
+        dateLancement: convention.dateLancement || '',
+        montant: convention.montant?.toString() || '',
+        delaiInitial: convention.delaiInitial?.toString() || '',
+      });
+    } else {
+       setFormData({
+        name: '',
+        exploitantName: '',
+        circonscriptionId: '',
+        dateConvention: '',
+        dateLancement: '',
+        montant: '',
+        delaiInitial: '',
+      });
+    }
+  }, [convention, getExploitantName, isOpen]);
 
-  const handleClose = () => {
-    reset();
-    onClose();
-  }
-
-  const handleFormSubmit = async (values: z.infer<typeof conventionSchema>) => {
-    await onSubmit(values);
-    handleClose();
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  const handleSelectChange = (name: string, value: string) => {
+    setFormData(prev => ({...prev, [name]: value}));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setError('');
+
+    const { exploitantName, ...conventionData } = formData;
+    
+    // Basic validation
+    for (const key in formData) {
+      if (!formData[key as keyof typeof formData]) {
+        setError(`Le champ ${key} est requis.`);
+        setIsSubmitting(false);
+        return;
+      }
+    }
+    
+    const numericData = {
+        ...conventionData,
+        montant: parseFloat(conventionData.montant),
+        delaiInitial: parseInt(conventionData.delaiInitial, 10),
+    };
+
+    try {
+        await onSubmit(numericData, exploitantName);
+        onClose();
+    } catch (e: any) {
+        setError(e.message || "Une erreur est survenue.");
+    } finally {
+        setIsSubmitting(false);
+    }
+  };
+
+
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[600px]">
-        <Form {...form}>
-          <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>{convention ? "Modifier" : "Nouvelle"} Convention</DialogTitle>
-              <DialogDescription>Remplissez les informations pour la convention.</DialogDescription>
-            </DialogHeader>
-            
-            <FormField
-              control={form.control}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>{convention ? "Modifier" : "Nouvelle"} Convention</DialogTitle>
+            <DialogDescription>Remplissez les informations pour la convention.</DialogDescription>
+          </DialogHeader>
+
+          {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+
+          <div className="space-y-2">
+            <Label htmlFor="circonscriptionId">Circonscription</Label>
+            <Select
+              value={formData.circonscriptionId}
+              onValueChange={(value) => handleSelectChange('circonscriptionId', value)}
               name="circonscriptionId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Circonscription</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value} required>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sélectionnez une circonscription" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {circonscriptions?.filter(c => c.name === 'Sidi Ali Benyoub' || c.name === 'Ras El Ma').map(c => (
-                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+              required
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Sélectionnez une circonscription" />
+              </SelectTrigger>
+              <SelectContent>
+                {circonscriptions
+                  ?.filter(c => c.name === 'Sidi Ali Benyoub' || c.name === 'Ras El Ma')
+                  .map(c => (
+                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nom de la convention</FormLabel>
-                    <FormControl><Input placeholder="Convention Annuelle 2024" {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-               <FormField
-                control={form.control}
-                name="exploitantName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Exploitant</FormLabel>
-                    <FormControl><Input placeholder="Nom de l'exploitant" {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Nom de la convention</Label>
+              <Input id="name" name="name" value={formData.name} onChange={handleChange} placeholder="Convention Annuelle 2024" required />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="exploitantName">Exploitant</Label>
+              <Input id="exploitantName" name="exploitantName" value={formData.exploitantName} onChange={handleChange} placeholder="Nom de l'exploitant" required />
+            </div>
+          </div>
 
-            <div className="grid grid-cols-2 gap-4">
-               <FormField
-                control={form.control}
-                name="dateConvention"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Date de la convention</FormLabel>
-                    <FormControl><Input type="date" {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-               <FormField
-                control={form.control}
-                name="dateLancement"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Date de lancement</FormLabel>
-                    <FormControl><Input type="date" {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="dateConvention">Date de la convention</Label>
+              <Input id="dateConvention" name="dateConvention" type="date" value={formData.dateConvention} onChange={handleChange} required />
             </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="delaiInitial"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Délai initial (jours)</FormLabel>
-                    <FormControl><Input type="number" {...field} value={field.value || ''} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="montant"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Montant (DZD)</FormLabel>
-                    <FormControl><Input type="number" step="0.01" {...field} value={field.value || ''}/></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <div className="space-y-2">
+              <Label htmlFor="dateLancement">Date de lancement</Label>
+              <Input id="dateLancement" name="dateLancement" type="date" value={formData.dateLancement} onChange={handleChange} required />
             </div>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="delaiInitial">Délai initial (jours)</Label>
+              <Input id="delaiInitial" name="delaiInitial" type="number" value={formData.delaiInitial} onChange={handleChange} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="montant">Montant (DZD)</Label>
+              <Input id="montant" name="montant" type="number" step="0.01" value={formData.montant} onChange={handleChange} required />
+            </div>
+          </div>
 
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleClose} disabled={isSubmitting}>Annuler</Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
-                Enregistrer
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>Annuler</Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+              Enregistrer
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
