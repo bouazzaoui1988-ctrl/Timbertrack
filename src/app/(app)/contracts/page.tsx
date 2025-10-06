@@ -977,42 +977,33 @@ function ConventionForm({
   getExploitantName: (id: string) => string;
   circonscriptions: Circonscription[];
 }) {
-  const form = useForm<z.infer<typeof conventionSchema>>({
+    const form = useForm<z.infer<typeof conventionSchema>>({
     resolver: zodResolver(conventionSchema),
     defaultValues: {
-      name: "",
-      exploitantName: "",
-      circonscriptionId: "",
-      dateConvention: "",
-      dateLancement: "",
-      montant: 0,
-      delaiInitial: 0,
+      name: convention?.name || "",
+      exploitantName: convention ? getExploitantName(convention.exploitantId) : "",
+      circonscriptionId: convention?.circonscriptionId || "",
+      dateConvention: convention?.dateConvention || "",
+      dateLancement: convention?.dateLancement || "",
+      montant: convention?.montant || 0,
+      delaiInitial: convention?.delaiInitial || 0,
     },
   });
 
   const { formState: { isSubmitting }, handleSubmit, reset } = form;
 
-  React.useEffect(() => {
-    if (isOpen) {
-      reset({
-        name: convention?.name || "",
-        exploitantName: convention ? getExploitantName(convention.exploitantId) : "",
-        circonscriptionId: convention?.circonscriptionId || "",
-        dateConvention: convention?.dateConvention || "",
-        dateLancement: convention?.dateLancement || "",
-        montant: convention?.montant || 0,
-        delaiInitial: convention?.delaiInitial || 0,
-      });
-    }
-  }, [isOpen, convention, getExploitantName, reset]);
-  
+  const handleClose = () => {
+    reset();
+    onClose();
+  }
+
   const handleFormSubmit = async (values: z.infer<typeof conventionSchema>) => {
     await onSubmit(values);
-    onClose();
+    handleClose();
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="sm:max-w-[600px]">
         <Form {...form}>
           <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
@@ -1101,7 +1092,7 @@ function ConventionForm({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Délai initial (jours)</FormLabel>
-                    <FormControl><Input type="number" {...field} /></FormControl>
+                    <FormControl><Input type="number" {...field} value={field.value || ''} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1112,7 +1103,7 @@ function ConventionForm({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Montant (DZD)</FormLabel>
-                    <FormControl><Input type="number" step="0.01" {...field} /></FormControl>
+                    <FormControl><Input type="number" step="0.01" {...field} value={field.value || ''}/></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1120,7 +1111,7 @@ function ConventionForm({
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>Annuler</Button>
+              <Button type="button" variant="outline" onClick={handleClose} disabled={isSubmitting}>Annuler</Button>
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
                 Enregistrer
