@@ -7,16 +7,32 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { getAuth } from 'firebase-admin/auth';
-import { initializeApp, getApps, App } from 'firebase-admin/app';
+import { initializeApp, getApps, App, type AppOptions, deleteApp } from 'firebase-admin/app';
 import { UserProfile } from '@/lib/types';
 import { getFirestore } from 'firebase-admin/firestore';
+import { firebaseConfig } from '@/firebase/config';
 
-// Ensure Firebase Admin is initialized
+// Ensure Firebase Admin is initialized with credentials
 function getAdminApp(): App {
-  if (getApps().length > 0) {
-    return getApps()[0];
+  const appName = 'firebase-admin-app-user-management';
+  const existingApp = getApps().find(app => app.name === appName);
+  if (existingApp) {
+    return existingApp;
   }
-  return initializeApp();
+
+  const appOptions: AppOptions = {
+      projectId: firebaseConfig.projectId,
+  };
+
+  if (process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
+      appOptions.credential = {
+          clientEmail: process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL,
+          privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+          projectId: firebaseConfig.projectId
+      }
+  }
+
+  return initializeApp(appOptions, appName);
 }
 
 // Schemas for Create
@@ -123,6 +139,8 @@ export const updateUserFlow = ai.defineFlow(
         const customClaims: { [key: string]: any } = { role: input.role };
         if (input.role === 'chefCirconscription' && input.circonscriptionId) {
             customClaims.circonscriptionId = input.circonscriptionId;
+        } else {
+            customClaims.circonscriptionId = null; // Remove claim if not chefCirconscription
         }
         await auth.setCustomUserClaims(input.uid, customClaims);
 
@@ -132,6 +150,11 @@ export const updateUserFlow = ai.defineFlow(
             role: input.role,
             circonscriptionId: input.circonscriptionId || undefined,
         };
+        
+        if (input.role !== 'chefCirconscription') {
+            userProfileUpdate.circonscriptionId = undefined;
+        }
+
         await userProfileRef.update(userProfileUpdate);
 
         return {

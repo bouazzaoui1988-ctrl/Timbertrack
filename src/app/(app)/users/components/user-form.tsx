@@ -76,23 +76,23 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
   
   const role = form.watch("role");
 
+  // When role changes, reset circonscriptionId
+  React.useEffect(() => {
+    if (role !== 'chefCirconscription') {
+        form.setValue('circonscriptionId', undefined);
+    }
+  }, [role, form]);
+
   async function onSubmit(values: z.infer<typeof userSchema>) {
     setIsSubmitting(true);
     
-    // If the circonscription is selected by name, find its ID.
-    let finalCirconscriptionId = values.circonscriptionId;
-    if (values.role === 'chefCirconscription' && circonscriptions.some(c => c.name === values.circonscriptionId)) {
-        finalCirconscriptionId = circonscriptions.find(c => c.name === values.circonscriptionId)?.id;
-    }
+    // Find the ID of the circonscription based on the selected name
+    const selectedCirconscription = circonscriptions.find(c => c.name === values.circonscriptionId);
+    const finalCirconscriptionId = values.role === 'chefCirconscription' ? selectedCirconscription?.id : undefined;
 
     try {
         if (userToEdit) {
             // Update user
-             if (values.password && values.password.length < 6) {
-                toast({ title: "Erreur", description: "Le nouveau mot de passe doit comporter au moins 6 caractères.", variant: "destructive" });
-                setIsSubmitting(false);
-                return;
-            }
             await updateUser({
                 uid: userToEdit.id,
                 username: values.username,
@@ -201,10 +201,10 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
                 <FormField
                     control={form.control}
                     name="circonscriptionId"
-                    render={({ field }) => (
+                    render={({ field: { onChange, ...fieldProps } }) => (
                         <FormItem>
                             <FormLabel>Circonscription</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={defaultCirconscriptionName}>
+                             <Select onValueChange={onChange} defaultValue={defaultCirconscriptionName}>
                                 <FormControl>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Sélectionnez une circonscription" />
