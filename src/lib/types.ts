@@ -1,10 +1,19 @@
 
+export type UserRole = 'admin' | 'chefService' | 'chefCirconscription';
 
+export type UserProfile = {
+  id: string;
+  username: string;
+  email: string;
+  role: UserRole;
+  circonscriptionId?: string; // ID of the circonscription for 'chefCirconscription'
+};
 
-
-
-
-
+export type Circonscription = {
+    id: string;
+    name: string;
+    communes: string[];
+};
 
 export type VolumeExploiteDetail = {
   lotId: string;

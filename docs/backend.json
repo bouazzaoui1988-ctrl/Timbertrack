@@ -66,13 +66,40 @@
           "type": "string",
           "description": "Email address of the user.",
           "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user, which determines their access level.",
+          "enum": ["admin", "chefService", "chefCirconscription"]
+        },
+        "circonscriptionId": {
+            "type": "string",
+            "description": "The ID of the circonscription the user belongs to. Only applicable for 'chefCirconscription' role."
         }
       },
       "required": [
         "id",
         "username",
-        "email"
+        "email",
+        "role"
       ]
+    },
+    "Circonscription": {
+      "title": "Circonscription",
+      "type": "object",
+      "description": "Represents a forestry district with its associated municipalities.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the circonscription (e.g., 'Sidi Ali Benyoub', 'Telagh')."
+        },
+        "communes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of municipalities (communes) managed by this circonscription."
+        }
+      },
+      "required": ["name", "communes"]
     },
     "Exploitant": {
       "title": "Exploitant",
@@ -226,13 +253,20 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profile data. Only the authenticated user can read/write their own profile. Includes userId as a param.",
+          "description": "Stores user profile data, including their role.",
           "params": [
             {
               "name": "userId",
               "description": "The unique identifier of the user."
             }
           ]
+        }
+      },
+      {
+        "path": "/circonscriptions",
+        "definition": {
+            "schema": { "$ref": "#/backend/entities/Circonscription" },
+            "description": "List of all forestry districts (circonscriptions) and their associated municipalities."
         }
       },
        {
@@ -285,6 +319,6 @@
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to ensure secure and scalable management of timber exploitation records within the TimberTrack application. Authorization Independence is achieved by storing each `ExploitationRecord` under a path derived from the user's ID (`/users/{userId}/exploitationRecords/{exploitationRecordId}`). This eliminates the need for `get()` calls in security rules because access control is directly tied to the user's ownership of the records. All records under the `exploitationRecords` collection are owned by the user identified in the path. This prevents other users from accessing or manipulating the records. Segregation ensures that all documents within a given collection have the same security requirements, simplifying security rule definitions and making the application more secure and debuggable.  The structure also supports the required QAPs. By using a hierarchical structure with user-specific subcollections, we ensure secure listing operations since rules can simply check if `request.auth.uid == userId`."
+    "reasoning": "The Firestore structure is updated to support role-based access control. The '/users/{userId}' collection will store user profiles including their role. A new top-level collection '/circonscriptions' is added to manage forestry districts and their associated municipalities, which is essential for filtering data for 'chefCirconscription' users. All other collections remain nested under '/conventions' to maintain data locality and transactional integrity for operations related to a single convention."
   }
 }
