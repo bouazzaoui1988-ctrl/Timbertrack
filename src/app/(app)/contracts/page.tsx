@@ -4,6 +4,9 @@
 import * as React from "react"
 import { PlusCircle, ChevronsUpDown, Pencil, Trash2, ChevronDown, ChevronRight, Printer } from "lucide-react"
 import Link from "next/link"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import * as z from "zod"
 import {
   Card,
   CardContent,
@@ -29,6 +32,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast"
 import {
   Table,
@@ -49,6 +60,22 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { LoaderCircle } from "lucide-react"
+
+const conventionSchema = z.object({
+  name: z.string().min(1, "Le nom est requis"),
+  exploitantName: z.string().min(1, "Le nom de l'exploitant est requis"),
+  circonscriptionId: z.string().min(1, "La circonscription est requise"),
+  dateConvention: z.string().min(1, "La date est requise"),
+  dateLancement: z.string().min(1, "La date est requise"),
+  montant: z.preprocess(
+    (a) => parseFloat(z.string().parse(a)),
+    z.number().positive("Le montant doit être positif")
+  ),
+  delaiInitial: z.preprocess(
+    (a) => parseInt(z.string().parse(a), 10),
+    z.number().int().positive("Le délai doit être un entier positif")
+  ),
+});
 
 export default function ContractsPage() {
   const firestore = useFirestore()
@@ -195,11 +222,9 @@ export default function ContractsPage() {
     return circonscriptions?.find(c => c.id === circonscriptionId)?.name || "Inconnue";
   }
 
-  const handleAddOrUpdateConvention = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const handleAddOrUpdateConvention = async (values: z.infer<typeof conventionSchema>) => {
     if (!firestore) return;
-    const formData = new FormData(event.currentTarget)
-    const exploitantName = formData.get("exploitant") as string;
+    const { exploitantName, ...conventionData } = values;
     let exploitantId = '';
 
     const existingExploitant = exploitants?.find(e => e.name === exploitantName);
@@ -210,23 +235,18 @@ export default function ContractsPage() {
       exploitantId = newExploitantRef.id;
     }
 
-    const conventionData = {
-      name: formData.get("name") as string,
+    const finalConventionData = {
+      ...conventionData,
       exploitantId: exploitantId,
-      circonscriptionId: formData.get("circonscriptionId") as string,
-      dateConvention: formData.get("dateConvention") as string,
-      dateLancement: formData.get("dateLancement") as string,
-      montant: parseFloat(formData.get("montant") as string),
-      delaiInitial: parseInt(formData.get("delaiInitial") as string, 10),
-    }
+    };
 
     if (currentConvention) { // Update
       const conventionRef = doc(firestore, 'conventions', currentConvention.id)
-      await updateDoc(conventionRef, conventionData)
+      await updateDoc(conventionRef, finalConventionData)
       toast({ title: "Convention mise à jour" })
       setDialogs({ ...dialogs, editConvention: false })
     } else { // Add
-      await addDoc(collection(firestore, 'conventions'), conventionData)
+      await addDoc(collection(firestore, 'conventions'), finalConventionData)
       toast({ title: "Convention ajoutée" })
       setDialogs({ ...dialogs, addConvention: false })
     }
@@ -717,62 +737,17 @@ export default function ContractsPage() {
       )}
 
       {/* Convention Add/Edit Dialog */}
-      <Dialog open={dialogs.addConvention || dialogs.editConvention} onOpenChange={(isOpen) => !isOpen && closeDialog(dialogs.addConvention ? 'addConvention' : 'editConvention')}>
-        <DialogContent className="sm:max-w-[600px]">
-          <DialogHeader>
-            <DialogTitle>{currentConvention ? "Modifier" : "Nouvelle"} Convention</DialogTitle>
-            <DialogDescription>
-              Remplissez les informations pour la convention.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleAddOrUpdateConvention} className="grid gap-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="circonscriptionId">Circonscription</Label>
-                <Select name="circonscriptionId" defaultValue={currentConvention?.circonscriptionId} required>
-                    <SelectTrigger id="circonscriptionId">
-                        <SelectValue placeholder="Sélectionnez une circonscription" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {circonscriptions?.filter(c => c.name === 'Sidi Ali Benyoub' || c.name === 'Ras El Ma').map(c => (
-                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Nom de la convention</Label>
-                    <Input id="name" name="name" defaultValue={currentConvention?.name} placeholder="Convention Annuelle 2024" required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="exploitant">Exploitant</Label>
-                    <Input id="exploitant" name="exploitant" defaultValue={currentConvention ? getExploitantName(currentConvention.exploitantId) : ''} placeholder="Nom de l'exploitant" required />
-                  </div>
-              </div>
-               <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                      <Label htmlFor="dateConvention">Date de la convention</Label>
-                      <Input id="dateConvention" name="dateConvention" type="date" defaultValue={currentConvention?.dateConvention} required />
-                  </div>
-                  <div className="space-y-2">
-                      <Label htmlFor="dateLancement">Date de lancement</Label>
-                      <Input id="dateLancement" name="dateLancement" type="date" defaultValue={currentConvention?.dateLancement} required />
-                  </div>
-               </div>
-                <div className="grid grid-cols-2 gap-4">
-                   <div className="space-y-2">
-                      <Label htmlFor="delaiInitial">Délai initial d'exploitation (jours)</Label>
-                      <Input id="delaiInitial" name="delaiInitial" type="number" defaultValue={currentConvention?.delaiInitial} required />
-                  </div>
-                   <div className="space-y-2">
-                      <Label htmlFor="montant">Montant (DZD)</Label>
-                      <Input id="montant" name="montant" type="number" step="0.01" defaultValue={currentConvention?.montant} placeholder="50000" required />
-                  </div>
-                </div>
-              <Button type="submit" className="mt-4">Enregistrer</Button>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {(dialogs.addConvention || dialogs.editConvention) && (
+        <ConventionForm
+          isOpen={dialogs.addConvention || dialogs.editConvention}
+          onClose={() => closeDialog(dialogs.addConvention ? 'addConvention' : 'editConvention')}
+          onSubmit={handleAddOrUpdateConvention}
+          convention={currentConvention}
+          exploitants={exploitants}
+          circonscriptions={circonscriptions}
+          getExploitantName={getExploitantName}
+        />
+      )}
       
       {/* Convention Delete Dialog */}
       <Dialog open={dialogs.deleteConvention} onOpenChange={(isOpen) => !isOpen && closeDialog('deleteConvention')}>
@@ -987,6 +962,173 @@ export default function ContractsPage() {
     </div>
   )
 }
+
+function ConventionForm({
+  isOpen,
+  onClose,
+  onSubmit,
+  convention,
+  exploitants,
+  circonscriptions,
+  getExploitantName,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (values: z.infer<typeof conventionSchema>) => Promise<void>;
+  convention: Convention | null;
+  exploitants: Exploitant[] | null;
+  circonscriptions: Circonscription[] | null;
+  getExploitantName: (id: string) => string;
+}) {
+  const form = useForm<z.infer<typeof conventionSchema>>({
+    resolver: zodResolver(conventionSchema),
+    defaultValues: {
+      name: convention?.name || "",
+      exploitantName: convention ? getExploitantName(convention.exploitantId) : "",
+      circonscriptionId: convention?.circonscriptionId || "",
+      dateConvention: convention?.dateConvention || "",
+      dateLancement: convention?.dateLancement || "",
+      montant: convention?.montant || 0,
+      delaiInitial: convention?.delaiInitial || 0,
+    },
+  });
+
+  const { formState: { isSubmitting } } = form;
+
+  React.useEffect(() => {
+    form.reset({
+      name: convention?.name || "",
+      exploitantName: convention ? getExploitantName(convention.exploitantId) : "",
+      circonscriptionId: convention?.circonscriptionId || "",
+      dateConvention: convention?.dateConvention || "",
+      dateLancement: convention?.dateLancement || "",
+      montant: convention?.montant || 0,
+      delaiInitial: convention?.delaiInitial || 0,
+    });
+  }, [isOpen, convention, form, getExploitantName]);
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[600px]">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>{convention ? "Modifier" : "Nouvelle"} Convention</DialogTitle>
+              <DialogDescription>Remplissez les informations pour la convention.</DialogDescription>
+            </DialogHeader>
+            
+            <FormField
+              control={form.control}
+              name="circonscriptionId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Circonscription</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value} required>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sélectionnez une circonscription" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {circonscriptions?.filter(c => c.name === 'Sidi Ali Benyoub' || c.name === 'Ras El Ma').map(c => (
+                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nom de la convention</FormLabel>
+                    <FormControl><Input placeholder="Convention Annuelle 2024" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="exploitantName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Exploitant</FormLabel>
+                    <FormControl><Input placeholder="Nom de l'exploitant" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+               <FormField
+                control={form.control}
+                name="dateConvention"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Date de la convention</FormLabel>
+                    <FormControl><Input type="date" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="dateLancement"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Date de lancement</FormLabel>
+                    <FormControl><Input type="date" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="delaiInitial"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Délai initial (jours)</FormLabel>
+                    <FormControl><Input type="number" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="montant"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Montant (DZD)</FormLabel>
+                    <FormControl><Input type="number" step="0.01" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>Annuler</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                Enregistrer
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
 function PermisRow({ permis, conventionId, lots, openDialog, canManagePermis }: { permis: Permis, conventionId: string, lots: Lot[], openDialog: (dialog: any, data?: any) => void, canManagePermis: boolean }) {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -1271,4 +1413,3 @@ function PermisForm({
     </form>
   );
 }
-
