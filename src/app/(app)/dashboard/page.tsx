@@ -5,90 +5,73 @@ import { StatsCards } from "./components/stats-cards";
 import { ExploitationTable } from "./components/exploitation-table";
 import { TimberChart } from "./components/timber-chart";
 import { ExploitationMap } from "./components/exploitation-map";
-import { useFirestore, useMemoFirebase, useUser, useCollection } from "@/firebase";
-import { collection, query } from "firebase/firestore";
-import type { Convention, Lot, FicheNavette, Permis, Exploitant, Paiement } from "@/lib/types";
-import { ConventionSummary } from "./components/convention-summary";
+import { useFirestore, useUser } from "@/firebase";
+import { collection, getDocs, query } from "firebase/firestore";
+import type { Convention, Lot, FicheNavette, Exploitant } from "@/lib/types";
 import * as React from "react";
-import { FinancialSummary } from "./components/financial-summary";
 import { LoaderCircle } from "lucide-react";
 
 export default function DashboardPage() {
     const firestore = useFirestore();
-    const { user, profile, isUserLoading } = useUser();
+    const { user, profile } = useUser();
     
-    // Use useCollection for real-time data fetching
-    const conventionsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'conventions')) : null, [firestore]);
-    const { data: allConventions, isLoading: isLoadingConventions } = useCollection<Convention>(conventionsQuery);
-
-    const exploitantsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'exploitants')) : null, [firestore]);
-    const { data: exploitantsData, isLoading: isLoadingExploitants } = useCollection<Exploitant>(exploitantsQuery);
-
-    const [allLots, setAllLots] = React.useState<Lot[]>([]);
+    const [isLoading, setIsLoading] = React.useState(true);
     const [allFiches, setAllFiches] = React.useState<FicheNavette[]>([]);
-    const [allPermis, setAllPermis] = React.useState<Permis[]>([]);
-    const [allPaiements, setAllPaiements] = React.useState<Paiement[]>([]);
-    const [isSubcollectionsLoading, setIsSubcollectionsLoading] = React.useState(true);
+    const [allLots, setAllLots] = React.useState<Lot[]>([]);
+    const [conventions, setConventions] = React.useState<Convention[]>([]);
+    const [exploitants, setExploitants] = React.useState<Exploitant[]>([]);
 
     React.useEffect(() => {
-        if (!firestore || !allConventions) {
-            setIsSubcollectionsLoading(false);
-            return;
-        };
+        const fetchEssentialData = async () => {
+            if (!firestore || !user) return;
+            setIsLoading(true);
 
-        setIsSubcollectionsLoading(true);
-        
-        const fetchSubcollections = async () => {
-            const lotsPromises = allConventions.map(c => query(collection(firestore, 'conventions', c.id, 'lots')));
-            const fichesPromises = allConventions.map(c => query(collection(firestore, 'conventions', c.id, 'realisations')));
-            const permisPromises = allConventions.map(c => query(collection(firestore, 'conventions', c.id, 'permis')));
-            const paiementsPromises = allConventions.map(c => query(collection(firestore, 'conventions', c.id, 'paiements')));
+            try {
+                const conventionsQuery = query(collection(firestore, 'conventions'));
+                const conventionsSnap = await getDocs(conventionsQuery);
+                const conventionsData = conventionsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Convention));
+                setConventions(conventionsData);
 
-            const [lotsSnaps, fichesSnaps, permisSnaps, paiementsSnaps] = await Promise.all([
-                Promise.all(lotsPromises.map(q => getDocs(q))),
-                Promise.all(fichesPromises.map(q => getDocs(q))),
-                Promise.all(permisPromises.map(q => getDocs(q))),
-                Promise.all(paiementsPromises.map(q => getDocs(q))),
-            ]);
+                const exploitantsQuery = query(collection(firestore, 'exploitants'));
+                const exploitantsSnap = await getDocs(exploitantsQuery);
+                const exploitantsData = exploitantsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Exploitant));
+                setExploitants(exploitantsData);
 
-            const lotsData = lotsSnaps.flatMap((snap, i) => snap.docs.map(doc => ({ id: doc.id, conventionId: allConventions[i].id, ...doc.data() } as Lot)));
-            const fichesData = fichesSnaps.flatMap((snap, i) => snap.docs.map(doc => ({ id: doc.id, conventionId: allConventions[i].id, ...doc.data() } as FicheNavette)));
-            const permisData = permisSnaps.flatMap((snap, i) => snap.docs.map(doc => ({ id: doc.id, conventionId: allConventions[i].id, ...doc.data() } as Permis)));
-            const paiementsData = paiementsSnaps.flatMap((snap, i) => snap.docs.map(doc => ({ id: doc.id, conventionId: allConventions[i].id, ...doc.data() } as Paiement)));
+                if (conventionsData.length > 0) {
+                    const fichesPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'realisations'))));
+                    const lotsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'lots'))));
 
-            // Apply filtering based on role
-            if (profile?.role === 'chefCirconscription' && profile.communes) {
-                const userCommunes = new Set(profile.communes);
-                const visibleLots = lotsData.filter(lot => userCommunes.has(lot.commune));
-                const visibleLotIds = new Set(visibleLots.map(l => l.id));
-                
-                setAllLots(visibleLots);
-                setAllFiches(fichesData.filter(f => (f.volumes || []).some(v => visibleLotIds.has(v.lotId))));
-                setAllPermis(permisData.filter(p => (p.detailsLots || []).some(d => visibleLotIds.has(d.lotId))));
-            } else {
-                setAllLots(lotsData);
-                setAllFiches(fichesData);
-                setAllPermis(permisData);
+                    const [fichesSnapshots, lotsSnapshots] = await Promise.all([
+                        Promise.all(fichesPromises),
+                        Promise.all(lotsPromises),
+                    ]);
+
+                    const lotsData = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
+
+                    let fichesData = fichesSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as FicheNavette)));
+
+                    if (profile?.role === 'chefCirconscription' && profile.communes) {
+                        const userCommunes = new Set(profile.communes);
+                        const visibleLots = lotsData.filter(lot => userCommunes.has(lot.commune));
+                        const visibleLotIds = new Set(visibleLots.map(l => l.id));
+                        
+                        setAllLots(visibleLots);
+                        setAllFiches(fichesData.filter(f => (f.volumes || []).some(v => visibleLotIds.has(v.lotId))));
+                    } else {
+                        setAllLots(lotsData);
+                        setAllFiches(fichesData);
+                    }
+                }
+            } catch (error) {
+                console.error("Error fetching dashboard data:", error);
+            } finally {
+                setIsLoading(false);
             }
-            setAllPaiements(paiementsData);
-            setIsSubcollectionsLoading(false);
         };
-        
-        fetchSubcollections().catch(console.error);
 
-    }, [firestore, allConventions, profile]);
-    
-  const conventionsData = React.useMemo(() => {
-      if (!allConventions) return [];
-      if (profile?.role === 'chefCirconscription' && allLots.length > 0) {
-        const visibleConventionIds = new Set(allLots.map(l => l.conventionId));
-        return allConventions.filter(c => visibleConventionIds.has(c.id));
-      }
-      return allConventions;
-  }, [allConventions, allLots, profile]);
+        fetchEssentialData();
+    }, [firestore, user, profile]);
 
-
-  const isLoading = isUserLoading || isLoadingConventions || isLoadingExploitants || isSubcollectionsLoading;
 
   if(isLoading) {
     return (
@@ -101,19 +84,13 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-8">
       <StatsCards fiches={allFiches} />
-      <FinancialSummary conventions={conventionsData || []} allPaiements={allPaiements} />
-      <ConventionSummary 
-        conventions={conventionsData || []} 
-        allLots={allLots}
-        allPermis={allPermis}
-        allFiches={allFiches}
-      />
+      
       <div className="grid gap-8 md:grid-cols-1">
         <ExploitationTable 
             fiches={allFiches} 
             lots={allLots} 
-            conventions={conventionsData || []}
-            exploitants={exploitantsData || []}
+            conventions={conventions}
+            exploitants={exploitants}
         />
       </div>
        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-5">
