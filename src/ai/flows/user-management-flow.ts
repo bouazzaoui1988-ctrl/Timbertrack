@@ -18,7 +18,8 @@ function getAdminApp(): App {
   if (existingApp) {
     return existingApp;
   }
-  // In a managed environment, initializeApp() can be called without arguments.
+  // In a managed cloud environment, initializeApp() should be called without arguments.
+  // It will automatically use the available service account credentials.
   return initializeApp({}, appName);
 }
 
@@ -166,11 +167,12 @@ export const updateUserFlow = ai.defineFlow(
         const userProfileUpdate: { [key:string]: any} = {
             username: input.username,
             role: input.role,
-            circonscriptionId: circonscriptionId,
-            circonscriptionName: circonscriptionName,
         };
         
-        if (input.role !== 'chefCirconscription') {
+        if (input.role === 'chefCirconscription') {
+           userProfileUpdate.circonscriptionId = circonscriptionId;
+           userProfileUpdate.circonscriptionName = circonscriptionName;
+        } else {
             userProfileUpdate.circonscriptionId = undefined;
             userProfileUpdate.circonscriptionName = undefined;
         }
