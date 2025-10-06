@@ -743,9 +743,8 @@ export default function ContractsPage() {
           onClose={() => closeDialog(dialogs.addConvention ? 'addConvention' : 'editConvention')}
           onSubmit={handleAddOrUpdateConvention}
           convention={currentConvention}
-          exploitants={exploitants}
-          circonscriptions={circonscriptions}
           getExploitantName={getExploitantName}
+          circonscriptions={circonscriptions}
         />
       )}
       
@@ -968,50 +967,55 @@ function ConventionForm({
   onClose,
   onSubmit,
   convention,
-  exploitants,
-  circonscriptions,
   getExploitantName,
+  circonscriptions,
 }: {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (values: z.infer<typeof conventionSchema>) => Promise<void>;
   convention: Convention | null;
-  exploitants: Exploitant[] | null;
-  circonscriptions: Circonscription[] | null;
   getExploitantName: (id: string) => string;
+  circonscriptions: Circonscription[];
 }) {
   const form = useForm<z.infer<typeof conventionSchema>>({
     resolver: zodResolver(conventionSchema),
     defaultValues: {
-      name: convention?.name || "",
-      exploitantName: convention ? getExploitantName(convention.exploitantId) : "",
-      circonscriptionId: convention?.circonscriptionId || "",
-      dateConvention: convention?.dateConvention || "",
-      dateLancement: convention?.dateLancement || "",
-      montant: convention?.montant || 0,
-      delaiInitial: convention?.delaiInitial || 0,
+      name: "",
+      exploitantName: "",
+      circonscriptionId: "",
+      dateConvention: "",
+      dateLancement: "",
+      montant: 0,
+      delaiInitial: 0,
     },
   });
 
-  const { formState: { isSubmitting } } = form;
+  const { formState: { isSubmitting }, handleSubmit, reset } = form;
 
   React.useEffect(() => {
-    form.reset({
-      name: convention?.name || "",
-      exploitantName: convention ? getExploitantName(convention.exploitantId) : "",
-      circonscriptionId: convention?.circonscriptionId || "",
-      dateConvention: convention?.dateConvention || "",
-      dateLancement: convention?.dateLancement || "",
-      montant: convention?.montant || 0,
-      delaiInitial: convention?.delaiInitial || 0,
-    });
-  }, [isOpen, convention, form, getExploitantName]);
+    if (isOpen) {
+      reset({
+        name: convention?.name || "",
+        exploitantName: convention ? getExploitantName(convention.exploitantId) : "",
+        circonscriptionId: convention?.circonscriptionId || "",
+        dateConvention: convention?.dateConvention || "",
+        dateLancement: convention?.dateLancement || "",
+        montant: convention?.montant || 0,
+        delaiInitial: convention?.delaiInitial || 0,
+      });
+    }
+  }, [isOpen, convention, getExploitantName, reset]);
+  
+  const handleFormSubmit = async (values: z.infer<typeof conventionSchema>) => {
+    await onSubmit(values);
+    onClose();
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[600px]">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
             <DialogHeader>
               <DialogTitle>{convention ? "Modifier" : "Nouvelle"} Convention</DialogTitle>
               <DialogDescription>Remplissez les informations pour la convention.</DialogDescription>
@@ -1023,7 +1027,7 @@ function ConventionForm({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Circonscription</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value} required>
+                  <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value} required>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionnez une circonscription" />
@@ -1058,7 +1062,7 @@ function ConventionForm({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Exploitant</FormLabel>
-                    <FormControl><Input placeholder="Nom de l'exploitant" {...field} /></FormControl>
+                    <FormControl><Input placeholder="Nom de l'exploitant" {...field} disabled={!!convention} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -1413,3 +1417,6 @@ function PermisForm({
     </form>
   );
 }
+
+
+    
