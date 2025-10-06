@@ -7,12 +7,11 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { getAuth } from 'firebase-admin/auth';
-import { initializeApp, getApps, App, type AppOptions, deleteApp } from 'firebase-admin/app';
+import { initializeApp, getApps, App } from 'firebase-admin/app';
 import { UserProfile } from '@/lib/types';
 import { getFirestore } from 'firebase-admin/firestore';
-import { firebaseConfig } from '@/firebase/config';
 
-// Ensure Firebase Admin is initialized with credentials
+// Ensure Firebase Admin is initialized
 function getAdminApp(): App {
   const appName = 'firebase-admin-app-user-management';
   const existingApp = getApps().find(app => app.name === appName);
@@ -20,19 +19,10 @@ function getAdminApp(): App {
     return existingApp;
   }
 
-  const appOptions: AppOptions = {
-      projectId: firebaseConfig.projectId,
-  };
-
-  if (process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
-      appOptions.credential = {
-          clientEmail: process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL,
-          privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
-          projectId: firebaseConfig.projectId
-      }
-  }
-
-  return initializeApp(appOptions, appName);
+  // In a managed environment like Firebase App Hosting or Cloud Functions,
+  // initializeApp() can be called without arguments to use the environment's
+  // default service account credentials.
+  return initializeApp({}, appName);
 }
 
 // Schemas for Create
