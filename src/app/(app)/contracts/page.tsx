@@ -58,14 +58,15 @@ export default function ContractsPage() {
   const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null)
 
   const conventionsQuery = useMemoFirebase(() => {
-    if (!firestore || !profile) return null;
+    if (!firestore || !profile) return null; // Attendre que le profil soit chargé
     
     let q = query(collection(firestore, 'conventions'));
     
+    // Appliquer le filtre uniquement si l'utilisateur est un chef de circonscription et a un ID de circonscription
     if (profile.role === 'chefCirconscription' && profile.circonscriptionId) {
         q = query(q, where('circonscriptionId', '==', profile.circonscriptionId));
     }
-    // Admins and Chef de Service see all conventions, so no additional filter needed
+    // Admins and Chef de Service see all conventions, so no additional filter is needed for them
     
     return q;
   }, [firestore, profile]);
@@ -86,8 +87,8 @@ export default function ContractsPage() {
   const { data: circonscriptions, isLoading: isLoadingCirconscriptions } = useCollection<Circonscription>(circonscriptionsQuery);
   
   React.useEffect(() => {
-    // If the selected convention is no longer in the filtered list, deselect it
-    if (selectedConvention && !conventions?.find(c => c.id === selectedConvention.id)) {
+    // Si la convention sélectionnée n'est plus dans la liste filtrée, la désélectionner
+    if (selectedConvention && conventions && !conventions.find(c => c.id === selectedConvention.id)) {
         setSelectedConvention(null);
     }
   }, [conventions, selectedConvention]);
