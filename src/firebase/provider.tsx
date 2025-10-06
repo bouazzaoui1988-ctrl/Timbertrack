@@ -100,15 +100,17 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
                 const userDocSnap = await getDoc(userDocRef);
                 const baseProfileData = userDocSnap.exists() ? userDocSnap.data() : {};
 
-                // Build the full profile
+                // Build the initial profile
                 const profile = buildUserProfile(firebaseUser, baseProfileData);
                 
-                // If user is chefCirconscription and has a circonscriptionId, fetch communes
-                if (profile?.role === 'chefCirconscription' && profile.circonscriptionId) {
+                // If user has a circonscriptionId, fetch the circonscription details
+                if (profile && profile.circonscriptionId) {
                     const circDocRef = doc(firestore, "circonscriptions", profile.circonscriptionId);
                     const circDocSnap = await getDoc(circDocRef);
                     if (circDocSnap.exists()) {
                         const circData = circDocSnap.data() as Omit<Circonscription, 'id'>;
+                        // Enrich the profile with name and communes
+                        profile.circonscriptionName = circData.name;
                         profile.communes = circData.communes;
                     }
                 }
