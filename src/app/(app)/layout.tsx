@@ -11,6 +11,7 @@ import {
   Trees,
   FileText,
   LoaderCircle,
+  Shield,
 } from "lucide-react"
 
 import {
@@ -46,12 +47,19 @@ const navLinks = [
     { href: "/analyses", icon: AreaChart, label: "Analyses" },
 ]
 
+const adminNavLinks = [
+    { href: "/admin", icon: Shield, label: "Administration" },
+]
+
 const pageTitles: { [key: string]: string } = {
     "/dashboard": "Tableau de bord",
     "/contracts": "Conventions",
     "/realisation": "Réalisation d'Exploitation",
     "/analyses": "Analyses et Rapports",
+    "/admin": "Administration",
 }
+
+const ADMIN_EMAIL = "bouazzaoui1988@gmail.com";
 
 export default function AppLayout({
   children,
@@ -63,6 +71,9 @@ export default function AppLayout({
   const pageTitle = pageTitles[pathname] || "Tableau de bord"
   const { user, isUserLoading } = useUser()
   const auth = useAuth()
+  
+  const isAdmin = user?.email === ADMIN_EMAIL;
+  const allNavLinks = isAdmin ? [...navLinks, ...adminNavLinks] : navLinks;
 
   React.useEffect(() => {
     if (!isUserLoading && !user) {
@@ -100,7 +111,7 @@ export default function AppLayout({
             <span className="sr-only">TimberTrack</span>
           </Link>
           <TooltipProvider>
-            {navLinks.map(link => (
+            {allNavLinks.map(link => (
                  <Tooltip key={`${link.href}-${link.label}`}>
                  <TooltipTrigger asChild>
                    <Link
@@ -153,7 +164,7 @@ export default function AppLayout({
                   <Logo className="h-5 w-5 transition-all group-hover:scale-110" />
                   <span className="sr-only">TimberTrack</span>
                 </Link>
-                {navLinks.map(link => (
+                {allNavLinks.map(link => (
                     <Link
                         key={`${link.href}-${link.label}`}
                         href={link.href}
