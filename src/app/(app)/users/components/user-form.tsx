@@ -26,6 +26,7 @@ import { createUser, updateUser } from "@/ai/flows/user-management-flow";
 import { LoaderCircle } from "lucide-react";
 import type { Circonscription, UserProfile } from "@/lib/types";
 import { DialogFooter } from "@/components/ui/dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const userSchema = z.object({
   username: z.string().min(3, "Le nom d'utilisateur est requis"),
@@ -62,6 +63,7 @@ const circonscriptionOptions = [
 export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [formError, setFormError] = React.useState<string | null>(null);
 
   const form = useForm<z.infer<typeof userSchema>>({
     resolver: zodResolver(userSchema),
@@ -85,6 +87,7 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
 
   async function onSubmit(values: z.infer<typeof userSchema>) {
     setIsSubmitting(true);
+    setFormError(null);
     
     // Find the ID of the circonscription based on the selected name
     const selectedCirconscription = circonscriptions.find(c => c.name === values.circonscriptionId);
@@ -103,7 +106,7 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
         } else {
             // Create user
              if (!values.password || values.password.length < 6) {
-                toast({ title: "Erreur", description: "Le mot de passe est requis et doit comporter au moins 6 caractères.", variant: "destructive" });
+                form.setError("password", { message: "Le mot de passe est requis et doit comporter au moins 6 caractères." });
                 setIsSubmitting(false);
                 return;
             }
@@ -119,11 +122,10 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
         onFinished();
     } catch (error: any) {
       console.error(error);
-      toast({
-        title: "Erreur",
-        description: error.message || "Une erreur inconnue est survenue.",
-        variant: "destructive",
-      });
+      const errorMessage = error.message.includes("already be in use") 
+        ? "L'adresse e-mail est déjà utilisée par un autre compte."
+        : "Une erreur inconnue est survenue.";
+      setFormError(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
@@ -135,6 +137,12 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        {formError && (
+          <Alert variant="destructive">
+            <AlertTitle>Erreur</AlertTitle>
+            <AlertDescription>{formError}</AlertDescription>
+          </Alert>
+        )}
         <FormField
             control={form.control}
             name="username"
