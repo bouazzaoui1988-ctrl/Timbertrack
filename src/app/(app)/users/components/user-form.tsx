@@ -50,15 +50,6 @@ type UserFormProps = {
     onFinished: () => void;
 };
 
-const circonscriptionOptions = [
-    "Sidi ali Benyoub", 
-    "Sidi Bel Abbes", 
-    "Sfisef", 
-    "Ras El Ma", 
-    "Telagh", 
-    "Merine"
-];
-
 
 export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormProps) {
   const { toast } = useToast();
@@ -89,9 +80,7 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
     setIsSubmitting(true);
     setFormError(null);
     
-    // Find the ID of the circonscription based on the selected name
-    const selectedCirconscription = circonscriptions.find(c => c.name === values.circonscriptionId);
-    const finalCirconscriptionId = values.role === 'chefCirconscription' ? selectedCirconscription?.id : undefined;
+    const finalCirconscriptionId = values.role === 'chefCirconscription' ? values.circonscriptionId : undefined;
 
     try {
         if (userToEdit) {
@@ -131,8 +120,6 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
     }
   }
 
-  // Find the circonscription name from its ID for the default value
-  const defaultCirconscriptionName = circonscriptions.find(c => c.id === userToEdit?.circonscriptionId)?.name;
 
   return (
     <Form {...form}>
@@ -209,18 +196,18 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
                 <FormField
                     control={form.control}
                     name="circonscriptionId"
-                    render={({ field: { onChange, ...fieldProps } }) => (
+                    render={({ field }) => (
                         <FormItem>
                             <FormLabel>Circonscription</FormLabel>
-                             <Select onValueChange={onChange} defaultValue={defaultCirconscriptionName}>
+                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                                 <FormControl>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Sélectionnez une circonscription" />
                                     </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                    {circonscriptionOptions.map(c => (
-                                        <SelectItem key={c} value={c}>{c}</SelectItem>
+                                    {circonscriptions.map(c => (
+                                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
