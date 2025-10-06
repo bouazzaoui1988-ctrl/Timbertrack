@@ -1,7 +1,7 @@
 'use server';
 /**
- * @fileOverview User management flow for creating users and setting custom claims.
- * This flow is intended to be called by an admin client.
+ * @fileOverview User management flows for creating, updating, and deleting users.
+ * These flows are intended to be called by an admin client.
  */
 
 import { ai } from '@/ai/genkit';
@@ -19,6 +19,7 @@ function getAdminApp(): App {
   return initializeApp();
 }
 
+// Schemas for Create
 const CreateUserInputSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
@@ -35,6 +36,33 @@ const CreateUserOutputSchema = z.object({
 });
 export type CreateUserOutput = z.infer<typeof CreateUserOutputSchema>;
 
+// Schemas for Update
+const UpdateUserInputSchema = z.object({
+  uid: z.string(),
+  username: z.string(),
+  role: z.enum(['admin', 'chefService', 'chefCirconscription']),
+  circonscriptionId: z.string().optional(),
+});
+export type UpdateUserInput = z.infer<typeof UpdateUserInputSchema>;
+
+const UpdateUserOutputSchema = z.object({
+  uid: z.string(),
+  role: z.string(),
+});
+export type UpdateUserOutput = z.infer<typeof UpdateUserOutputSchema>;
+
+// Schemas for Delete
+const DeleteUserInputSchema = z.object({
+  uid: z.string(),
+});
+export type DeleteUserInput = z.infer<typeof DeleteUserInputSchema>;
+
+const DeleteUserOutputSchema = z.object({
+  uid: z.string(),
+  message: z.string(),
+});
+export type DeleteUserOutput = z.infer<typeof DeleteUserOutputSchema>;
+
 
 export const createUserFlow = ai.defineFlow(
   {
@@ -47,21 +75,18 @@ export const createUserFlow = ai.defineFlow(
     const auth = getAuth(adminApp);
     const firestore = getFirestore(adminApp);
 
-    // 1. Create the user in Firebase Auth
     const userRecord = await auth.createUser({
       email: input.email,
       password: input.password,
       displayName: input.username,
     });
 
-    // 2. Set custom claims for the user
     const customClaims: { [key: string]: any } = { role: input.role };
     if (input.role === 'chefCirconscription' && input.circonscriptionId) {
       customClaims.circonscriptionId = input.circonscriptionId;
     }
     await auth.setCustomUserClaims(userRecord.uid, customClaims);
 
-    // 3. Create a user profile document in Firestore
     const userProfile: UserProfile = {
       id: userRecord.uid,
       username: input.username,
@@ -82,8 +107,70 @@ export const createUserFlow = ai.defineFlow(
   }
 );
 
+export const updateUserFlow = ai.defineFlow(
+    {
+        name: 'updateUserFlow',
+        inputSchema: UpdateUserInputSchema,
+        outputSchema: UpdateUserOutputSchema,
+    },
+    async (input) => {
+        const adminApp = getAdminApp();
+        const auth = getAuth(adminApp);
+        const firestore = getFirestore(adminApp);
+        
+        await auth.updateUser(input.uid, { displayName: input.username });
+
+        const customClaims: { [key: string]: any } = { role: input.role };
+        if (input.role === 'chefCirconscription' && input.circonscriptionId) {
+            customClaims.circonscriptionId = input.circonscriptionId;
+        }
+        await auth.setCustomUserClaims(input.uid, customClaims);
+
+        const userProfileRef = firestore.collection('users').doc(input.uid);
+        const userProfileUpdate: Partial<UserProfile> = {
+            username: input.username,
+            role: input.role,
+            circonscriptionId: input.circonscriptionId || undefined,
+        };
+        await userProfileRef.update(userProfileUpdate);
+
+        return {
+            uid: input.uid,
+            role: input.role,
+        };
+    }
+);
+
+export const deleteUserFlow = ai.defineFlow(
+    {
+        name: 'deleteUserFlow',
+        inputSchema: DeleteUserInputSchema,
+        outputSchema: DeleteUserOutputSchema,
+    },
+    async (input) => {
+        const adminApp = getAdminApp();
+        const auth = getAuth(adminApp);
+        const firestore = getFirestore(adminApp);
+
+        await auth.deleteUser(input.uid);
+        await firestore.collection('users').doc(input.uid).delete();
+        
+        return {
+            uid: input.uid,
+            message: `User ${input.uid} has been deleted successfully.`,
+        };
+    }
+);
+
+// Wrapper functions
 export async function createUser(input: CreateUserInput): Promise<CreateUserOutput> {
-    // Here you could add an extra layer of security, e.g. checking the caller's JWT.
-    // For now, we assume the page calling this is already admin-only.
     return createUserFlow(input);
+}
+
+export async function updateUser(input: UpdateUserInput): Promise<UpdateUserOutput> {
+    return updateUserFlow(input);
+}
+
+export async function deleteUser(input: DeleteUserInput): Promise<DeleteUserOutput> {
+    return deleteUserFlow(input);
 }

@@ -12,6 +12,7 @@ import {
   FileText,
   LoaderCircle,
   Shield,
+  Users,
 } from "lucide-react"
 
 import {
@@ -48,6 +49,7 @@ const navLinks = [
 ]
 
 const adminNavLinks = [
+    { href: "/users", icon: Users, label: "Utilisateurs" },
     { href: "/admin", icon: Shield, label: "Administration" },
 ]
 
@@ -57,6 +59,7 @@ const pageTitles: { [key: string]: string } = {
     "/realisation": "Réalisation d'Exploitation",
     "/analyses": "Analyses et Rapports",
     "/admin": "Administration",
+    "/users": "Gestion des Utilisateurs",
 }
 
 const ADMIN_EMAIL = "bouazzaoui1988@gmail.com";
@@ -117,7 +120,7 @@ export default function AppLayout({
                    <Link
                      href={link.href}
                      className={cn("flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8", {
-                        "bg-accent text-accent-foreground": pathname === link.href
+                        "bg-accent text-accent-foreground": pathname.startsWith(link.href)
                      })}
                    >
                      <link.icon className="h-5 w-5" />
@@ -169,7 +172,7 @@ export default function AppLayout({
                         key={`${link.href}-${link.label}`}
                         href={link.href}
                         className={cn("flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground", {
-                            "text-foreground": pathname === link.href
+                            "text-foreground": pathname.startsWith(link.href)
                         })}
                     >
                         <link.icon className="h-5 w-5" />

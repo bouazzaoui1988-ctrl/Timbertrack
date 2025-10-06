@@ -4,7 +4,6 @@ import * as React from "react";
 import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Shield } from "lucide-react";
-import { UserManagement } from "./components/user-management";
 import { Circonscriptions } from "./components/circonscriptions";
 
 // Hardcoded admin email
@@ -38,11 +37,10 @@ export default function AdminPage() {
        <div className="flex items-center gap-4">
         <Shield className="h-8 w-8 text-primary" />
         <div>
-            <h1 className="text-2xl font-bold">Panneau d'Administration</h1>
-            <p className="text-muted-foreground">Gestion des utilisateurs et des circonscriptions.</p>
+            <h1 className="text-2xl font-bold">Paramètres de l'Application</h1>
+            <p className="text-muted-foreground">Gestion des paramètres globaux comme les circonscriptions.</p>
         </div>
       </div>
-      <UserManagement />
       <Circonscriptions />
     </div>
   );
