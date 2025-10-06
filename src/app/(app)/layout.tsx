@@ -10,6 +10,7 @@ import {
   Trees,
   FileText,
   LoaderCircle,
+  AreaChart,
 } from "lucide-react"
 
 import {
@@ -44,6 +45,7 @@ const navLinks = [
     { href: "/dashboard", icon: Home, label: "Tableau de bord" },
     { href: "/contracts", icon: FileText, label: "Conventions" },
     { href: "/realisation", icon: Trees, label: "Journaux d'exploitation" },
+    { href: "/analyses", icon: AreaChart, label: "Analyses" },
 ]
 
 const pageTitles: { [key: string]: string } = {
