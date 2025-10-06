@@ -1,5 +1,6 @@
 
 
+
 export type UserRole = 'admin' | 'chefService' | 'chefCirconscription';
 
 export type UserProfile = {
@@ -7,6 +8,7 @@ export type UserProfile = {
   email: string;
   role: UserRole;
   circonscriptionName?: string; 
+  communes?: string[];
 };
 
 export type Circonscription = {

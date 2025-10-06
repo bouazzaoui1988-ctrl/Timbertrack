@@ -1,3 +1,4 @@
+
 "use client";
 import * as React from "react";
 import { useFirestore, useUser } from "@/firebase";
@@ -11,7 +12,7 @@ import { ShuttleSheetReport } from "./components/shuttle-sheet-report";
 
 export default function AnalysesPage() {
     const firestore = useFirestore();
-    const { user } = useUser();
+    const { user, profile } = useUser();
 
     const [isLoading, setIsLoading] = React.useState(true);
     const [conventions, setConventions] = React.useState<Convention[]>([]);
@@ -47,12 +48,17 @@ export default function AnalysesPage() {
                     
                      const [fichesSnapshots, lotsSnapshots, paiementsSnapshots] = await Promise.all([
                         Promise.all(fichesPromises),
-                        Promise.all(lotsPromises),
+                        Promise.all(lotsSnapshots),
                         Promise.all(paiementsPromises),
                      ]);
 
-                    const lots = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
+                    let lots = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
+                    if (profile?.role === 'chefCirconscription' && profile.communes) {
+                        const userCommunes = new Set(profile.communes);
+                        lots = lots.filter(lot => userCommunes.has(lot.commune));
+                    }
                     setAllLots(lots);
+                    const visibleLotIds = new Set(lots.map(l => l.id));
 
                     const fiches = fichesSnapshots.flatMap((snap, index) => {
                         const convention = conventionsData[index];
@@ -72,7 +78,7 @@ export default function AnalysesPage() {
                                 dateConvention: convention.dateConvention
                             } as FicheNavette;
                         });
-                    });
+                    }).filter(f => f.volumes.some(v => visibleLotIds.has(v.lotId)));
                     setAllFiches(fiches);
                     
                     const paiements = paiementsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Paiement)));
@@ -85,7 +91,7 @@ export default function AnalysesPage() {
             }
         }
         fetchAllData();
-    }, [firestore, user]);
+    }, [firestore, user, profile]);
 
 
     if (isLoading) {

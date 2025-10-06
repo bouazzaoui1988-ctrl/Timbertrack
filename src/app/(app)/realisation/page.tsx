@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -47,7 +48,7 @@ import { Combobox } from "@/components/ui/combobox";
 
 export default function RealisationPage() {
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user, profile } = useUser();
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [deleteDialog, setDeleteDialog] = React.useState(false);
@@ -64,15 +65,31 @@ export default function RealisationPage() {
     firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'lots')) : null,
     [firestore, selectedConvention]
   );
-  const { data: lots } = useCollection<Lot>(lotsQuery);
+  const { data: rawLots } = useCollection<Lot>(lotsQuery);
+
+  const lots = React.useMemo(() => {
+    if (!rawLots) return [];
+    if (profile?.role === 'chefCirconscription' && profile.communes) {
+        const userCommunes = new Set(profile.communes);
+        return rawLots.filter(lot => userCommunes.has(lot.commune));
+    }
+    return rawLots;
+  }, [rawLots, profile]);
 
   const realisationsQuery = useMemoFirebase(() => 
     firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'realisations')) : null,
     [firestore, selectedConvention]
   );
-  const { data: fichesNavettes } = useCollection<FicheNavette>(realisationsQuery);
+  const { data: rawFichesNavettes } = useCollection<FicheNavette>(realisationsQuery);
 
-  const getLotNumero = (lotId: string) => lots?.find(l => l.id === lotId)?.numero || 'Inconnu';
+  const visibleLotIds = React.useMemo(() => new Set(lots.map(l => l.id)), [lots]);
+
+  const fichesNavettes = React.useMemo(() => {
+    if (!rawFichesNavettes) return [];
+    return rawFichesNavettes.filter(fiche => fiche.volumes.some(v => visibleLotIds.has(v.lotId)));
+  }, [rawFichesNavettes, visibleLotIds]);
+
+  const getLotNumero = (lotId: string) => rawLots?.find(l => l.id === lotId)?.numero || 'Inconnu';
   
   const handleOpenDialog = (fiche?: FicheNavette) => {
     setCurrentFiche(fiche || null);

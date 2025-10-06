@@ -13,48 +13,56 @@ const CHEF_SERVICE_EMAILS = [
     "sgestionsba@gmail.com"
 ];
 
-const CHEF_CIRCONSCRIPTION_MAP: Record<string, string> = {
-    "bgestionsab@gmail.com": "Sidi Ali Benyoub",
-    "bgestionrem@gmail.com": "Ras El Ma"
+type CirconscriptionConfig = {
+    name: string;
+    communes: string[];
 };
 
-// --- Role Logic ---
+const CIRCONSCRIPTION_MAP: Record<string, CirconscriptionConfig> = {
+    "bgestionsab@gmail.com": {
+        name: "Sidi Ali Benyoub",
+        communes: [
+            "Sidi Ali Benyoub", "Tabia", "Boukhanifis", "Bedrabine El Mokrani", 
+            "Chettouane Belaila", "Ben Badis", "Hassi Zahana", 
+            "Sidi Daho des Zairs", "Sidi Ali Boussidi", "Lamtar", "Aïn Kada"
+        ]
+    },
+    "bgestionrem@gmail.com": {
+        name: "Ras El Ma",
+        communes: ["Ras El Ma", "Oued Sebaa", "Sidi Chaib", "Marhoum", "Redjem Demouche"]
+    }
+};
 
-/**
- * Determines the role and circonscription of a user based on their email.
- * @param email The user's email address.
- * @returns An object containing the UserRole and optional circonscriptionName.
- */
-function getRoleFromEmail(email: string): { role: UserRole; circonscriptionName?: string } {
+const getRoleFromEmail = (email: string): { role: UserRole; circonscriptionName?: string, associatedCommunes?: string[] } => {
     if (ADMIN_EMAILS.includes(email)) {
         return { role: 'admin' };
     }
     if (CHEF_SERVICE_EMAILS.includes(email)) {
         return { role: 'chefService' };
     }
-    if (CHEF_CIRCONSCRIPTION_MAP[email]) {
-        return { role: 'chefCirconscription', circonscriptionName: CHEF_CIRCONSCRIPTION_MAP[email] };
+    const circonscriptionConfig = CIRCONSCRIPTION_MAP[email];
+    if (circonscriptionConfig) {
+        return { 
+            role: 'chefCirconscription', 
+            circonscriptionName: circonscriptionConfig.name,
+            associatedCommunes: circonscriptionConfig.communes
+        };
     }
-    // Default role if email not found in any list
     return { role: 'chefService' }; 
 }
 
-/**
- * Enriches the basic Firebase User object with application-specific role and profile data.
- * @param firebaseUser The user object from Firebase Authentication.
- * @returns A UserProfile object or null if the input is null.
- */
 export function buildUserProfile(firebaseUser: User | null): UserProfile | null {
     if (!firebaseUser || !firebaseUser.email) {
         return null;
     }
 
-    const { role, circonscriptionName } = getRoleFromEmail(firebaseUser.email);
+    const { role, circonscriptionName, associatedCommunes } = getRoleFromEmail(firebaseUser.email);
 
     return {
         id: firebaseUser.uid,
         email: firebaseUser.email,
         role: role,
         circonscriptionName: circonscriptionName,
+        communes: associatedCommunes
     };
 }

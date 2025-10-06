@@ -15,7 +15,7 @@ import { LoaderCircle } from "lucide-react";
 
 export default function DashboardPage() {
     const firestore = useFirestore();
-    const { user, isUserLoading } = useUser();
+    const { user, profile, isUserLoading } = useUser();
     
     const [isLoading, setIsLoading] = React.useState(true);
     const [conventionsData, setConventionsData] = React.useState<Convention[]>([]);
@@ -58,14 +58,24 @@ export default function DashboardPage() {
                     Promise.all(paiementsPromises),
                  ]);
                  
-                 const fiches = fichesSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventions[index].id, ...doc.data() } as FicheNavette)));
-                 setAllFiches(fiches);
-
-                 const lots = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventions[index].id, ...doc.data() } as Lot)));
+                 let lots = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventions[index].id, ...doc.data() } as Lot)));
+                 
+                 // Filter by circonscription if user is chefCirconscription
+                 if (profile?.role === 'chefCirconscription' && profile.communes) {
+                    const userCommunes = new Set(profile.communes);
+                    lots = lots.filter(lot => userCommunes.has(lot.commune));
+                 }
                  setAllLots(lots);
+                 const visibleLotIds = new Set(lots.map(l => l.id));
+
+
+                 const fiches = fichesSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventions[index].id, ...doc.data() } as FicheNavette)));
+                 const filteredFiches = fiches.filter(f => f.volumes.some(v => visibleLotIds.has(v.lotId)));
+                 setAllFiches(filteredFiches);
                  
                  const permis = permisSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventions[index].id, ...doc.data() } as Permis)));
-                 setAllPermis(permis);
+                 const filteredPermis = permis.filter(p => (p.detailsLots || []).some(d => visibleLotIds.has(d.lotId)));
+                 setAllPermis(filteredPermis);
 
                  const paiements = paiementsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventions[index].id, ...doc.data() } as Paiement)));
                  setAllPaiements(paiements);
@@ -78,7 +88,7 @@ export default function DashboardPage() {
       }
       
       fetchAllData();
-    }, [firestore, user]);
+    }, [firestore, user, profile]);
 
   if(isUserLoading || isLoading) {
     return (

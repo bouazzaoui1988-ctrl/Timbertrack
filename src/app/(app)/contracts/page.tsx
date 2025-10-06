@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -50,7 +51,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 
 export default function ContractsPage() {
   const firestore = useFirestore()
-  const { user } = useUser()
+  const { user, profile } = useUser()
 
   const conventionsQuery = useMemoFirebase(() => 
     firestore && user ? collection(firestore, 'conventions') : null, 
@@ -69,7 +70,18 @@ export default function ContractsPage() {
   const lotsQuery = useMemoFirebase(() => 
     firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'lots')) : null
   , [firestore, selectedConvention])
-  const { data: lots } = useCollection<Lot>(lotsQuery)
+  const { data: rawLots } = useCollection<Lot>(lotsQuery)
+
+  const lots = React.useMemo(() => {
+    if (!rawLots) return [];
+    if (profile?.role === 'chefCirconscription' && profile.communes) {
+        const userCommunes = new Set(profile.communes);
+        return rawLots.filter(lot => userCommunes.has(lot.commune));
+    }
+    return rawLots;
+  }, [rawLots, profile]);
+  
+  const visibleLotIds = React.useMemo(() => new Set(lots.map(l => l.id)), [lots]);
 
   const paiementsQuery = useMemoFirebase(() =>
     firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'paiements')) : null
@@ -79,7 +91,12 @@ export default function ContractsPage() {
   const permisQuery = useMemoFirebase(() =>
     firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'permis')) : null
   , [firestore, selectedConvention])
-  const { data: permis } = useCollection<Permis>(permisQuery)
+  const { data: rawPermis } = useCollection<Permis>(permisQuery)
+
+  const permis = React.useMemo(() => {
+    if (!rawPermis) return [];
+    return rawPermis.filter(p => (p.detailsLots || []).some(d => visibleLotIds.has(d.lotId)));
+  }, [rawPermis, visibleLotIds]);
 
   const { toast } = useToast()
 
@@ -305,7 +322,15 @@ export default function ContractsPage() {
     setCurrentPermis(null)
   }
 
-  const communes = ["Sidi Ali Benyoub", "Tabia", "Boukhanifis", "Bedrabine El Mokrani", "Chettouane Belaila", "Ben Badis", "Hassi Zahana", "Sidi Daho des Zairs", "Sidi Ali Boussidi", "Lamtar", "Aïn Kada"];
+  const communes = React.useMemo(() => {
+    if (profile?.role === 'chefCirconscription' && profile.communes) {
+        return profile.communes;
+    }
+    // A default or full list for other roles
+    const allCommunes = ["Sidi Ali Benyoub", "Tabia", "Boukhanifis", "Bedrabine El Mokrani", "Chettouane Belaila", "Ben Badis", "Hassi Zahana", "Sidi Daho des Zairs", "Sidi Ali Boussidi", "Lamtar", "Aïn Kada", "Ras El Ma", "Oued Sebaa", "Sidi Chaib", "Marhoum", "Redjem Demouche"];
+    return [...new Set(allCommunes)];
+  }, [profile]);
+  
   const especes = ["Pin d'Alep", "Eucalyptus", "Chêne vert"];
   
   const totalPermisLots = permis?.reduce((acc, p) => acc.concat(p.detailsLots || []), [] as PermisLotDetail[]);
