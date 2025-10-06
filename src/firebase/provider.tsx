@@ -2,7 +2,7 @@
 
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
-import { Firestore, collection, getDocs, doc } from 'firebase/firestore';
+import { Firestore, collection, doc, getDoc } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 import { buildUserProfile } from '@/lib/roles';
@@ -95,15 +95,31 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       async (firebaseUser) => { 
         if (firebaseUser) {
            try {
-                // Fetch user document from Firestore
+                // Fetch user document from Firestore to get the base role and potential circonscriptionId
                 const userDocRef = doc(firestore, "users", firebaseUser.uid);
-                const userDocSnap = await getDocs(collection(firestore, 'circonscriptions'));
-                const circonscriptions = userDocSnap.docs.map(d => ({id: d.id, ...d.data()} as Circonscription));
-                const profile = buildUserProfile(firebaseUser, circonscriptions);
+                const userDocSnap = await getDoc(userDocRef);
+                const baseProfileData = userDocSnap.exists() ? userDocSnap.data() : {};
+
+                // Build the full profile
+                const profile = buildUserProfile(firebaseUser, baseProfileData);
+                
+                // If user is chefCirconscription and has a circonscriptionId, fetch communes
+                if (profile?.role === 'chefCirconscription' && profile.circonscriptionId) {
+                    const circDocRef = doc(firestore, "circonscriptions", profile.circonscriptionId);
+                    const circDocSnap = await getDoc(circDocRef);
+                    if (circDocSnap.exists()) {
+                        const circData = circDocSnap.data() as Omit<Circonscription, 'id'>;
+                        profile.communes = circData.communes;
+                    }
+                }
+
                 setContextValue(prev => ({ ...prev, user: firebaseUser, profile, isUserLoading: false, userError: null }));
+
            } catch (error: any) {
                console.error("FirebaseProvider: Error fetching user profile:", error);
-               setContextValue(prev => ({ ...prev, user: firebaseUser, profile: null, isUserLoading: false, userError: error }));
+               // Still set user, but profile will be null
+               const partialProfile = buildUserProfile(firebaseUser, {});
+               setContextValue(prev => ({ ...prev, user: firebaseUser, profile: partialProfile, isUserLoading: false, userError: error }));
            }
         } else {
              setContextValue(prev => ({ ...prev, user: null, profile: null, isUserLoading: false, userError: null }));

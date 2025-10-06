@@ -1,5 +1,4 @@
-
-import type { UserProfile, UserRole, Circonscription } from './types';
+import type { UserProfile, UserRole } from './types';
 import type { User } from 'firebase/auth';
 
 // --- Static Role Configuration ---
@@ -13,12 +12,10 @@ const CHEF_SERVICE_EMAILS = [
     "sgestionsba@gmail.com"
 ];
 
-// This map associates an email with a *name* of a circonscription.
-// The actual list of communes will be fetched from the 'circonscriptions' collection in Firestore.
+// This map is now a fallback or for initial role determination before profile is loaded
 const CIRCONSCRIPTION_EMAIL_MAP: Record<string, string> = {
     "bgestionsab@gmail.com": "Sidi Ali Benyoub",
     "bgestionrem@gmail.com": "Ras El Ma",
-    // Add other email to circonscription name mappings here
 };
 
 const getRoleFromEmail = (email: string): { role: UserRole; circonscriptionName?: string } => {
@@ -35,32 +32,29 @@ const getRoleFromEmail = (email: string): { role: UserRole; circonscriptionName?
             circonscriptionName: circonscriptionName,
         };
     }
+    // Default fallback role if email is not found
     return { role: 'chefService' }; 
 }
 
 export function buildUserProfile(
     firebaseUser: User | null, 
-    circonscriptions: Circonscription[] | null
+    firestoreData: Partial<UserProfile>
 ): UserProfile | null {
     if (!firebaseUser || !firebaseUser.email) {
         return null;
     }
 
-    const { role, circonscriptionName } = getRoleFromEmail(firebaseUser.email);
-
-    let associatedCommunes: string[] | undefined = undefined;
-    if (role === 'chefCirconscription' && circonscriptionName && circonscriptions) {
-        const foundCirconscription = circonscriptions.find(c => c.name === circonscriptionName);
-        if (foundCirconscription) {
-            associatedCommunes = foundCirconscription.communes;
-        }
-    }
+    // Role from Firestore takes precedence, otherwise fallback to email-based role
+    const role = firestoreData.role || getRoleFromEmail(firebaseUser.email).role;
+    const circonscriptionId = firestoreData.circonscriptionId;
+    const circonscriptionName = firestoreData.circonscriptionName;
 
     return {
         id: firebaseUser.uid,
         email: firebaseUser.email,
-        role: role,
-        circonscriptionName: circonscriptionName,
-        communes: associatedCommunes,
+        role,
+        circonscriptionId,
+        circonscriptionName,
+        // 'communes' will be populated later in the provider if applicable
     };
 }

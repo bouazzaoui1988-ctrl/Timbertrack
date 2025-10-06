@@ -1,13 +1,10 @@
-
-
-
-
 export type UserRole = 'admin' | 'chefService' | 'chefCirconscription';
 
 export type UserProfile = {
   id: string;
   email: string;
   role: UserRole;
+  circonscriptionId?: string;
   circonscriptionName?: string; 
   communes?: string[];
 };
