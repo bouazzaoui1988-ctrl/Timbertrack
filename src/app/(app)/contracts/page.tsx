@@ -2,7 +2,7 @@
 "use client"
 
 import * as React from "react"
-import { PlusCircle, ChevronsUpDown, Pencil, Trash2, ChevronDown, ChevronRight } from "lucide-react"
+import { PlusCircle, ChevronsUpDown, Pencil, Trash2, ChevronDown, ChevronRight, Printer } from "lucide-react"
 import {
   Card,
   CardContent,
@@ -49,30 +49,36 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { LoaderCircle } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { useRouter } from "next/navigation"
 
 
 export default function ContractsPage() {
   const firestore = useFirestore()
-  const { profile } = useUser()
+  const { profile, isUserLoading } = useUser()
+  const router = useRouter()
 
   const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null)
 
-  const conventionsQuery = useMemoFirebase(() => {
-    if (!firestore || !profile) return null;
-  
+ const conventionsQuery = useMemoFirebase(() => {
+    if (!firestore || isUserLoading) return null; // Attendre que le profil soit chargé
+
     let q = query(collection(firestore, 'conventions'));
-  
-    if (profile.role === 'chefCirconscription' && profile.circonscriptionId) {
-      q = query(q, where('circonscriptionId', '==', profile.circonscriptionId));
-    } else if (profile.role === 'chefCirconscription' && !profile.circonscriptionId) {
-      // If user is chef but has no circonscriptionId, they see nothing.
-      // We can achieve this by querying for a non-existent state.
-      return null;
+
+    // Appliquer le filtre uniquement si l'utilisateur est un chef de circonscription et a un ID de circonscription
+    if (profile?.role === 'chefCirconscription' && profile.circonscriptionId) {
+      return query(q, where('circonscriptionId', '==', profile.circonscriptionId));
     }
-    // Admins and Chef de Service see all conventions by default
-  
-    return q;
-  }, [firestore, profile]);
+    
+    // Pour admin et chefService, retourner la requête sans filtre
+    // Si le profil est chargé mais que l'utilisateur n'est pas chef de circo, il voit tout
+    if (profile && (profile.role === 'admin' || profile.role === 'chefService')) {
+      return q;
+    }
+
+    // Si le profil est en cours de chargement, ou si c'est un chef de circo sans ID, ne rien retourner pour l'instant
+    return null;
+
+  }, [firestore, profile, isUserLoading]);
 
 
   const { data: conventions, isLoading: isLoadingConventions } = useCollection<Convention>(conventionsQuery);
@@ -358,7 +364,7 @@ export default function ContractsPage() {
   const totalPermisPerchettes = totalPermisLots?.reduce((sum, d) => sum + d.nombrePerchettes, 0) || 0;
   const uniqueLotsInPermis = new Set(totalPermisLots?.map(d => d.lotId));
 
-  if (isLoadingConventions || isLoadingCirconscriptions) {
+  if (isUserLoading || isLoadingConventions || isLoadingCirconscriptions) {
     return (
         <div className="flex h-full w-full items-center justify-center p-8">
             <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
@@ -366,12 +372,16 @@ export default function ContractsPage() {
     );
   }
 
+  const cardTitle = profile?.role === 'chefCirconscription' && profile.circonscriptionName 
+    ? `Conventions de Vente de Bois de ${profile.circonscriptionName}`
+    : "Conventions de Vente de Bois";
+
   return (
     <div className="flex flex-col gap-8">
       <Card>
         <CardHeader className="flex flex-row items-center">
           <div className="grid gap-2">
-            <CardTitle>Conventions de Vente de Bois</CardTitle>
+            <CardTitle>{cardTitle}</CardTitle>
             <CardDescription>
               Gérer les conventions de vente et les lots associés.
             </CardDescription>
@@ -902,91 +912,49 @@ function ConventionForm({
   getExploitantName: (id: string) => string;
   circonscriptions: Circonscription[];
 }) {
-  const [formData, setFormData] = React.useState({
-    name: '',
-    exploitantName: '',
-    circonscriptionId: '',
-    dateConvention: '',
-    dateLancement: '',
-    montant: '',
-    delaiInitial: '',
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+    control
+  } = useForm({
+    defaultValues: {
+      name: convention?.name || '',
+      exploitantName: convention ? getExploitantName(convention.exploitantId) : '',
+      circonscriptionId: convention?.circonscriptionId || '',
+      dateConvention: convention?.dateConvention || '',
+      dateLancement: convention?.dateLancement || '',
+      montant: convention?.montant || 0,
+      delaiInitial: convention?.delaiInitial || 0,
+    }
   });
 
-  const [error, setError] = React.useState('');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  
-  React.useEffect(() => {
+
+   React.useEffect(() => {
     if (isOpen) {
-      if (convention) {
-        setFormData({
-          name: convention.name || '',
-          exploitantName: convention.exploitantId ? getExploitantName(convention.exploitantId) : '',
-          circonscriptionId: convention.circonscriptionId || '',
-          dateConvention: convention.dateConvention || '',
-          dateLancement: convention.dateLancement || '',
-          montant: convention.montant?.toString() || '',
-          delaiInitial: convention.delaiInitial?.toString() || '',
-        });
-      } else {
-         setFormData({
-          name: '',
-          exploitantName: '',
-          circonscriptionId: '',
-          dateConvention: '',
-          dateLancement: '',
-          montant: '',
-          delaiInitial: '',
-        });
-      }
-      setError('');
+      reset({
+        name: convention?.name || '',
+        exploitantName: convention ? getExploitantName(convention.exploitantId) : '',
+        circonscriptionId: convention?.circonscriptionId || '',
+        dateConvention: convention?.dateConvention || '',
+        dateLancement: convention?.dateLancement || '',
+        montant: convention?.montant || 0,
+        delaiInitial: convention?.delaiInitial || 0,
+      });
     }
-  }, [convention, getExploitantName, isOpen]);
+  }, [isOpen, convention, reset, getExploitantName]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const handleSelectChange = (name: string, value: string) => {
-    setFormData(prev => ({...prev, [name]: value}));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleFormSubmit = async (formData: any) => {
     setIsSubmitting(true);
-    setError('');
-
     const { exploitantName, ...conventionData } = formData;
-    
-    // Basic validation to ensure no fields are empty
-    for (const key in formData) {
-        if (!formData[key as keyof typeof formData]) {
-            const fieldLabels: Record<string, string> = {
-                name: 'Nom de la convention',
-                exploitantName: 'Exploitant',
-                circonscriptionId: 'Circonscription',
-                dateConvention: 'Date de la convention',
-                dateLancement: 'Date de lancement',
-                montant: 'Montant',
-                delaiInitial: 'Délai initial',
-            };
-            setError(`Le champ "${fieldLabels[key] || key}" est requis.`);
-            setIsSubmitting(false);
-            return;
-        }
-    }
-    
-    const numericData = {
-        ...conventionData,
-        montant: parseFloat(conventionData.montant),
-        delaiInitial: parseInt(conventionData.delaiInitial, 10),
-    };
-
-    try {
-        await onSubmit(numericData, exploitantName);
+     try {
+        await onSubmit(conventionData, exploitantName);
         onClose();
     } catch (e: any) {
-        setError(e.message || "Une erreur est survenue.");
+        console.error("Submission error:", e);
     } finally {
         setIsSubmitting(false);
     }
@@ -996,20 +964,17 @@ function ConventionForm({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[600px]">
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
           <DialogHeader>
             <DialogTitle>{convention ? "Modifier" : "Nouvelle"} Convention</DialogTitle>
             <DialogDescription>Remplissez les informations pour la convention.</DialogDescription>
           </DialogHeader>
 
-          {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-
           <div className="space-y-2">
             <Label htmlFor="circonscriptionId">Circonscription</Label>
             <Select
-              value={formData.circonscriptionId}
-              onValueChange={(value) => handleSelectChange('circonscriptionId', value)}
-              name="circonscriptionId"
+              defaultValue={convention?.circonscriptionId}
+              onValueChange={(value) => control.setValue('circonscriptionId', value)}
               required
             >
               <SelectTrigger>
@@ -1028,33 +993,33 @@ function ConventionForm({
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="name">Nom de la convention</Label>
-              <Input id="name" name="name" value={formData.name} onChange={handleChange} placeholder="Convention Annuelle 2024" required />
+              <Input id="name" {...register("name")} placeholder="Convention Annuelle 2024" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="exploitantName">Exploitant</Label>
-              <Input id="exploitantName" name="exploitantName" value={formData.exploitantName} onChange={handleChange} placeholder="Nom de l'exploitant" required />
+              <Input id="exploitantName" {...register("exploitantName")} placeholder="Nom de l'exploitant" required />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="dateConvention">Date de la convention</Label>
-              <Input id="dateConvention" name="dateConvention" type="date" value={formData.dateConvention} onChange={handleChange} required />
+              <Input id="dateConvention" type="date" {...register("dateConvention")} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="dateLancement">Date de lancement</Label>
-              <Input id="dateLancement" name="dateLancement" type="date" value={formData.dateLancement} onChange={handleChange} required />
+              <Input id="dateLancement" type="date" {...register("dateLancement")} required />
             </div>
           </div>
           
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="delaiInitial">Délai initial (jours)</Label>
-              <Input id="delaiInitial" name="delaiInitial" type="number" value={formData.delaiInitial} onChange={handleChange} required />
+              <Input id="delaiInitial" type="number" {...register("delaiInitial", { valueAsNumber: true })} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="montant">Montant (DZD)</Label>
-              <Input id="montant" name="montant" type="number" step="0.01" value={formData.montant} onChange={handleChange} required />
+              <Input id="montant" type="number" step="0.01" {...register("montant", { valueAsNumber: true })} required />
             </div>
           </div>
 
@@ -1072,7 +1037,7 @@ function ConventionForm({
 }
 
 
-function PermisRow({ permis, lots, openDialog, canManagePermis }: { permis: Permis, lots: Lot[], openDialog: (dialog: any, data?: any) => void, canManagePermis: boolean }) {
+function PermisRow({ permis, lots, openDialog, canManagePermis, onPrint }: { permis: Permis, lots: Lot[], openDialog: (dialog: any, data?: any) => void, canManagePermis: boolean, onPrint: (permis: Permis) => void }) {
   const [isOpen, setIsOpen] = React.useState(false);
 
   const safeDetailsLots = permis.detailsLots || [];
@@ -1134,6 +1099,9 @@ function PermisRow({ permis, lots, openDialog, canManagePermis }: { permis: Perm
                             </Button>
                           </>
                         )}
+                        <Button variant="ghost" size="icon" onClick={() => onPrint(permis)}>
+                            <Printer className="h-4 w-4" />
+                        </Button>
                     </div>
                 </TableCell>
             </TableRow>
