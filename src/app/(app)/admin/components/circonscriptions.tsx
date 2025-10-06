@@ -25,7 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import { LoaderCircle, PlusCircle, Trash2 } from "lucide-react";
 import type { Circonscription } from "@/lib/types";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, addDoc, deleteDoc, doc } from "firebase/firestore";
+import { collection, addDoc, deleteDoc, doc, writeBatch } from "firebase/firestore";
 import {
   Table,
   TableBody,
@@ -51,6 +51,15 @@ const circonscriptionSchema = z.object({
   communes: z.array(z.object({ value: z.string().min(1, "La commune ne peut pas être vide") })),
 });
 
+const defaultCirconscriptions = [
+    "Sidi ali Benyoub",
+    "Sidi Bel Abbes",
+    "Sfisef",
+    "Ras El Ma",
+    "Telagh",
+    "Merine"
+];
+
 export function Circonscriptions() {
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -62,6 +71,23 @@ export function Circonscriptions() {
     [firestore]
   );
   const { data: circonscriptions, isLoading } = useCollection<Circonscription>(circonscriptionsQuery);
+
+  React.useEffect(() => {
+    // Populate default circonscriptions if the collection is empty
+    if (firestore && !isLoading && circonscriptions?.length === 0) {
+      const batch = writeBatch(firestore);
+      defaultCirconscriptions.forEach(name => {
+        const docRef = doc(collection(firestore, 'circonscriptions'));
+        batch.set(docRef, { name, communes: [name] }); // Default with commune of same name
+      });
+      batch.commit().then(() => {
+        toast({
+            title: "Circonscriptions initialisées",
+            description: "La liste des circonscriptions par défaut a été ajoutée."
+        })
+      }).catch(console.error);
+    }
+  }, [firestore, isLoading, circonscriptions, toast]);
 
   const form = useForm<z.infer<typeof circonscriptionSchema>>({
     resolver: zodResolver(circonscriptionSchema),
