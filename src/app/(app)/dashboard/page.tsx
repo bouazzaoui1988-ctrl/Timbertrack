@@ -83,7 +83,7 @@ export default function DashboardPage() {
   
   const WelcomeMessage = () => {
     if (!profile) return null;
-
+  
     if (profile.role === 'chefCirconscription' && profile.circonscriptionName) {
       return (
         <Card>
@@ -96,20 +96,20 @@ export default function DashboardPage() {
         </Card>
       );
     }
-    
+  
     if (profile.role === 'admin' || profile.role === 'chefService') {
-        return (
-           <Card>
-            <CardHeader>
-              <CardTitle>Tableau de Bord Global</CardTitle>
-              <CardDescription>
-                Bienvenue ! Voici un aperçu de toutes les activités d'exploitation.
-              </CardDescription>
-            </CardHeader>
-          </Card>
-        );
+      return (
+        <Card>
+          <CardHeader>
+            <CardTitle>Tableau de Bord Global</CardTitle>
+            <CardDescription>
+              Bienvenue ! Voici un aperçu de toutes les activités d'exploitation.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      );
     }
-
+  
     return null;
   };
 
