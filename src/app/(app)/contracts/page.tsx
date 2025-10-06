@@ -412,7 +412,7 @@ export default function ContractsPage() {
                   <TableCell>{convention.dateLancement}</TableCell>
                    <TableCell>{convention.delaiInitial}</TableCell>
                   <TableCell className="text-right">
-                    {convention.montant.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}
+                    {(convention.montant || 0).toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}
                   </TableCell>
                   <TableCell>
                     <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
