@@ -1,4 +1,3 @@
-
 "use client";
 
 import { StatsCards } from "./components/stats-cards";
@@ -10,6 +9,7 @@ import { collection, getDocs, query } from "firebase/firestore";
 import type { Convention, Lot, FicheNavette, Exploitant } from "@/lib/types";
 import * as React from "react";
 import { LoaderCircle } from "lucide-react";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function DashboardPage() {
     const firestore = useFirestore();
@@ -80,9 +80,43 @@ export default function DashboardPage() {
         </div>
     );
   }
+  
+  const WelcomeMessage = () => {
+    if (!profile) return null;
+
+    if (profile.role === 'chefCirconscription' && profile.circonscriptionName) {
+      return (
+        <Card>
+          <CardHeader>
+            <CardTitle>Tableau de bord de la Circonscription : {profile.circonscriptionName}</CardTitle>
+            <CardDescription>
+              Voici un aperçu des activités de votre circonscription.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      );
+    }
+    
+    if (profile.role === 'admin' || profile.role === 'chefService') {
+        return (
+           <Card>
+            <CardHeader>
+              <CardTitle>Tableau de Bord Global</CardTitle>
+              <CardDescription>
+                Bienvenue ! Voici un aperçu de toutes les activités d'exploitation.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        );
+    }
+
+    return null;
+  };
+
 
   return (
     <div className="flex flex-col gap-8">
+      <WelcomeMessage />
       <StatsCards fiches={allFiches} />
       
       <div className="grid gap-8 md:grid-cols-1">
