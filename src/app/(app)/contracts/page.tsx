@@ -110,9 +110,14 @@ export default function ContractsPage() {
     React.useEffect(() => {
         if (isLoading) return;
 
-        if (profile?.role === 'chefCirconscription' && profile.communes) {
-            const userCirconscriptionId = circonscriptions?.find(c => c.name === profile.circonscriptionName)?.id;
-            setFilteredConventions(allConventions.filter(c => c.circonscriptionId === userCirconscriptionId));
+        if (profile?.role === 'chefCirconscription' && profile.circonscriptionName) {
+             const userCirconscriptionId = circonscriptions?.find(c => c.name === profile.circonscriptionName)?.id;
+             if (userCirconscriptionId) {
+                const relevantConventionIds = new Set(allLots.filter(lot => profile.communes?.includes(lot.commune)).map(l => l.conventionId));
+                setFilteredConventions(allConventions.filter(c => relevantConventionIds.has(c.id)));
+             } else {
+                 setFilteredConventions([]);
+             }
         } else {
             setFilteredConventions(allConventions);
         }
@@ -122,7 +127,7 @@ export default function ContractsPage() {
             setSelectedConvention(null);
         }
 
-    }, [isLoading, profile, allConventions, selectedConvention, filteredConventions, circonscriptions]);
+    }, [isLoading, profile, allConventions, allLots, circonscriptions, selectedConvention]);
 
 
   const lotsQuery = useMemoFirebase(() => 
@@ -721,6 +726,19 @@ export default function ContractsPage() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleAddOrUpdateConvention} className="grid gap-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="circonscriptionId">Circonscription</Label>
+                <Select name="circonscriptionId" defaultValue={currentConvention?.circonscriptionId} required>
+                    <SelectTrigger id="circonscriptionId">
+                        <SelectValue placeholder="Sélectionnez une circonscription" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {circonscriptions?.filter(c => c.name === 'Sidi Ali Benyoub' || c.name === 'Ras El Ma').map(c => (
+                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+              </div>
               <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="name">Nom de la convention</Label>
@@ -730,19 +748,6 @@ export default function ContractsPage() {
                     <Label htmlFor="exploitant">Exploitant</Label>
                     <Input id="exploitant" name="exploitant" defaultValue={currentConvention ? getExploitantName(currentConvention.exploitantId) : ''} placeholder="Nom de l'exploitant" required />
                   </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="circonscriptionId">Circonscription</Label>
-                <Select name="circonscriptionId" defaultValue={currentConvention?.circonscriptionId} required>
-                    <SelectTrigger id="circonscriptionId">
-                        <SelectValue placeholder="Sélectionnez une circonscription" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {circonscriptions?.map(c => (
-                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
               </div>
                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -1266,3 +1271,4 @@ function PermisForm({
     </form>
   );
 }
+
