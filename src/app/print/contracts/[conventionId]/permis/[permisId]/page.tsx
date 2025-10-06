@@ -14,9 +14,7 @@ export default function PermisPrintPage({ params }: { params: { conventionId: st
     const router = useRouter();
     const { user, isUserLoading: isAuthLoading } = useUser();
     
-    // This hook is essential for Next.js 15 to correctly handle params in client components.
-    const resolvedParams = React.use(params);
-    const { conventionId, permisId } = resolvedParams;
+    const { conventionId, permisId } = params;
 
     const conventionRef = useMemoFirebase(() => 
         firestore && conventionId ? doc(firestore, 'conventions', conventionId) : null,
@@ -106,5 +104,3 @@ export default function PermisPrintPage({ params }: { params: { conventionId: st
         </div>
     )
 }
-
-    
