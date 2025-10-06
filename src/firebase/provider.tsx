@@ -94,15 +94,20 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     const unsubscribe = onAuthStateChanged(
       auth,
       async (firebaseUser) => { 
-        if (firebaseUser) {
+        if (firebaseUser && firebaseUser.email) {
            try {
-                // Fetch user document from Firestore to get their role and circonscription data.
-                const userDocRef = doc(firestore, "users", firebaseUser.uid);
+                // Fetch user document from Firestore using the email as the document ID.
+                const userDocRef = doc(firestore, "users", firebaseUser.email);
                 const userDocSnap = await getDoc(userDocRef);
                 const firestoreProfileData = userDocSnap.exists() ? userDocSnap.data() : {};
 
                 // Build the complete user profile using the data from the user document.
                 const profile = buildUserProfile(firebaseUser, firestoreProfileData);
+                
+                // When creating the profile, we pass the document ID (the email) to be stored in the profile object.
+                if (profile) {
+                    profile.id = userDocSnap.id;
+                }
 
                 setContextValue(prev => ({ ...prev, user: firebaseUser, profile, isUserLoading: false, userError: null }));
 

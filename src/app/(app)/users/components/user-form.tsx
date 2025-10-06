@@ -99,7 +99,10 @@ export function UserForm({ isOpen, onClose, user, circonscriptions }: UserFormPr
             role: values.role as UserRole,
         };
 
-        if (values.role === 'chefCirconscription' && values.circonscriptionName) {
+        if (values.role === 'chefCirconscription') {
+            if (!values.circonscriptionName) {
+                throw new Error("Veuillez sélectionner une circonscription pour ce rôle.");
+            }
             const circonscriptionId = await getCirconscriptionIdByName(firestore, values.circonscriptionName);
             if (!circonscriptionId) {
                 throw new Error(`Circonscription "${values.circonscriptionName}" non trouvée.`);
@@ -107,18 +110,17 @@ export function UserForm({ isOpen, onClose, user, circonscriptions }: UserFormPr
             userData.circonscriptionId = circonscriptionId;
             userData.circonscriptionName = values.circonscriptionName;
         } else {
-            // Ensure these fields are not even in the object if the role is not chefCirconscription
-            delete userData.circonscriptionId;
-            delete userData.circonscriptionName;
+            userData.circonscriptionId = ''; // Explicitly clear the value
+            userData.circonscriptionName = ''; // Explicitly clear the value
         }
         
         if (user) { // Update user
-            const userRef = doc(firestore, "users", user.id);
-            // When updating, we need to explicitly set fields to null or delete them if they are no longer applicable
-             const updateData = {
+            const userRef = doc(firestore, "users", user.id); // user.id is the email
+            
+            const updateData: any = {
                 role: userData.role,
-                circonscriptionId: userData.circonscriptionId || null,
-                circonscriptionName: userData.circonscriptionName || null,
+                circonscriptionId: userData.circonscriptionId,
+                circonscriptionName: userData.circonscriptionName,
             };
 
             await updateDoc(userRef, updateData);
@@ -135,19 +137,15 @@ export function UserForm({ isOpen, onClose, user, circonscriptions }: UserFormPr
                  throw new Error("Un utilisateur avec cet email existe déjà.");
             }
             
-            // This is just creating the profile document. The actual Firebase Auth user
-            // needs to be created in the Firebase Console. We use the email as a temporary ID
-            // which should be replaced by the actual UID by a backend function or manually.
-            // For this implementation, we will use the email as the ID, which is not best practice
-            // but simplifies things without a backend function to create auth users.
             const newDocRef = doc(firestore, "users", values.email);
             
-            const createData = {
+            const createData: any = {
                  email: userData.email,
                  role: userData.role,
-                 ...(userData.circonscriptionId && { circonscriptionId: userData.circonscriptionId }),
-                 ...(userData.circonscriptionName && { circonscriptionName: userData.circonscriptionName }),
             };
+            if(userData.circonscriptionId) createData.circonscriptionId = userData.circonscriptionId;
+            if(userData.circonscriptionName) createData.circonscriptionName = userData.circonscriptionName;
+
             await setDoc(newDocRef, createData);
 
             toast({

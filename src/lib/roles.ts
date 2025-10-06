@@ -20,7 +20,8 @@ export function buildUserProfile(
     const communes = firestoreData.communes;
 
     return {
-        id: firebaseUser.uid,
+        // Use the email as the ID for consistency with how documents are stored.
+        id: firebaseUser.email, 
         email: firebaseUser.email,
         role,
         circonscriptionId,
