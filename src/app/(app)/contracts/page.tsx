@@ -358,11 +358,11 @@ export default function ContractsPage() {
     setCurrentPermis(null)
   }
 
-  const communes = React.useMemo(() => {
-    const allCommunesFromCirconscriptions = circonscriptions?.flatMap(c => c.communes) || [];
-    const defaultCommunes = ["Sidi Ali Benyoub", "Tabia", "Boukhanifis", "Bedrabine El Mokrani", "Chettouane Belaila", "Ben Badis", "Hassi Zahana", "Sidi Daho des Zairs", "Sidi Ali Boussidi", "Lamtar", "Aïn Kada", "Ras El Ma", "Oued Sebaa", "Sidi Chaib", "Marhoum", "Redjem Demouche"];
-    return [...new Set([...allCommunesFromCirconscriptions, ...defaultCommunes])];
-  }, [circonscriptions]);
+  const communesForSelectedConvention = React.useMemo(() => {
+    if (!selectedConvention || !circonscriptions) return [];
+    const circonscription = circonscriptions.find(c => c.id === selectedConvention.circonscriptionId);
+    return circonscription ? circonscription.communes : [];
+  }, [selectedConvention, circonscriptions]);
   
   const especes = ["Pin d'Alep", "Eucalyptus", "Chêne vert"];
   
@@ -727,7 +727,7 @@ export default function ContractsPage() {
                           <SelectValue placeholder="Sélectionnez une commune" />
                         </SelectTrigger>
                         <SelectContent>
-                          {communes.map(commune => (
+                          {communesForSelectedConvention.map(commune => (
                             <SelectItem key={commune} value={commune}>{commune}</SelectItem>
                           ))}
                         </SelectContent>
@@ -933,26 +933,29 @@ function ConventionForm({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
   React.useEffect(() => {
-    if (convention) {
-      setFormData({
-        name: convention.name || '',
-        exploitantName: convention.exploitantId ? getExploitantName(convention.exploitantId) : '',
-        circonscriptionId: convention.circonscriptionId || '',
-        dateConvention: convention.dateConvention || '',
-        dateLancement: convention.dateLancement || '',
-        montant: convention.montant?.toString() || '',
-        delaiInitial: convention.delaiInitial?.toString() || '',
-      });
-    } else {
-       setFormData({
-        name: '',
-        exploitantName: '',
-        circonscriptionId: '',
-        dateConvention: '',
-        dateLancement: '',
-        montant: '',
-        delaiInitial: '',
-      });
+    if (isOpen) {
+      if (convention) {
+        setFormData({
+          name: convention.name || '',
+          exploitantName: convention.exploitantId ? getExploitantName(convention.exploitantId) : '',
+          circonscriptionId: convention.circonscriptionId || '',
+          dateConvention: convention.dateConvention || '',
+          dateLancement: convention.dateLancement || '',
+          montant: convention.montant?.toString() || '',
+          delaiInitial: convention.delaiInitial?.toString() || '',
+        });
+      } else {
+         setFormData({
+          name: '',
+          exploitantName: '',
+          circonscriptionId: '',
+          dateConvention: '',
+          dateLancement: '',
+          montant: '',
+          delaiInitial: '',
+        });
+      }
+      setError('');
     }
   }, [convention, getExploitantName, isOpen]);
 
@@ -972,7 +975,6 @@ function ConventionForm({
 
     const { exploitantName, ...conventionData } = formData;
     
-    // Basic validation
     for (const key in formData) {
         if (!formData[key as keyof typeof formData]) {
             const fieldLabels: Record<string, string> = {
