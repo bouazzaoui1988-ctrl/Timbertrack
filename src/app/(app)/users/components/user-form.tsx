@@ -27,6 +27,7 @@ import { LoaderCircle } from "lucide-react";
 import type { Circonscription, UserProfile } from "@/lib/types";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Combobox } from "@/components/ui/combobox";
 
 const userSchema = z.object({
   username: z.string().min(3, "Le nom d'utilisateur est requis"),
@@ -120,6 +121,10 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
     }
   }
 
+  const circonscriptionOptions = React.useMemo(() => 
+    circonscriptions.map(c => ({ value: c.id, label: c.name })), 
+  [circonscriptions]);
+
 
   return (
     <Form {...form}>
@@ -199,18 +204,16 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>Circonscription</FormLabel>
-                             <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Sélectionnez une circonscription" />
-                                    </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {circonscriptions.map(c => (
-                                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <FormControl>
+                               <Combobox
+                                    options={circonscriptionOptions}
+                                    value={field.value || ""}
+                                    onValueChange={field.onChange}
+                                    placeholder="Choisir une circonscription..."
+                                    searchPlaceholder="Rechercher..."
+                                    noResultsText="Aucune circonscription trouvée."
+                                />
+                            </FormControl>
                             <FormMessage />
                         </FormItem>
                     )}
