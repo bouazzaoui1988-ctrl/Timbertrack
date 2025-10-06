@@ -62,7 +62,7 @@ const pageTitles: { [key: string]: string } = {
     "/users": "Gestion des Utilisateurs",
 }
 
-const ADMIN_EMAIL = "bouazzaoui1988@gmail.com";
+const ADMIN_EMAILS = ["bouazzaoui1988@gmail.com", "bouazzaoui1988@hotmail.com"];
 
 export default function AppLayout({
   children,
@@ -75,7 +75,7 @@ export default function AppLayout({
   const { user, isUserLoading } = useUser()
   const auth = useAuth()
   
-  const isAdmin = user?.email === ADMIN_EMAIL;
+  const isAdmin = user?.email ? ADMIN_EMAILS.includes(user.email) : false;
   const allNavLinks = isAdmin ? [...navLinks, ...adminNavLinks] : navLinks;
 
   React.useEffect(() => {

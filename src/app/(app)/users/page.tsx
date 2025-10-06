@@ -45,7 +45,7 @@ import { useRouter } from "next/navigation";
 import { UserForm } from "./components/user-form";
 import { deleteUser } from "@/ai/flows/user-management-flow";
 
-const ADMIN_EMAIL = "bouazzaoui1988@gmail.com";
+const ADMIN_EMAILS = ["bouazzaoui1988@gmail.com", "bouazzaoui1988@hotmail.com"];
 
 export default function UsersPage() {
   const { toast } = useToast();
@@ -65,7 +65,7 @@ export default function UsersPage() {
   );
 
   React.useEffect(() => {
-    if (!isUserLoading && currentUser?.email !== ADMIN_EMAIL) {
+    if (!isUserLoading && (!currentUser || !currentUser.email || !ADMIN_EMAILS.includes(currentUser.email))) {
       router.push('/dashboard');
     }
   }, [currentUser, isUserLoading, router]);
@@ -99,7 +99,7 @@ export default function UsersPage() {
   
   const isLoading = isUserLoading || isLoadingUsers || isLoadingCirconscriptions;
 
-  if (isLoading || currentUser?.email !== ADMIN_EMAIL) {
+  if (isLoading || !currentUser || !currentUser.email || !ADMIN_EMAILS.includes(currentUser.email)) {
      return (
       <div className="flex min-h-[50vh] w-full items-center justify-center">
         <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
@@ -155,7 +155,7 @@ export default function UsersPage() {
                        <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(user)}>
                           <Pencil className="h-4 w-4" />
                        </Button>
-                       <Button variant="ghost" size="icon" onClick={() => setUserToDelete(user)} disabled={user.email === ADMIN_EMAIL}>
+                       <Button variant="ghost" size="icon" onClick={() => setUserToDelete(user)} disabled={user.email ? ADMIN_EMAILS.includes(user.email) : false}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                        </Button>
                     </TableCell>

@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { LoaderCircle, Shield } from "lucide-react";
 import { Circonscriptions } from "./components/circonscriptions";
 
-// Hardcoded admin email
-const ADMIN_EMAIL = "bouazzaoui1988@gmail.com";
+// Hardcoded admin emails
+const ADMIN_EMAILS = ["bouazzaoui1988@gmail.com", "bouazzaoui1988@hotmail.com"];
 
 export default function AdminPage() {
   const { user, isUserLoading } = useUser();
@@ -16,14 +16,14 @@ export default function AdminPage() {
   // Effect to handle redirection if user is not admin
   React.useEffect(() => {
     if (!isUserLoading) {
-      if (!user || user.email !== ADMIN_EMAIL) {
+      if (!user || !user.email || !ADMIN_EMAILS.includes(user.email)) {
         router.push("/dashboard"); // Redirect to a safe page
       }
     }
   }, [user, isUserLoading, router]);
 
   // Show loading state while checking user auth
-  if (isUserLoading || !user || user.email !== ADMIN_EMAIL) {
+  if (isUserLoading || !user || !user.email || !ADMIN_EMAILS.includes(user.email)) {
     return (
       <div className="flex min-h-[50vh] w-full items-center justify-center">
         <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
