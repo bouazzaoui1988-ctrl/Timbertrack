@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { LoaderCircle, PlusCircle, Trash2, Pencil } from "lucide-react";
 import type { Circonscription, UserProfile } from "@/lib/types";
 import { useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase";
-import { collection, doc, query, deleteDoc } from "firebase/firestore";
+import { collection, query } from "firebase/firestore";
 import {
   Table,
   TableBody,
@@ -57,13 +57,13 @@ export default function UsersPage() {
   const [userToDelete, setUserToDelete] = React.useState<UserProfile | null>(null);
 
   const usersQuery = useMemoFirebase(() =>
-    firestore ? collection(firestore, 'users') : null,
+    firestore ? query(collection(firestore, 'users')) : null,
     [firestore]
   );
   const { data: users, isLoading: isLoadingUsers } = useCollection<UserProfile>(usersQuery);
   
   const circonscriptionsQuery = useMemoFirebase(() =>
-      firestore ? collection(firestore, 'circonscriptions') : null,
+      firestore ? query(collection(firestore, 'circonscriptions')) : null,
       [firestore]
   );
   const { data: circonscriptions, isLoading: isLoadingCirconscriptions } = useCollection<Circonscription>(circonscriptionsQuery);

@@ -49,6 +49,16 @@ type UserFormProps = {
     onFinished: () => void;
 };
 
+const circonscriptionOptions = [
+    "Sidi ali Benyoub", 
+    "Sidi Bel Abbes", 
+    "Sfisef", 
+    "Ras El Ma", 
+    "Telagh", 
+    "Merine"
+];
+
+
 export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -68,6 +78,13 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
 
   async function onSubmit(values: z.infer<typeof userSchema>) {
     setIsSubmitting(true);
+    
+    // If the circonscription is selected by name, find its ID.
+    let finalCirconscriptionId = values.circonscriptionId;
+    if (values.role === 'chefCirconscription' && circonscriptions.some(c => c.name === values.circonscriptionId)) {
+        finalCirconscriptionId = circonscriptions.find(c => c.name === values.circonscriptionId)?.id;
+    }
+
     try {
         if (userToEdit) {
             // Update user
@@ -80,7 +97,7 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
                 uid: userToEdit.id,
                 username: values.username,
                 role: values.role,
-                circonscriptionId: values.circonscriptionId,
+                circonscriptionId: finalCirconscriptionId,
             });
             toast({ title: "Utilisateur mis à jour avec succès" });
         } else {
@@ -95,7 +112,7 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
                 password: values.password,
                 username: values.username,
                 role: values.role,
-                circonscriptionId: values.circonscriptionId,
+                circonscriptionId: finalCirconscriptionId,
             });
             toast({ title: "Utilisateur créé avec succès" });
         }
@@ -111,6 +128,9 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
       setIsSubmitting(false);
     }
   }
+
+  // Find the circonscription name from its ID for the default value
+  const defaultCirconscriptionName = circonscriptions.find(c => c.id === userToEdit?.circonscriptionId)?.name;
 
   return (
     <Form {...form}>
@@ -184,15 +204,15 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>Circonscription</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} defaultValue={defaultCirconscriptionName}>
                                 <FormControl>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Sélectionnez une circonscription" />
                                     </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                    {circonscriptions?.map(c => (
-                                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                                    {circonscriptionOptions.map(c => (
+                                        <SelectItem key={c} value={c}>{c}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
