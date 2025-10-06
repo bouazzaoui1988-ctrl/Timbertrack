@@ -1,3 +1,4 @@
+
 "use client"
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer } from "recharts"
@@ -23,10 +24,10 @@ type TimberChartProps = {
 
 export function TimberChart({ fiches, lots }: TimberChartProps) {
     const getLotWoodType = (lotId: string) => {
-      return lots.find(l => l.id === lotId)?.espece || 'Inconnu';
+      return (lots || []).find(l => l.id === lotId)?.espece || 'Inconnu';
     }
 
-    const allVolumes = fiches.flatMap(f => f.volumes);
+    const allVolumes = (fiches || []).flatMap(f => f.volumes || []);
     
     const chartData = allVolumes.reduce((acc, log) => {
         const woodType = getLotWoodType(log.lotId);

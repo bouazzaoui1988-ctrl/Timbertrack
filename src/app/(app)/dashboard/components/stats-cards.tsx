@@ -1,3 +1,4 @@
+
 import {
   Card,
   CardContent,
@@ -16,12 +17,12 @@ export function StatsCards({ fiches }: StatsCardsProps) {
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
 
-  const fichesThisMonth = fiches.filter(fiche => {
+  const fichesThisMonth = (fiches || []).filter(fiche => {
     const ficheDate = new Date(fiche.date);
     return ficheDate.getMonth() === currentMonth && ficheDate.getFullYear() === currentYear;
   });
 
-  const volumesThisMonth = fichesThisMonth.flatMap(f => f.volumes);
+  const volumesThisMonth = fichesThisMonth.flatMap(f => f.volumes || []);
 
   const totals = {
     bo: volumesThisMonth.reduce((acc, v) => acc + (v.volumeBoisOeuvreM3 || 0), 0),
