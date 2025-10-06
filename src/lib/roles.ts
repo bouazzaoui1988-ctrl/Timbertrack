@@ -1,7 +1,10 @@
+
 import type { UserProfile, UserRole } from './types';
 import type { User } from 'firebase/auth';
 
 // --- Static Role Configuration ---
+// This is now only a fallback for initial creation if a profile doesn't exist.
+// The primary source of truth is the 'users' collection in Firestore.
 
 const ADMIN_EMAILS = [
     "bouazzaoui1988@hotmail.com",
@@ -58,3 +61,5 @@ export function buildUserProfile(
         // 'communes' will be populated later in the provider if applicable
     };
 }
+
+    

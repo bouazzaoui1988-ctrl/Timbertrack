@@ -1,3 +1,4 @@
+
 export type UserRole = 'admin' | 'chefService' | 'chefCirconscription';
 
 export type UserProfile = {
@@ -66,7 +67,8 @@ export type Convention = {
   exploitantId: string;
   circonscriptionId: string;
   name: string;
-  date: string;
+  dateConvention: string;
+  dateLancement: string;
   montant: number;
   delaiInitial: number;
 };
@@ -108,3 +110,40 @@ export type ExploitationLog = {
   date: string;
   recordedBy: string;
 };
+
+export type AggregatedVolume = {
+    lotId: string;
+    lotNumero: string;
+    lotForet: string;
+    conventionName: string;
+    conventionDate?: string;
+    espece: string;
+    volumeBoisOeuvreM3: number;
+    volumeBoisIndustrieM3: number;
+    volumeBoisChauffageStere: number;
+    nombrePerches: number;
+    nombrePerchettes: number;
+};
+
+export type ExploitationReportData = {
+    period: string;
+    data: AggregatedVolume[];
+    totals: Omit<AggregatedVolume, 'lotId' | 'lotNumero' | 'lotForet' | 'conventionName' | 'conventionDate' | 'espece'>;
+};
+
+export interface ShuttleSheetFiche extends FicheNavette {
+    exploitantName: string;
+    lotDetails: Lot[];
+    conventionName: string;
+    dateConvention: string;
+}
+export type ShuttleSheetReportData = {
+    week: string;
+    fiches: ShuttleSheetFiche[];
+    totals: Omit<AggregatedVolume, 'lotId' | 'lotNumero' | 'lotForet' | 'conventionName' | 'conventionDate' | 'espece'>;
+    lots: Lot[];
+    conventions: Convention[];
+    exploitants: Exploitant[];
+}
+
+    
