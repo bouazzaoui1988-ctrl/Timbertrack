@@ -2,8 +2,7 @@
 "use client"
 
 import * as React from "react"
-import { PlusCircle, ChevronsUpDown, Pencil, Trash2, ChevronDown, ChevronRight, Printer } from "lucide-react"
-import Link from "next/link"
+import { PlusCircle, ChevronsUpDown, Pencil, Trash2, ChevronDown, ChevronRight } from "lucide-react"
 import {
   Card,
   CardContent,
@@ -29,7 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-
 import { useToast } from "@/hooks/use-toast"
 import {
   Table,
@@ -44,7 +42,7 @@ import type { Convention, Exploitant, Lot, Paiement, Permis, PermisLotDetail, Ci
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase"
-import { collection, doc, addDoc, updateDoc, deleteDoc, query, getDocs, writeBatch, where } from "firebase/firestore"
+import { collection, doc, addDoc, updateDoc, deleteDoc, query, getDocs, writeBatch } from "firebase/firestore"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -97,18 +95,7 @@ export default function ContractsPage() {
   const lotsQuery = useMemoFirebase(() => 
     firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'lots')) : null
   , [firestore, selectedConvention])
-  const { data: rawLots } = useCollection<Lot>(lotsQuery)
-
-  const lots = React.useMemo(() => {
-    if (!rawLots || !profile) return [];
-    if (profile.role === 'chefCirconscription' && profile.communes) {
-        const userCommunes = new Set(profile.communes);
-        return rawLots.filter(lot => userCommunes.has(lot.commune));
-    }
-    return rawLots;
-  }, [rawLots, profile]);
-  
-  const visibleLotIds = React.useMemo(() => new Set(lots.map(l => l.id)), [lots]);
+  const { data: lots } = useCollection<Lot>(lotsQuery)
 
   const paiementsQuery = useMemoFirebase(() =>
     firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'paiements')) : null
@@ -118,16 +105,7 @@ export default function ContractsPage() {
   const permisQuery = useMemoFirebase(() =>
     firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'permis')) : null
   , [firestore, selectedConvention])
-  const { data: rawPermis } = useCollection<Permis>(permisQuery)
-
-  const permis = React.useMemo(() => {
-    if (!rawPermis) return [];
-    // For chefCirconscription, filter permis to only show those that contain lots visible to them
-    if (profile?.role === 'chefCirconscription') {
-        return rawPermis.filter(p => (p.detailsLots || []).some(d => visibleLotIds.has(d.lotId)));
-    }
-    return rawPermis;
-  }, [rawPermis, visibleLotIds, profile]);
+  const { data: permis } = useCollection<Permis>(permisQuery)
 
   const { toast } = useToast()
 
@@ -167,7 +145,7 @@ export default function ContractsPage() {
     return circonscriptions?.find(c => c.id === circonscriptionId)?.name || "Inconnue";
   }
 
-  const handleAddOrUpdateConvention = async (conventionData: any, exploitantName: string) => {
+  const handleAddOrUpdateConvention = async (data: any, exploitantName: string) => {
     if (!firestore) return;
     
     let exploitantId = '';
@@ -180,7 +158,7 @@ export default function ContractsPage() {
     }
 
     const finalConventionData = {
-      ...conventionData,
+      ...data,
       exploitantId: exploitantId,
     };
 
@@ -203,20 +181,20 @@ export default function ContractsPage() {
     try {
       const batch = writeBatch(firestore)
       
-      const subcollections = ['lots', 'paiements', 'permis', 'realisations'];
-      for (const sub of subcollections) {
-        const subcollectionSnap = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, sub)));
-        subcollectionSnap.forEach((doc) => batch.delete(doc.ref));
-      }
-      
-      const realisationsSnap = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'realisations')));
-      const ficheNumeros = realisationsSnap.docs.map(d => d.data().numeroFicheNavette);
+      const lotsQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'lots')));
+      lotsQuerySnapshot.forEach((lotDoc) => {
+        batch.delete(lotDoc.ref);
+      });
 
-      if (ficheNumeros.length > 0) {
-        const indexQuery = query(collection(firestore, 'ficheNavetteIndex'), where("numero", "in", ficheNumeros));
-        const indexSnap = await getDocs(indexQuery);
-        indexSnap.forEach(doc => batch.delete(doc.ref));
-      }
+      const paiementsQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'paiements')));
+      paiementsQuerySnapshot.forEach((paiementDoc) => {
+        batch.delete(paiementDoc.ref);
+      });
+
+      const permisQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'permis')));
+      permisQuerySnapshot.forEach((permisDoc) => {
+        batch.delete(permisDoc.ref);
+      });
 
       const conventionRef = doc(firestore, 'conventions', currentConvention.id);
       batch.delete(conventionRef);
@@ -367,11 +345,11 @@ export default function ContractsPage() {
   const especes = ["Pin d'Alep", "Eucalyptus", "Chêne vert"];
   
   const totalPermisLots = permis?.reduce((acc, p) => acc.concat(p.detailsLots || []), [] as PermisLotDetail[]);
-  const totalPermisBO = totalPermisLots?.reduce((sum, d) => sum + (d.volumeBoisOeuvreM3 || 0), 0) || 0;
-  const totalPermisBI = totalPermisLots?.reduce((sum, d) => sum + (d.volumeBoisIndustrieM3 || 0), 0) || 0;
-  const totalPermisBC = totalPermisLots?.reduce((sum, d) => sum + (d.volumeBoisChauffageStere || 0), 0) || 0;
-  const totalPermisPerches = totalPermisLots?.reduce((sum, d) => sum + (d.nombrePerches || 0), 0) || 0;
-  const totalPermisPerchettes = totalPermisLots?.reduce((sum, d) => sum + (d.nombrePerchettes || 0), 0) || 0;
+  const totalPermisBO = totalPermisLots?.reduce((sum, d) => sum + d.volumeBoisOeuvreM3, 0) || 0;
+  const totalPermisBI = totalPermisLots?.reduce((sum, d) => sum + d.volumeBoisIndustrieM3, 0) || 0;
+  const totalPermisBC = totalPermisLots?.reduce((sum, d) => sum + d.volumeBoisChauffageStere, 0) || 0;
+  const totalPermisPerches = totalPermisLots?.reduce((sum, d) => sum + d.nombrePerches, 0) || 0;
+  const totalPermisPerchettes = totalPermisLots?.reduce((sum, d) => sum + d.nombrePerchettes, 0) || 0;
   const uniqueLotsInPermis = new Set(totalPermisLots?.map(d => d.lotId));
 
   if (isLoadingConventions || isLoadingCirconscriptions) {
@@ -408,8 +386,8 @@ export default function ContractsPage() {
                 <TableHead>Nom</TableHead>
                 <TableHead>Exploitant</TableHead>
                 <TableHead>Circonscription</TableHead>
-                <TableHead>Date Convention</TableHead>
-                <TableHead>Délai (jours)</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Délai Initial (jours)</TableHead>
                 <TableHead className="text-right">Montant</TableHead>
                 <TableHead className="w-[40px]"></TableHead>
                 {canManageConventions && <TableHead className="w-auto text-right">Actions</TableHead>}
@@ -429,7 +407,7 @@ export default function ContractsPage() {
                   <TableCell>
                     {getCirconscriptionName(convention.circonscriptionId)}
                   </TableCell>
-                  <TableCell>{convention.dateConvention}</TableCell>
+                  <TableCell>{convention.date}</TableCell>
                    <TableCell>{convention.delaiInitial}</TableCell>
                   <TableCell className="text-right">
                     {convention.montant.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}
@@ -637,7 +615,7 @@ export default function ContractsPage() {
                       </TableHeader>
                       <TableBody>
                           {permis && permis.length > 0 ? (
-                              permis.map((p) => <PermisRow key={p.id} permis={p} conventionId={selectedConvention.id} lots={lots || []} openDialog={openDialog} canManagePermis={canManagePermis} />)
+                              permis.map((p) => <PermisRow key={p.id} permis={p} lots={lots || []} openDialog={openDialog} canManagePermis={canManagePermis} />)
                           ) : (
                               <TableRow>
                                   <TableCell colSpan={11} className="text-center">Aucun permis trouvé pour cette convention.</TableCell>
@@ -647,11 +625,11 @@ export default function ContractsPage() {
                       <TableFooter>
                           <TableRow>
                               <TableCell colSpan={5} className="font-bold text-right">Totaux Généraux</TableCell>
-                              <TableCell className="text-right font-bold">{(totalPermisBO || 0).toFixed(2)}</TableCell>
-                              <TableCell className="text-right font-bold">{(totalPermisBI || 0).toFixed(2)}</TableCell>
-                              <TableCell className="text-right font-bold">{(totalPermisBC || 0).toFixed(1)}</TableCell>
-                              <TableCell className="text-right font-bold">{totalPermisPerches || 0}</TableCell>
-                              <TableCell className="text-right font-bold">{totalPermisPerchettes || 0}</TableCell>
+                              <TableCell className="text-right font-bold">{totalPermisBO.toFixed(2)}</TableCell>
+                              <TableCell className="text-right font-bold">{totalPermisBI.toFixed(2)}</TableCell>
+                              <TableCell className="text-right font-bold">{totalPermisBC.toFixed(1)}</TableCell>
+                              <TableCell className="text-right font-bold">{totalPermisPerches}</TableCell>
+                              <TableCell className="text-right font-bold">{totalPermisPerchettes}</TableCell>
                               <TableCell className="text-right font-bold">
                                   {uniqueLotsInPermis.size} Lot(s)
                               </TableCell>
@@ -1088,15 +1066,15 @@ function ConventionForm({
 }
 
 
-function PermisRow({ permis, conventionId, lots, openDialog, canManagePermis }: { permis: Permis, conventionId: string, lots: Lot[], openDialog: (dialog: any, data?: any) => void, canManagePermis: boolean }) {
+function PermisRow({ permis, lots, openDialog, canManagePermis }: { permis: Permis, lots: Lot[], openDialog: (dialog: any, data?: any) => void, canManagePermis: boolean }) {
   const [isOpen, setIsOpen] = React.useState(false);
 
   const safeDetailsLots = permis.detailsLots || [];
-  const totalBO = safeDetailsLots.reduce((sum, d) => sum + (d.volumeBoisOeuvreM3 || 0), 0);
-  const totalBI = safeDetailsLots.reduce((sum, d) => sum + (d.volumeBoisIndustrieM3 || 0), 0);
-  const totalBC = safeDetailsLots.reduce((sum, d) => sum + (d.volumeBoisChauffageStere || 0), 0);
-  const totalPerches = safeDetailsLots.reduce((sum, d) => sum + (d.nombrePerches || 0), 0);
-  const totalPerchettes = safeDetailsLots.reduce((sum, d) => sum + (d.nombrePerchettes || 0), 0);
+  const totalBO = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisOeuvreM3, 0);
+  const totalBI = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisIndustrieM3, 0);
+  const totalBC = safeDetailsLots.reduce((sum, d) => sum + d.volumeBoisChauffageStere, 0);
+  const totalPerches = safeDetailsLots.reduce((sum, d) => sum + d.nombrePerches, 0);
+  const totalPerchettes = safeDetailsLots.reduce((sum, d) => sum + d.nombrePerchettes, 0);
   
   return (
     <>
@@ -1133,18 +1111,13 @@ function PermisRow({ permis, conventionId, lots, openDialog, canManagePermis }: 
                         })}
                     </div>
                 </TableCell>
-                <TableCell className="text-right">{(totalBO || 0).toFixed(2)}</TableCell>
-                <TableCell className="text-right">{(totalBI || 0).toFixed(2)}</TableCell>
-                <TableCell className="text-right">{(totalBC || 0).toFixed(1)}</TableCell>
-                <TableCell className="text-right">{totalPerches || 0}</TableCell>
-                <TableCell className="text-right">{totalPerchettes || 0}</TableCell>
+                <TableCell className="text-right">{totalBO.toFixed(2)}</TableCell>
+                <TableCell className="text-right">{totalBI.toFixed(2)}</TableCell>
+                <TableCell className="text-right">{totalBC.toFixed(1)}</TableCell>
+                <TableCell className="text-right">{totalPerches}</TableCell>
+                <TableCell className="text-right">{totalPerchettes}</TableCell>
                 <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon" asChild>
-                           <Link href={`/print/contracts/${conventionId}/permis/${permis.id}`}>
-                              <Printer className="h-4 w-4" />
-                           </Link>
-                        </Button>
                         {canManagePermis && (
                           <>
                             <Button variant="ghost" size="icon" onClick={() => openDialog('editPermis', permis)}>
@@ -1186,11 +1159,11 @@ function PermisRow({ permis, conventionId, lots, openDialog, canManagePermis }: 
                                                 <TableCell>{lot?.commune}</TableCell>
                                                 <TableCell>{lot?.foret}</TableCell>
                                                 <TableCell>{lot?.etatBois}</TableCell>
-                                                <TableCell className="text-right">{(detail.volumeBoisOeuvreM3 || 0).toFixed(2)}</TableCell>
-                                                <TableCell className="text-right">{(detail.volumeBoisIndustrieM3 || 0).toFixed(2)}</TableCell>
-                                                <TableCell className="text-right">{(detail.volumeBoisChauffageStere || 0).toFixed(1)}</TableCell>
-                                                <TableCell className="text-right">{detail.nombrePerches || 0}</TableCell>
-                                                <TableCell className="text-right">{detail.nombrePerchettes || 0}</TableCell>
+                                                <TableCell className="text-right">{detail.volumeBoisOeuvreM3.toFixed(2)}</TableCell>
+                                                <TableCell className="text-right">{detail.volumeBoisIndustrieM3.toFixed(2)}</TableCell>
+                                                <TableCell className="text-right">{detail.volumeBoisChauffageStere.toFixed(1)}</TableCell>
+                                                <TableCell className="text-right">{detail.nombrePerches}</TableCell>
+                                                <TableCell className="text-right">{detail.nombrePerchettes}</TableCell>
                                             </TableRow>
                                         );
                                     })}
@@ -1371,3 +1344,4 @@ function PermisForm({
     </form>
   );
 }
+

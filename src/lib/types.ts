@@ -36,11 +36,6 @@ export type FicheNavette = {
   matriculeCamion: string;
   volumes: VolumeExploiteDetail[];
   recordedBy: string;
-  // Optional fields for report generation
-  exploitantName?: string;
-  lotDetails?: Lot[];
-  conventionName?: string;
-  dateConvention?: string;
 };
 
 
@@ -71,11 +66,9 @@ export type Convention = {
   exploitantId: string;
   circonscriptionId: string;
   name: string;
-  dateConvention: string;
-  dateLancement: string;
+  date: string;
   montant: number;
   delaiInitial: number;
-  dateCloture?: string; // Optional: for client-side calculation
 };
 
 export type Paiement = {
@@ -115,46 +108,3 @@ export type ExploitationLog = {
   date: string;
   recordedBy: string;
 };
-
-export type AggregatedVolume = {
-    lotId: string;
-    lotNumero: string;
-    lotForet: string;
-    conventionName: string;
-    conventionDate?: string;
-    espece: string;
-    volumeBoisOeuvreM3: number;
-    volumeBoisIndustrieM3: number;
-    volumeBoisChauffageStere: number;
-    nombrePerches: number;
-    nombrePerchettes: number;
-}
-
-export type ExploitationReportData = {
-    convention?: Convention;
-    exploitant?: Exploitant;
-    period: string;
-    data: AggregatedVolume[];
-    totals: {
-        volumeBoisOeuvreM3: number;
-        volumeBoisIndustrieM3: number;
-        volumeBoisChauffageStere: number;
-        nombrePerches: number;
-        nombrePerchettes: number;
-    }
-}
-
-export type ShuttleSheetReportData = {
-    week: string;
-    fiches: FicheNavette[];
-    lots: Lot[];
-    conventions?: Convention[];
-    exploitants?: Exploitant[];
-    totals: {
-        volumeBoisOeuvreM3: number;
-        volumeBoisIndustrieM3: number;
-        volumeBoisChauffageStere: number;
-        nombrePerches: number;
-        nombrePerchettes: number;
-    }
-}
