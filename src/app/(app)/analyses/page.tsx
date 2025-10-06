@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
 import { collection, getDocs, query } from "firebase/firestore";
 import type { Convention, Exploitant, FicheNavette, Lot, Paiement } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,6 +11,7 @@ import { ShuttleSheetReport } from "./components/shuttle-sheet-report";
 
 export default function AnalysesPage() {
     const firestore = useFirestore();
+    const { user } = useUser();
 
     const [isLoading, setIsLoading] = React.useState(true);
     const [conventions, setConventions] = React.useState<Convention[]>([]);
@@ -21,66 +22,70 @@ export default function AnalysesPage() {
 
     React.useEffect(() => {
         const fetchAllData = async () => {
-            if (!firestore) return;
+            if (!firestore || !user) return;
             setIsLoading(true);
 
             const conventionsQuery = query(collection(firestore, 'conventions'));
             const exploitantsQuery = query(collection(firestore, 'exploitants'));
 
-            const [conventionsSnap, exploitantsSnap] = await Promise.all([
-                getDocs(conventionsQuery),
-                getDocs(exploitantsQuery)
-            ]);
+            try {
+                const [conventionsSnap, exploitantsSnap] = await Promise.all([
+                    getDocs(conventionsQuery),
+                    getDocs(exploitantsQuery)
+                ]);
 
-            const conventionsData = conventionsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Convention));
-            const exploitantsData = exploitantsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Exploitant));
-            
-            setConventions(conventionsData);
-            setExploitants(exploitantsData);
-            
-            if (conventionsData.length > 0) {
-                 const fichesPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'realisations'))));
-                 const lotsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'lots'))));
-                 const paiementsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'paiements'))));
+                const conventionsData = conventionsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Convention));
+                const exploitantsData = exploitantsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Exploitant));
                 
-                 const [fichesSnapshots, lotsSnapshots, paiementsSnapshots] = await Promise.all([
-                    Promise.all(fichesPromises),
-                    Promise.all(lotsPromises),
-                    Promise.all(paiementsPromises),
-                 ]);
-
-                const lots = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
-                setAllLots(lots);
-
-                const fiches = fichesSnapshots.flatMap((snap, index) => {
-                    const convention = conventionsData[index];
-                    const exploitant = exploitantsData.find(e => e.id === convention.exploitantId);
+                setConventions(conventionsData);
+                setExploitants(exploitantsData);
+                
+                if (conventionsData.length > 0) {
+                     const fichesPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'realisations'))));
+                     const lotsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'lots'))));
+                     const paiementsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'paiements'))));
                     
-                    return snap.docs.map(doc => {
-                        const ficheData = doc.data() as Omit<FicheNavette, 'id' | 'conventionId'>;
-                        const ficheLots = (ficheData.volumes || []).map(v => lots.find(l => l.id === v.lotId)).filter(Boolean) as Lot[];
+                     const [fichesSnapshots, lotsSnapshots, paiementsSnapshots] = await Promise.all([
+                        Promise.all(fichesPromises),
+                        Promise.all(lotsPromises),
+                        Promise.all(paiementsPromises),
+                     ]);
+
+                    const lots = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
+                    setAllLots(lots);
+
+                    const fiches = fichesSnapshots.flatMap((snap, index) => {
+                        const convention = conventionsData[index];
+                        const exploitant = exploitantsData.find(e => e.id === convention.exploitantId);
                         
-                        return { 
-                            id: doc.id, 
-                            conventionId: convention.id, 
-                            ...ficheData,
-                            exploitantName: exploitant?.name || 'Inconnu',
-                            lotDetails: ficheLots,
-                            conventionName: convention.name,
-                            dateConvention: convention.dateConvention
-                        } as FicheNavette;
+                        return snap.docs.map(doc => {
+                            const ficheData = doc.data() as Omit<FicheNavette, 'id' | 'conventionId'>;
+                            const ficheLots = (ficheData.volumes || []).map(v => lots.find(l => l.id === v.lotId)).filter(Boolean) as Lot[];
+                            
+                            return { 
+                                id: doc.id, 
+                                conventionId: convention.id, 
+                                ...ficheData,
+                                exploitantName: exploitant?.name || 'Inconnu',
+                                lotDetails: ficheLots,
+                                conventionName: convention.name,
+                                dateConvention: convention.dateConvention
+                            } as FicheNavette;
+                        });
                     });
-                });
-                setAllFiches(fiches);
-                
-                const paiements = paiementsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Paiement)));
-                setAllPaiements(paiements);
+                    setAllFiches(fiches);
+                    
+                    const paiements = paiementsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Paiement)));
+                    setAllPaiements(paiements);
+                }
+            } catch (error) {
+                console.error("Failed to fetch analyses data:", error);
+            } finally {
+                setIsLoading(false);
             }
-            
-            setIsLoading(false);
         }
         fetchAllData();
-    }, [firestore]);
+    }, [firestore, user]);
 
 
     if (isLoading) {

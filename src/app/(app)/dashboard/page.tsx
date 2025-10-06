@@ -5,27 +5,21 @@ import { StatsCards } from "./components/stats-cards";
 import { ExploitationTable } from "./components/exploitation-table";
 import { TimberChart } from "./components/timber-chart";
 import { ExploitationMap } from "./components/exploitation-map";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, query, getDocs } from "firebase/firestore";
 import type { Convention, Lot, FicheNavette, Permis, Exploitant, Paiement } from "@/lib/types";
 import { ConventionSummary } from "./components/convention-summary";
 import * as React from "react";
 import { FinancialSummary } from "./components/financial-summary";
+import { LoaderCircle } from "lucide-react";
 
 export default function DashboardPage() {
     const firestore = useFirestore();
-
-    const conventionsQuery = useMemoFirebase(() => 
-      firestore ? query(collection(firestore, 'conventions')) : null
-    , [firestore]);
-    const { data: conventionsData } = useCollection<Convention>(conventionsQuery);
+    const { user, isUserLoading } = useUser();
     
-    const exploitantsQuery = useMemoFirebase(() =>
-        firestore ? query(collection(firestore, 'exploitants')) : null,
-        [firestore]
-    )
-    const { data: exploitantsData } = useCollection<Exploitant>(exploitantsQuery);
-
+    const [isLoading, setIsLoading] = React.useState(true);
+    const [conventionsData, setConventionsData] = React.useState<Convention[]>([]);
+    const [exploitantsData, setExploitantsData] = React.useState<Exploitant[]>([]);
     const [allFiches, setAllFiches] = React.useState<FicheNavette[]>([]);
     const [allLots, setAllLots] = React.useState<Lot[]>([]);
     const [allPermis, setAllPermis] = React.useState<Permis[]>([]);
@@ -33,35 +27,66 @@ export default function DashboardPage() {
 
     React.useEffect(() => {
       const fetchAllData = async () => {
-        if (firestore && conventionsData) {
-          const fichesPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'realisations'))));
-          const lotsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'lots'))));
-          const permisPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'permis'))));
-          const paiementsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'paiements'))));
+        if (!firestore || !user) return;
+        setIsLoading(true);
 
+        const conventionsQuery = query(collection(firestore, 'conventions'));
+        const exploitantsQuery = query(collection(firestore, 'exploitants'));
 
-          const [fichesSnapshots, lotsSnapshots, permisSnapshots, paiementsSnapshots] = await Promise.all([
-            Promise.all(fichesPromises),
-            Promise.all(lotsPromises),
-            Promise.all(permisPromises),
-            Promise.all(paiementsPromises),
-          ]);
-          
-          const fiches = fichesSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as FicheNavette)));
-          setAllFiches(fiches);
+        try {
+            const [conventionsSnap, exploitantsSnap] = await Promise.all([
+                getDocs(conventionsQuery),
+                getDocs(exploitantsQuery)
+            ]);
 
-          const lots = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
-          setAllLots(lots);
-          
-          const permis = permisSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Permis)));
-          setAllPermis(permis);
+            const conventions = conventionsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Convention));
+            const exploitants = exploitantsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Exploitant));
+            
+            setConventionsData(conventions);
+            setExploitantsData(exploitants);
+            
+            if (conventions.length > 0) {
+                 const fichesPromises = conventions.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'realisations'))));
+                 const lotsPromises = conventions.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'lots'))));
+                 const permisPromises = conventions.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'permis'))));
+                 const paiementsPromises = conventions.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'paiements'))));
 
-          const paiements = paiementsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Paiement)));
-          setAllPaiements(paiements);
+                 const [fichesSnapshots, lotsSnapshots, permisSnapshots, paiementsSnapshots] = await Promise.all([
+                    Promise.all(fichesPromises),
+                    Promise.all(lotsPromises),
+                    Promise.all(permisPromises),
+                    Promise.all(paiementsPromises),
+                 ]);
+                 
+                 const fiches = fichesSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventions[index].id, ...doc.data() } as FicheNavette)));
+                 setAllFiches(fiches);
+
+                 const lots = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventions[index].id, ...doc.data() } as Lot)));
+                 setAllLots(lots);
+                 
+                 const permis = permisSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventions[index].id, ...doc.data() } as Permis)));
+                 setAllPermis(permis);
+
+                 const paiements = paiementsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventions[index].id, ...doc.data() } as Paiement)));
+                 setAllPaiements(paiements);
+            }
+        } catch (error) {
+            console.error("Failed to fetch dashboard data:", error);
+        } finally {
+            setIsLoading(false);
         }
       }
+      
       fetchAllData();
-    }, [firestore, conventionsData]);
+    }, [firestore, user]);
+
+  if(isUserLoading || isLoading) {
+    return (
+        <div className="flex h-full w-full items-center justify-center p-8">
+            <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
+        </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-8">

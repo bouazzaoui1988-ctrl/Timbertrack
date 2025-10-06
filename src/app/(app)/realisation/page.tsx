@@ -37,11 +37,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
 import { useToast } from "@/hooks/use-toast";
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { addDoc, collection, query, doc, updateDoc, deleteDoc, writeBatch, getDocs, where } from "firebase/firestore";
@@ -60,8 +55,8 @@ export default function RealisationPage() {
   const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null);
 
   const conventionsQuery = useMemoFirebase(() => 
-    firestore ? query(collection(firestore, 'conventions')) : null, 
-    [firestore]
+    firestore && user ? query(collection(firestore, 'conventions')) : null, 
+    [firestore, user]
   );
   const { data: conventions } = useCollection<Convention>(conventionsQuery);
 
@@ -141,35 +136,21 @@ export default function RealisationPage() {
                 <CardDescription>Choisissez une convention pour voir ou ajouter des fiches navettes.</CardDescription>
             </CardHeader>
             <CardContent>
-                <Popover>
-                    <PopoverTrigger asChild>
-                    <Button
-                        variant="outline"
-                        role="combobox"
-                        className={cn(
-                        "w-[300px] justify-between",
-                        !selectedConvention && "text-muted-foreground"
-                        )}
-                    >
-                        {selectedConvention
-                        ? selectedConvention.name
-                        : "Sélectionnez une convention"}
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[300px] p-0">
-                         {conventions?.map((convention) => (
-                            <Button
-                                key={convention.id}
-                                variant="ghost"
-                                className="w-full text-left justify-start"
-                                onClick={() => setSelectedConvention(convention)}
-                            >
+                 <Select onValueChange={(value) => {
+                     const conv = conventions?.find(c => c.id === value);
+                     setSelectedConvention(conv || null);
+                 }}>
+                    <SelectTrigger className="w-[300px]">
+                        <SelectValue placeholder="Sélectionnez une convention" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {conventions?.map((convention) => (
+                            <SelectItem key={convention.id} value={convention.id}>
                                 {convention.name}
-                            </Button>
+                            </SelectItem>
                         ))}
-                    </PopoverContent>
-                </Popover>
+                    </SelectContent>
+                </Select>
             </CardContent>
         </Card>
 

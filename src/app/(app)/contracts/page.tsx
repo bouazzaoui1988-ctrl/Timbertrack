@@ -41,7 +41,7 @@ import {
 import type { Convention, Exploitant, Lot, Paiement, Permis, PermisLotDetail } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase"
 import { collection, doc, addDoc, updateDoc, deleteDoc, query, getDocs, writeBatch } from "firebase/firestore"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -50,33 +50,34 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 
 export default function ContractsPage() {
   const firestore = useFirestore()
+  const { user } = useUser()
 
   const conventionsQuery = useMemoFirebase(() => 
-    firestore ? collection(firestore, 'conventions') : null, 
-    [firestore]
+    firestore && user ? collection(firestore, 'conventions') : null, 
+    [firestore, user]
   )
   const { data: conventions } = useCollection<Convention>(conventionsQuery)
 
   const exploitantsQuery = useMemoFirebase(() =>
-    firestore ? collection(firestore, 'exploitants') : null,
-    [firestore]
+    firestore && user ? collection(firestore, 'exploitants') : null,
+    [firestore, user]
   )
   const { data: exploitants } = useCollection<Exploitant>(exploitantsQuery)
   
   const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null)
 
   const lotsQuery = useMemoFirebase(() => 
-    selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'lots')) : null
+    firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'lots')) : null
   , [firestore, selectedConvention])
   const { data: lots } = useCollection<Lot>(lotsQuery)
 
   const paiementsQuery = useMemoFirebase(() =>
-    selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'paiements')) : null
+    firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'paiements')) : null
   , [firestore, selectedConvention])
   const { data: paiements } = useCollection<Paiement>(paiementsQuery)
   
   const permisQuery = useMemoFirebase(() =>
-    selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'permis')) : null
+    firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'permis')) : null
   , [firestore, selectedConvention])
   const { data: permis } = useCollection<Permis>(permisQuery)
 
@@ -1133,7 +1134,3 @@ function PermisForm({
     </form>
   );
 }
-
-    
-
-    
