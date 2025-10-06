@@ -42,7 +42,7 @@ import type { Convention, Exploitant, Lot, Paiement, Permis, PermisLotDetail, Ci
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase"
-import { collection, doc, addDoc, updateDoc, deleteDoc, query, getDocs, writeBatch } from "firebase/firestore"
+import { collection, doc, addDoc, updateDoc, deleteDoc, query, getDocs, writeBatch, where } from "firebase/firestore"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -57,11 +57,21 @@ export default function ContractsPage() {
 
   const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null)
 
-  const conventionsQuery = useMemoFirebase(() => 
-    firestore ? collection(firestore, 'conventions') : null,
-    [firestore]
-  );
-  const { data: allConventions, isLoading: isLoadingConventions } = useCollection<Convention>(conventionsQuery);
+  const conventionsQuery = useMemoFirebase(() => {
+    if (!firestore || !profile) return null;
+    
+    let q = query(collection(firestore, 'conventions'));
+    
+    if (profile.role === 'chefCirconscription' && profile.circonscriptionId) {
+        q = query(q, where('circonscriptionId', '==', profile.circonscriptionId));
+    }
+    // Admins and Chef de Service see all conventions, so no additional filter needed
+    
+    return q;
+  }, [firestore, profile]);
+
+  const { data: conventions, isLoading: isLoadingConventions } = useCollection<Convention>(conventionsQuery);
+
 
   const exploitantsQuery = useMemoFirebase(() =>
     firestore ? collection(firestore, 'exploitants') : null,
@@ -74,22 +84,13 @@ export default function ContractsPage() {
     [firestore]
   );
   const { data: circonscriptions, isLoading: isLoadingCirconscriptions } = useCollection<Circonscription>(circonscriptionsQuery);
-
-  // Filter conventions based on user profile
-  const filteredConventions = React.useMemo(() => {
-    if (!allConventions || !profile) return [];
-    if (profile.role === 'chefCirconscription' && profile.circonscriptionId) {
-        return allConventions.filter(c => c.circonscriptionId === profile.circonscriptionId);
-    }
-    return allConventions;
-  }, [allConventions, profile]);
   
   React.useEffect(() => {
     // If the selected convention is no longer in the filtered list, deselect it
-    if (selectedConvention && !filteredConventions.find(c => c.id === selectedConvention.id)) {
+    if (selectedConvention && !conventions?.find(c => c.id === selectedConvention.id)) {
         setSelectedConvention(null);
     }
-  }, [filteredConventions, selectedConvention]);
+  }, [conventions, selectedConvention]);
 
 
   const lotsQuery = useMemoFirebase(() => 
@@ -386,7 +387,7 @@ export default function ContractsPage() {
                 <TableHead>Nom</TableHead>
                 <TableHead>Exploitant</TableHead>
                 <TableHead>Circonscription</TableHead>
-                <TableHead>Date</TableHead>
+                <TableHead>Date Lancement</TableHead>
                 <TableHead>Délai Initial (jours)</TableHead>
                 <TableHead className="text-right">Montant</TableHead>
                 <TableHead className="w-[40px]"></TableHead>
@@ -394,7 +395,7 @@ export default function ContractsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredConventions?.map((convention) => (
+              {conventions?.map((convention) => (
                 <TableRow 
                   key={convention.id}
                   onClick={() => setSelectedConvention(convention)}
@@ -407,7 +408,7 @@ export default function ContractsPage() {
                   <TableCell>
                     {getCirconscriptionName(convention.circonscriptionId)}
                   </TableCell>
-                  <TableCell>{convention.date}</TableCell>
+                  <TableCell>{convention.dateLancement}</TableCell>
                    <TableCell>{convention.delaiInitial}</TableCell>
                   <TableCell className="text-right">
                     {convention.montant.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}
@@ -1345,3 +1346,6 @@ function PermisForm({
   );
 }
 
+
+
+    
