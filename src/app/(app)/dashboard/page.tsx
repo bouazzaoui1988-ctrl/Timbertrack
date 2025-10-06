@@ -6,10 +6,12 @@ import { TimberChart } from "./components/timber-chart";
 import { ExploitationMap } from "./components/exploitation-map";
 import { useFirestore, useUser } from "@/firebase";
 import { collection, getDocs, query } from "firebase/firestore";
-import type { Convention, Lot, FicheNavette, Exploitant } from "@/lib/types";
+import type { Convention, Lot, FicheNavette, Exploitant, Paiement, Permis } from "@/lib/types";
 import * as React from "react";
 import { LoaderCircle } from "lucide-react";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FinancialSummary } from "./components/financial-summary";
+import { ConventionSummary } from "./components/convention-summary";
 
 export default function DashboardPage() {
     const firestore = useFirestore();
@@ -20,6 +22,9 @@ export default function DashboardPage() {
     const [allLots, setAllLots] = React.useState<Lot[]>([]);
     const [conventions, setConventions] = React.useState<Convention[]>([]);
     const [exploitants, setExploitants] = React.useState<Exploitant[]>([]);
+    const [allPaiements, setAllPaiements] = React.useState<Paiement[]>([]);
+    const [allPermis, setAllPermis] = React.useState<Permis[]>([]);
+
 
     React.useEffect(() => {
         const fetchEssentialData = async () => {
@@ -40,14 +45,23 @@ export default function DashboardPage() {
                 if (conventionsData.length > 0) {
                     const fichesPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'realisations'))));
                     const lotsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'lots'))));
+                    const paiementsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'paiements'))));
+                    const permisPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'permis'))));
 
-                    const [fichesSnapshots, lotsSnapshots] = await Promise.all([
+                    const [fichesSnapshots, lotsSnapshots, paiementsSnapshots, permisSnapshots] = await Promise.all([
                         Promise.all(fichesPromises),
                         Promise.all(lotsPromises),
+                        Promise.all(paiementsPromises),
+                        Promise.all(permisPromises),
                     ]);
 
                     const lotsData = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
                     const fichesData = fichesSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as FicheNavette)));
+                    const paiementsData = paiementsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Paiement)));
+                    const permisData = permisSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Permis)));
+
+                    setAllPaiements(paiementsData);
+                    setAllPermis(permisData);
 
                     if (profile.role === 'chefCirconscription' && profile.communes) {
                         const userCommunes = new Set(profile.communes);
@@ -63,6 +77,8 @@ export default function DashboardPage() {
                 } else {
                     setAllLots([]);
                     setAllFiches([]);
+                    setAllPaiements([]);
+                    setAllPermis([]);
                 }
             } catch (error) {
                 console.error("Error fetching dashboard data:", error);
@@ -120,7 +136,13 @@ export default function DashboardPage() {
     <div className="flex flex-col gap-8">
       <WelcomeMessage />
       <StatsCards fiches={allFiches} />
-      
+      <FinancialSummary conventions={conventions} allPaiements={allPaiements} />
+      <ConventionSummary 
+          conventions={conventions} 
+          allLots={allLots} 
+          allPermis={allPermis} 
+          allFiches={allFiches} 
+      />
       <div className="grid gap-8 md:grid-cols-1">
         <ExploitationTable 
             fiches={allFiches} 
