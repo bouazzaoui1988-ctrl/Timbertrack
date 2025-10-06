@@ -1,6 +1,7 @@
 
 
 
+
 export type UserRole = 'admin' | 'chefService' | 'chefCirconscription';
 
 export type UserProfile = {
@@ -71,6 +72,7 @@ export type Lot = {
 export type Convention = {
   id: string;
   exploitantId: string;
+  circonscriptionId: string;
   name: string;
   dateConvention: string;
   dateLancement: string;

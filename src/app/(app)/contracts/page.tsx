@@ -39,7 +39,7 @@ import {
   TableRow,
   TableFooter
 } from "@/components/ui/table"
-import type { Convention, Exploitant, Lot, Paiement, Permis, PermisLotDetail } from "@/lib/types"
+import type { Convention, Exploitant, Lot, Paiement, Permis, PermisLotDetail, Circonscription } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase"
@@ -64,6 +64,12 @@ export default function ContractsPage() {
     [firestore, user]
   )
   const { data: exploitants } = useCollection<Exploitant>(exploitantsQuery)
+
+  const circonscriptionsQuery = useMemoFirebase(() => 
+    firestore ? collection(firestore, 'circonscriptions') : null,
+    [firestore]
+  );
+  const { data: circonscriptions } = useCollection<Circonscription>(circonscriptionsQuery);
   
   const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null)
 
@@ -105,11 +111,8 @@ export default function ContractsPage() {
         if (isLoading) return;
 
         if (profile?.role === 'chefCirconscription' && profile.communes) {
-            const userCommunes = new Set(profile.communes);
-            const visibleLotConventionIds = new Set(
-                allLots.filter(lot => userCommunes.has(lot.commune)).map(lot => lot.conventionId)
-            );
-            setFilteredConventions(allConventions.filter(c => visibleLotConventionIds.has(c.id)));
+            const userCirconscriptionId = circonscriptions?.find(c => c.name === profile.circonscriptionName)?.id;
+            setFilteredConventions(allConventions.filter(c => c.circonscriptionId === userCirconscriptionId));
         } else {
             setFilteredConventions(allConventions);
         }
@@ -119,7 +122,7 @@ export default function ContractsPage() {
             setSelectedConvention(null);
         }
 
-    }, [isLoading, profile, allLots, allConventions, selectedConvention, filteredConventions]);
+    }, [isLoading, profile, allConventions, selectedConvention, filteredConventions, circonscriptions]);
 
 
   const lotsQuery = useMemoFirebase(() => 
@@ -182,6 +185,10 @@ export default function ContractsPage() {
   const getExploitantName = (exploitantId: string) => {
     return exploitants?.find((e) => e.id === exploitantId)?.name || "Inconnu"
   }
+  
+  const getCirconscriptionName = (circonscriptionId: string) => {
+    return circonscriptions?.find(c => c.id === circonscriptionId)?.name || "Inconnue";
+  }
 
   const handleAddOrUpdateConvention = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -201,6 +208,7 @@ export default function ContractsPage() {
     const conventionData = {
       name: formData.get("name") as string,
       exploitantId: exploitantId,
+      circonscriptionId: formData.get("circonscriptionId") as string,
       dateConvention: formData.get("dateConvention") as string,
       dateLancement: formData.get("dateLancement") as string,
       montant: parseFloat(formData.get("montant") as string),
@@ -433,9 +441,9 @@ export default function ContractsPage() {
               <TableRow>
                 <TableHead>Nom</TableHead>
                 <TableHead>Exploitant</TableHead>
+                <TableHead>Circonscription</TableHead>
                 <TableHead>Date Convention</TableHead>
-                <TableHead>Date Lancement</TableHead>
-                <TableHead>Délai Initial (jours)</TableHead>
+                <TableHead>Délai (jours)</TableHead>
                 <TableHead className="text-right">Montant</TableHead>
                 <TableHead className="w-[40px]"></TableHead>
                 {canManageConventions && <TableHead className="w-auto text-right">Actions</TableHead>}
@@ -452,8 +460,10 @@ export default function ContractsPage() {
                   <TableCell>
                     {getExploitantName(convention.exploitantId)}
                   </TableCell>
+                  <TableCell>
+                    {getCirconscriptionName(convention.circonscriptionId)}
+                  </TableCell>
                   <TableCell>{convention.dateConvention}</TableCell>
-                  <TableCell>{convention.dateLancement}</TableCell>
                    <TableCell>{convention.delaiInitial}</TableCell>
                   <TableCell className="text-right">
                     {convention.montant.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}
@@ -720,6 +730,19 @@ export default function ContractsPage() {
                     <Label htmlFor="exploitant">Exploitant</Label>
                     <Input id="exploitant" name="exploitant" defaultValue={currentConvention ? getExploitantName(currentConvention.exploitantId) : ''} placeholder="Nom de l'exploitant" required />
                   </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="circonscriptionId">Circonscription</Label>
+                <Select name="circonscriptionId" defaultValue={currentConvention?.circonscriptionId} required>
+                    <SelectTrigger id="circonscriptionId">
+                        <SelectValue placeholder="Sélectionnez une circonscription" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {circonscriptions?.map(c => (
+                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
               </div>
                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">

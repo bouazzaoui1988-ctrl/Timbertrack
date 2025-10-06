@@ -79,7 +79,6 @@
       },
       "required": [
         "id",
-        "username",
         "email",
         "role"
       ]
@@ -126,6 +125,10 @@
           "type": "string",
           "description": "ID of the timber operator."
         },
+        "circonscriptionId": {
+          "type": "string",
+          "description": "ID of the primary circonscription for this convention."
+        },
         "dateConvention": {
           "type": "string",
           "format": "date",
@@ -145,7 +148,7 @@
           "description": "The initial exploitation period in days."
         }
       },
-      "required": ["name", "exploitantId", "dateConvention", "dateLancement", "montant", "delaiInitial"]
+      "required": ["name", "exploitantId", "circonscriptionId", "dateConvention", "dateLancement", "montant", "delaiInitial"]
     },
     "Lot": {
       "title": "Lot",
