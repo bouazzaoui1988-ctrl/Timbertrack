@@ -1,3 +1,4 @@
+
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
@@ -20,7 +21,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, query } from "firebase/firestore";
 import type { UserProfile, Circonscription } from "@/lib/types";
 import { UserForm } from "./components/user-form";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,7 @@ export default function UsersPage() {
     const [isLoadingUsers, setIsLoadingUsers] = React.useState(true);
     const [isFormOpen, setIsFormOpen] = React.useState(false);
     const [currentUser, setCurrentUser] = React.useState<UserProfile | null>(null);
+    const [refetchTrigger, setRefetchTrigger] = React.useState(0);
 
     const circonscriptionsQuery = useMemoFirebase(() => 
         firestore ? collection(firestore, 'circonscriptions') : null,
@@ -56,21 +58,19 @@ export default function UsersPage() {
             const querySnapshot = await getDocs(collection(firestore, "users"));
             const usersData = querySnapshot.docs.map(doc => {
                 const data = doc.data();
-                const circonscriptionName = circonscriptions?.find(c => c.id === data.circonscriptionId)?.name;
                 return {
                     id: doc.id,
                     ...data,
-                    circonscriptionName: circonscriptionName || data.circonscriptionName,
                 } as UserProfile;
             });
             setAllUsers(usersData);
             setIsLoadingUsers(false);
         };
 
-        if (!isLoadingCirconscriptions) {
+        if (firestore) {
             fetchUsers();
         }
-    }, [firestore, isLoadingCirconscriptions, circonscriptions]);
+    }, [firestore, refetchTrigger]);
 
     const handleEdit = (user: UserProfile) => {
         setCurrentUser(user);
@@ -86,9 +86,7 @@ export default function UsersPage() {
         setIsFormOpen(false);
         setCurrentUser(null);
         if (shouldRefetch) {
-           // This re-triggers the user fetch
-           setIsLoadingCirconscriptions(true); 
-           setTimeout(() => setIsLoadingCirconscriptions(false), 50);
+           setRefetchTrigger(prev => prev + 1);
         }
     };
 
@@ -107,12 +105,12 @@ export default function UsersPage() {
                     <div className="grid gap-2">
                         <CardTitle>Gestion des Utilisateurs</CardTitle>
                         <CardDescription>
-                        Ajouter, modifier et gérer les comptes utilisateurs et leurs rôles.
+                        Ajouter, modifier et gérer les profils utilisateurs et leurs rôles.
                         </CardDescription>
                     </div>
                     <Button size="sm" className="ml-auto gap-1" onClick={handleAddNew}>
                         <PlusCircle className="h-4 w-4" />
-                        Créer un utilisateur
+                        Créer un profil
                     </Button>
                 </CardHeader>
                 <CardContent>
@@ -152,3 +150,5 @@ export default function UsersPage() {
         </div>
     );
 }
+
+    
