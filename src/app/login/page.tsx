@@ -122,8 +122,8 @@ export default function LoginPage() {
               <CardContent className="grid gap-4">
                  {firebaseError && (
                     <Alert variant="destructive">
-                        <AlertTitle>Erreur de connexion</AlertTitle>
-                        <AlertDescription>{firebaseError}</AlertDescription>
+                      <AlertTitle>Erreur de connexion</AlertTitle>
+                      <AlertDescription>{firebaseError}</AlertDescription>
                     </Alert>
                 )}
                 <FormField

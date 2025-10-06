@@ -3,7 +3,6 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import * as React from "react"
 import {
-  AreaChart,
   Home,
   LogOut,
   PanelLeft,
@@ -11,8 +10,6 @@ import {
   Trees,
   FileText,
   LoaderCircle,
-  Shield,
-  Users,
 } from "lucide-react"
 
 import {
@@ -40,17 +37,13 @@ import {
 import { cn } from "@/lib/utils"
 import { useAuth, useUser } from "@/firebase"
 import { signOut } from "firebase/auth"
+import { buildUserProfile } from "@/lib/roles"
+import type { UserProfile } from "@/lib/types"
 
 const navLinks = [
     { href: "/dashboard", icon: Home, label: "Tableau de bord" },
     { href: "/contracts", icon: FileText, label: "Conventions" },
     { href: "/realisation", icon: Trees, label: "Journaux d'exploitation" },
-    { href: "/analyses", icon: AreaChart, label: "Analyses" },
-]
-
-const adminNavLinks = [
-    // { href: "/users", icon: Users, label: "Utilisateurs" },
-    { href: "/admin", icon: Shield, label: "Administration" },
 ]
 
 const pageTitles: { [key: string]: string } = {
@@ -62,7 +55,6 @@ const pageTitles: { [key: string]: string } = {
     "/users": "Gestion des Utilisateurs",
 }
 
-const ADMIN_EMAILS = ["bouazzaoui1988@gmail.com", "bouazzaoui1988@hotmail.com"];
 
 export default function AppLayout({
   children,
@@ -71,18 +63,22 @@ export default function AppLayout({
 }) {
   const pathname = usePathname()
   const router = useRouter()
-  const pageTitle = pageTitles[pathname] || "Tableau de bord"
-  const { user, isUserLoading } = useUser()
+  
+  const { user: firebaseUser, isUserLoading } = useUser()
   const auth = useAuth()
   
-  const isAdmin = user?.email ? ADMIN_EMAILS.includes(user.email) : false;
-  const allNavLinks = isAdmin ? [...navLinks, ...adminNavLinks] : navLinks;
+  const [userProfile, setUserProfile] = React.useState<UserProfile | null>(null);
 
   React.useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push("/login")
+    if (!isUserLoading) {
+      if (!firebaseUser) {
+        router.push("/login");
+      } else {
+        const profile = buildUserProfile(firebaseUser);
+        setUserProfile(profile);
+      }
     }
-  }, [user, isUserLoading, router])
+  }, [firebaseUser, isUserLoading, router]);
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -94,7 +90,9 @@ export default function AppLayout({
     return email.substring(0, 2).toUpperCase();
   }
 
-  if (isUserLoading || !user) {
+  const pageTitle = pageTitles[pathname] || "Tableau de bord"
+
+  if (isUserLoading || !userProfile) {
     return (
       <div className="flex min-h-screen w-full items-center justify-center bg-muted/40">
         <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
@@ -107,14 +105,14 @@ export default function AppLayout({
       <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">
         <nav className="flex flex-col items-center gap-4 px-2 sm:py-5">
           <Link
-            href="#"
+            href="/dashboard"
             className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:w-8 md:text-base"
           >
             <Logo className="h-5 w-5 transition-all group-hover:scale-110" />
             <span className="sr-only">TimberTrack</span>
           </Link>
           <TooltipProvider>
-            {allNavLinks.map(link => (
+            {navLinks.map(link => (
                  <Tooltip key={`${link.href}-${link.label}`}>
                  <TooltipTrigger asChild>
                    <Link
@@ -161,13 +159,13 @@ export default function AppLayout({
             <SheetContent side="left" className="sm:max-w-xs">
               <nav className="grid gap-6 text-lg font-medium">
                 <Link
-                  href="#"
+                  href="/dashboard"
                   className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
                 >
                   <Logo className="h-5 w-5 transition-all group-hover:scale-110" />
                   <span className="sr-only">TimberTrack</span>
                 </Link>
-                {allNavLinks.map(link => (
+                {navLinks.map(link => (
                     <Link
                         key={`${link.href}-${link.label}`}
                         href={link.href}
@@ -200,13 +198,17 @@ export default function AppLayout({
                 className="overflow-hidden rounded-full"
               >
                 <Avatar>
-                    <AvatarImage src={user.photoURL ?? undefined} alt={`@${user.displayName}`} />
-                    <AvatarFallback>{getInitials(user.email)}</AvatarFallback>
+                    <AvatarImage src={firebaseUser?.photoURL ?? undefined} alt={`@${firebaseUser?.displayName}`} />
+                    <AvatarFallback>{getInitials(userProfile.email)}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Mon Compte</DropdownMenuLabel>
+              <DropdownMenuLabel>
+                 <div>Mon Compte</div>
+                 <div className="text-xs font-normal text-muted-foreground">{userProfile.email}</div>
+                 <div className="text-xs font-medium mt-1"><span className="bg-primary/20 text-primary px-2 py-0.5 rounded-full">{userProfile.role} {userProfile.circonscriptionName && `(${userProfile.circonscriptionName})`}</span></div>
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem>Paramètres</DropdownMenuItem>
               <DropdownMenuItem>Support</DropdownMenuItem>
