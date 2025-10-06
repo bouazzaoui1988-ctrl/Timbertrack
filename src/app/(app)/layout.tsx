@@ -38,11 +38,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
-import { useAuth, useCollection, useFirestore, useMemoFirebase } from "@/firebase"
-import { signOut, onAuthStateChanged, type User as FirebaseUser } from "firebase/auth"
-import { buildUserProfile } from "@/lib/roles"
-import type { UserProfile, Circonscription } from "@/lib/types"
-import { collection } from "firebase/firestore"
+import { useAuth, useUser } from "@/firebase"
+import { signOut } from "firebase/auth"
 
 const navLinks = [
     { href: "/dashboard", icon: Home, label: "Tableau de bord" },
@@ -74,36 +71,15 @@ export default function AppLayout({
   const pathname = usePathname()
   const router = useRouter()
   const auth = useAuth()
-  const firestore = useFirestore();
-
-  const [firebaseUser, setFirebaseUser] = React.useState<FirebaseUser | null>(null);
-  const [isUserLoading, setIsUserLoading] = React.useState(true);
-  const [userProfile, setUserProfile] = React.useState<UserProfile | null>(null);
+  const { user, profile, isUserLoading } = useUser();
   
-  const circonscriptionsQuery = useMemoFirebase(() => 
-    firestore ? collection(firestore, 'circonscriptions') : null,
-    [firestore]
-  );
-  const { data: circonscriptions, isLoading: isLoadingCirconscriptions } = useCollection<Circonscription>(circonscriptionsQuery);
 
   React.useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-        setFirebaseUser(user);
-        setIsUserLoading(false);
-        if (!user) {
-            router.push("/login");
-        }
-    });
-    return () => unsubscribe();
-  }, [auth, router]);
+    if (!isUserLoading && !user) {
+        router.push("/login");
+    }
+  }, [user, isUserLoading, router]);
   
-  React.useEffect(() => {
-      if (firebaseUser && !isLoadingCirconscriptions) {
-          const profile = buildUserProfile(firebaseUser, circonscriptions);
-          setUserProfile(profile);
-      }
-  }, [firebaseUser, circonscriptions, isLoadingCirconscriptions]);
-
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -117,7 +93,7 @@ export default function AppLayout({
 
   const pageTitle = pageTitles[pathname] || "Tableau de bord"
 
-  if (isUserLoading || isLoadingCirconscriptions || !userProfile) {
+  if (isUserLoading || !user || !profile) {
     return (
       <div className="flex min-h-screen w-full items-center justify-center bg-muted/40">
         <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
@@ -125,7 +101,7 @@ export default function AppLayout({
     );
   }
   
-  const finalNavLinks = userProfile.role === 'admin' ? [...navLinks, ...adminNavLinks] : navLinks;
+  const finalNavLinks = profile.role === 'admin' ? [...navLinks, ...adminNavLinks] : navLinks;
 
 
   return (
@@ -226,16 +202,16 @@ export default function AppLayout({
                 className="overflow-hidden rounded-full"
               >
                 <Avatar>
-                    <AvatarImage src={firebaseUser?.photoURL ?? undefined} alt={`@${firebaseUser?.displayName}`} />
-                    <AvatarFallback>{getInitials(userProfile.email)}</AvatarFallback>
+                    <AvatarImage src={user?.photoURL ?? undefined} alt={`@${user?.displayName}`} />
+                    <AvatarFallback>{getInitials(profile.email)}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>
                  <div>Mon Compte</div>
-                 <div className="text-xs font-normal text-muted-foreground">{userProfile.email}</div>
-                 <div className="text-xs font-medium mt-1"><span className="bg-primary/20 text-primary px-2 py-0.5 rounded-full">{userProfile.role} {userProfile.circonscriptionName && `(${userProfile.circonscriptionName})`}</span></div>
+                 <div className="text-xs font-normal text-muted-foreground">{profile.email}</div>
+                 <div className="text-xs font-medium mt-1"><span className="bg-primary/20 text-primary px-2 py-0.5 rounded-full">{profile.role} {profile.circonscriptionName && `(${profile.circonscriptionName})`}</span></div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem>Paramètres</DropdownMenuItem>
