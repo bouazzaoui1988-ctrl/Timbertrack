@@ -67,6 +67,16 @@ export default function ContractsPage() {
   
   const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null)
 
+  const isAdmin = profile?.role === 'admin';
+  const isChefService = profile?.role === 'chefService';
+  const isChefCirconscription = profile?.role === 'chefCirconscription';
+
+  const canManageConventions = isAdmin || isChefService;
+  const canManageLots = isAdmin || isChefService;
+  const canManagePaiements = isAdmin || isChefCirconscription;
+  const canManagePermis = isAdmin || isChefCirconscription;
+
+
   // Fetch all conventions and all lots
     React.useEffect(() => {
         const fetchData = async () => {
@@ -109,7 +119,7 @@ export default function ContractsPage() {
             setSelectedConvention(null);
         }
 
-    }, [isLoading, profile, allLots, allConventions, selectedConvention]);
+    }, [isLoading, profile, allLots, allConventions, selectedConvention, filteredConventions]);
 
 
   const lotsQuery = useMemoFirebase(() => 
@@ -140,8 +150,12 @@ export default function ContractsPage() {
 
   const permis = React.useMemo(() => {
     if (!rawPermis) return [];
-    return rawPermis.filter(p => (p.detailsLots || []).some(d => visibleLotIds.has(d.lotId)));
-  }, [rawPermis, visibleLotIds]);
+    // For chefCirconscription, filter permis to only show those that contain lots visible to them
+    if (isChefCirconscription) {
+        return rawPermis.filter(p => (p.detailsLots || []).some(d => visibleLotIds.has(d.lotId)));
+    }
+    return rawPermis;
+  }, [rawPermis, visibleLotIds, isChefCirconscription]);
 
   const { toast } = useToast()
 
@@ -404,12 +418,14 @@ export default function ContractsPage() {
               Gérer les conventions de vente et les lots associés.
             </CardDescription>
           </div>
-          <Button size="sm" className="ml-auto gap-1" onClick={() => openDialog('addConvention')}>
-            <PlusCircle className="h-3.5 w-3.5" />
-            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-              Ajouter une convention
-            </span>
-          </Button>
+          {canManageConventions && (
+            <Button size="sm" className="ml-auto gap-1" onClick={() => openDialog('addConvention')}>
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                Ajouter une convention
+              </span>
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           <Table>
@@ -422,7 +438,7 @@ export default function ContractsPage() {
                 <TableHead>Délai Initial (jours)</TableHead>
                 <TableHead className="text-right">Montant</TableHead>
                 <TableHead className="w-[40px]"></TableHead>
-                <TableHead className="w-auto text-right">Actions</TableHead>
+                {canManageConventions && <TableHead className="w-auto text-right">Actions</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -445,16 +461,18 @@ export default function ContractsPage() {
                   <TableCell>
                     <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
-                      <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); openDialog('editConvention', convention); }}>
-                          <Pencil className="h-4 w-4 mr-2" /> Modifier
-                      </Button>
-                      <Button variant="destructive" size="sm" onClick={(e) => { e.stopPropagation(); openDialog('deleteConvention', convention); }}>
-                          <Trash2 className="h-4 w-4 mr-2" /> Supprimer
-                      </Button>
-                    </div>
-                  </TableCell>
+                  {canManageConventions && (
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); openDialog('editConvention', convention); }}>
+                            <Pencil className="h-4 w-4 mr-2" /> Modifier
+                        </Button>
+                        <Button variant="destructive" size="sm" onClick={(e) => { e.stopPropagation(); openDialog('deleteConvention', convention); }}>
+                            <Trash2 className="h-4 w-4 mr-2" /> Supprimer
+                        </Button>
+                      </div>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -477,12 +495,14 @@ export default function ContractsPage() {
                         <CardTitle>Lots pour la convention : {selectedConvention.name}</CardTitle>
                         <CardDescription>Détails des lots pour la convention sélectionnée.</CardDescription>
                     </div>
-                    <Button size="sm" className="ml-auto gap-1" onClick={() => openDialog('addLot')}>
-                        <PlusCircle className="h-3.5 w-3.5" />
-                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                            Ajouter un lot
-                        </span>
-                    </Button>
+                    {canManageLots && (
+                      <Button size="sm" className="ml-auto gap-1" onClick={() => openDialog('addLot')}>
+                          <PlusCircle className="h-3.5 w-3.5" />
+                          <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                              Ajouter un lot
+                          </span>
+                      </Button>
+                    )}
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
                     <Table>
@@ -499,7 +519,7 @@ export default function ContractsPage() {
                                 <TableHead className="text-right">Vol. BC (st)</TableHead>
                                 <TableHead className="text-right">Perches</TableHead>
                                 <TableHead className="text-right">Perchettes</TableHead>
-                                <TableHead className="w-auto text-right">Actions</TableHead>
+                                {canManageLots && <TableHead className="w-auto text-right">Actions</TableHead>}
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -519,16 +539,18 @@ export default function ContractsPage() {
                                         <TableCell className="text-right">{(lot.volumeBoisChauffageStere || 0).toFixed(1)}</TableCell>
                                         <TableCell className="text-right">{lot.nombrePerches}</TableCell>
                                         <TableCell className="text-right">{lot.nombrePerchettes}</TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex justify-end gap-2">
-                                                <Button variant="ghost" size="icon" onClick={() => openDialog('editLot', lot)}>
-                                                    <Pencil className="h-4 w-4" />
-                                                </Button>
-                                                <Button variant="ghost" size="icon" className="text-destructive" onClick={() => openDialog('deleteLot', lot)}>
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            </div>
-                                        </TableCell>
+                                        {canManageLots && (
+                                          <TableCell className="text-right">
+                                              <div className="flex justify-end gap-2">
+                                                  <Button variant="ghost" size="icon" onClick={() => openDialog('editLot', lot)}>
+                                                      <Pencil className="h-4 w-4" />
+                                                  </Button>
+                                                  <Button variant="ghost" size="icon" className="text-destructive" onClick={() => openDialog('deleteLot', lot)}>
+                                                      <Trash2 className="h-4 w-4" />
+                                                  </Button>
+                                              </div>
+                                          </TableCell>
+                                        )}
                                     </TableRow>
                                 ))
                             ) : (
@@ -550,12 +572,14 @@ export default function ContractsPage() {
                     Détails des paiements pour la convention: {selectedConvention.name}.
                   </CardDescription>
                 </div>
-                 <Button size="sm" className="ml-auto gap-1" onClick={() => openDialog('addPaiement')}>
-                    <PlusCircle className="h-3.5 w-3.5" />
-                    <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                        Ajouter un paiement
-                    </span>
-                </Button>
+                 {canManagePaiements && (
+                  <Button size="sm" className="ml-auto gap-1" onClick={() => openDialog('addPaiement')}>
+                      <PlusCircle className="h-3.5 w-3.5" />
+                      <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                          Ajouter un paiement
+                      </span>
+                  </Button>
+                 )}
               </CardHeader>
               <CardContent>
                  <Table>
@@ -565,7 +589,7 @@ export default function ContractsPage() {
                             <TableHead>Date</TableHead>
                             <TableHead>Code</TableHead>
                             <TableHead className="text-right">Montant</TableHead>
-                            <TableHead className="w-auto text-right">Actions</TableHead>
+                            {canManagePaiements && <TableHead className="w-auto text-right">Actions</TableHead>}
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -576,16 +600,18 @@ export default function ContractsPage() {
                                     <TableCell>{p.datePaiement}</TableCell>
                                     <TableCell>{p.codePaiement}</TableCell>
                                     <TableCell className="text-right">{p.montantPaiement.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}</TableCell>
-                                    <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button variant="ghost" size="icon" onClick={() => openDialog('editPaiement', p)}>
-                                                <Pencil className="h-4 w-4" />
-                                            </Button>
-                                            <Button variant="ghost" size="icon" className="text-destructive" onClick={() => openDialog('deletePaiement', p)}>
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </TableCell>
+                                    {canManagePaiements && (
+                                      <TableCell className="text-right">
+                                          <div className="flex justify-end gap-2">
+                                              <Button variant="ghost" size="icon" onClick={() => openDialog('editPaiement', p)}>
+                                                  <Pencil className="h-4 w-4" />
+                                              </Button>
+                                              <Button variant="ghost" size="icon" className="text-destructive" onClick={() => openDialog('deletePaiement', p)}>
+                                                  <Trash2 className="h-4 w-4" />
+                                              </Button>
+                                          </div>
+                                      </TableCell>
+                                    )}
                                 </TableRow>
                             ))
                         ) : (
@@ -607,12 +633,14 @@ export default function ContractsPage() {
                           Gérer les permis d'exploitation pour la convention: {selectedConvention.name}.
                       </CardDescription>
                   </div>
-                  <Button size="sm" className="ml-auto gap-1" onClick={() => openDialog('addPermis')}>
-                      <PlusCircle className="h-3.5 w-3.5" />
-                      <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                          Ajouter un permis
-                      </span>
-                  </Button>
+                  {canManagePermis && (
+                    <Button size="sm" className="ml-auto gap-1" onClick={() => openDialog('addPermis')}>
+                        <PlusCircle className="h-3.5 w-3.5" />
+                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                            Ajouter un permis
+                        </span>
+                    </Button>
+                  )}
               </CardHeader>
               <CardContent className="overflow-x-auto">
                   <Table>
@@ -633,7 +661,7 @@ export default function ContractsPage() {
                       </TableHeader>
                       <TableBody>
                           {permis && permis.length > 0 ? (
-                              permis.map((p) => <PermisRow key={p.id} permis={p} conventionId={selectedConvention.id} lots={lots || []} openDialog={openDialog} />)
+                              permis.map((p) => <PermisRow key={p.id} permis={p} conventionId={selectedConvention.id} lots={lots || []} openDialog={openDialog} canManagePermis={canManagePermis} />)
                           ) : (
                               <TableRow>
                                   <TableCell colSpan={11} className="text-center">Aucun permis trouvé pour cette convention.</TableCell>
@@ -932,7 +960,7 @@ export default function ContractsPage() {
   )
 }
 
-function PermisRow({ permis, conventionId, lots, openDialog }: { permis: Permis, conventionId: string, lots: Lot[], openDialog: (dialog: any, data?: any) => void }) {
+function PermisRow({ permis, conventionId, lots, openDialog, canManagePermis }: { permis: Permis, conventionId: string, lots: Lot[], openDialog: (dialog: any, data?: any) => void, canManagePermis: boolean }) {
   const [isOpen, setIsOpen] = React.useState(false);
 
   const safeDetailsLots = permis.detailsLots || [];
@@ -989,12 +1017,16 @@ function PermisRow({ permis, conventionId, lots, openDialog }: { permis: Permis,
                               <Printer className="h-4 w-4" />
                            </Link>
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => openDialog('editPermis', permis)}>
-                            <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="text-destructive" onClick={() => openDialog('deletePermis', permis)}>
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
+                        {canManagePermis && (
+                          <>
+                            <Button variant="ghost" size="icon" onClick={() => openDialog('editPermis', permis)}>
+                                <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="text-destructive" onClick={() => openDialog('deletePermis', permis)}>
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </>
+                        )}
                     </div>
                 </TableCell>
             </TableRow>
