@@ -49,7 +49,7 @@ const navLinks = [
 ]
 
 const adminNavLinks = [
-    { href: "/users", icon: Users, label: "Utilisateurs" },
+    // { href: "/users", icon: Users, label: "Utilisateurs" },
     { href: "/admin", icon: Shield, label: "Administration" },
 ]
 
