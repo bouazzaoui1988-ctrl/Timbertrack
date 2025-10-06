@@ -58,18 +58,22 @@ export default function ContractsPage() {
   const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null)
 
   const conventionsQuery = useMemoFirebase(() => {
-    if (!firestore || !profile) return null; // Attendre que le profil soit chargé
-    
+    if (!firestore || !profile) return null;
+  
     let q = query(collection(firestore, 'conventions'));
-    
-    // Appliquer le filtre uniquement si l'utilisateur est un chef de circonscription et a un ID de circonscription
+  
     if (profile.role === 'chefCirconscription' && profile.circonscriptionId) {
-        q = query(q, where('circonscriptionId', '==', profile.circonscriptionId));
+      q = query(q, where('circonscriptionId', '==', profile.circonscriptionId));
+    } else if (profile.role === 'chefCirconscription' && !profile.circonscriptionId) {
+      // If user is chef but has no circonscriptionId, they see nothing.
+      // We can achieve this by querying for a non-existent state.
+      return null;
     }
-    // Admins and Chef de Service see all conventions, so no additional filter is needed for them
-    
+    // Admins and Chef de Service see all conventions by default
+  
     return q;
   }, [firestore, profile]);
+
 
   const { data: conventions, isLoading: isLoadingConventions } = useCollection<Convention>(conventionsQuery);
 
@@ -898,7 +902,6 @@ function ConventionForm({
   getExploitantName: (id: string) => string;
   circonscriptions: Circonscription[];
 }) {
-
   const [formData, setFormData] = React.useState({
     name: '',
     exploitantName: '',
@@ -955,6 +958,7 @@ function ConventionForm({
 
     const { exploitantName, ...conventionData } = formData;
     
+    // Basic validation to ensure no fields are empty
     for (const key in formData) {
         if (!formData[key as keyof typeof formData]) {
             const fieldLabels: Record<string, string> = {
