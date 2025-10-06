@@ -154,7 +154,7 @@ export default function ContractsPage() {
             setSelectedConvention(null);
         }
 
-    }, [isLoading, profile, allConventions, allLots, circonscriptions, selectedConvention]);
+    }, [isLoading, profile, allConventions, allLots, circonscriptions, selectedConvention, filteredConventions]);
 
 
   const lotsQuery = useMemoFirebase(() => 
@@ -1062,7 +1062,7 @@ function ConventionForm({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Exploitant</FormLabel>
-                    <FormControl><Input placeholder="Nom de l'exploitant" {...field} disabled={!!convention} /></FormControl>
+                    <FormControl><Input placeholder="Nom de l'exploitant" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
