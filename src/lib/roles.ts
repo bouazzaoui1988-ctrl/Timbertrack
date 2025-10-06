@@ -1,5 +1,5 @@
 
-import type { UserProfile, UserRole } from './types';
+import type { UserProfile, UserRole, Circonscription } from './types';
 import type { User } from 'firebase/auth';
 
 // --- Static Role Configuration ---
@@ -13,56 +13,54 @@ const CHEF_SERVICE_EMAILS = [
     "sgestionsba@gmail.com"
 ];
 
-type CirconscriptionConfig = {
-    name: string;
-    communes: string[];
+// This map associates an email with a *name* of a circonscription.
+// The actual list of communes will be fetched from the 'circonscriptions' collection in Firestore.
+const CIRCONSCRIPTION_EMAIL_MAP: Record<string, string> = {
+    "bgestionsab@gmail.com": "Sidi Ali Benyoub",
+    "bgestionrem@gmail.com": "Ras El Ma",
+    // Add other email to circonscription name mappings here
 };
 
-const CIRCONSCRIPTION_MAP: Record<string, CirconscriptionConfig> = {
-    "bgestionsab@gmail.com": {
-        name: "Sidi Ali Benyoub",
-        communes: [
-            "Sidi Ali Benyoub", "Tabia", "Boukhanifis", "Bedrabine El Mokrani", 
-            "Chettouane Belaila", "Ben Badis", "Hassi Zahana", 
-            "Sidi Daho des Zairs", "Sidi Ali Boussidi", "Lamtar", "Aïn Kada"
-        ]
-    },
-    "bgestionrem@gmail.com": {
-        name: "Ras El Ma",
-        communes: ["Ras El Ma", "Oued Sebaa", "Sidi Chaib", "Marhoum", "Redjem Demouche"]
-    }
-};
-
-const getRoleFromEmail = (email: string): { role: UserRole; circonscriptionName?: string, associatedCommunes?: string[] } => {
+const getRoleFromEmail = (email: string): { role: UserRole; circonscriptionName?: string } => {
     if (ADMIN_EMAILS.includes(email)) {
         return { role: 'admin' };
     }
     if (CHEF_SERVICE_EMAILS.includes(email)) {
         return { role: 'chefService' };
     }
-    const circonscriptionConfig = CIRCONSCRIPTION_MAP[email];
-    if (circonscriptionConfig) {
+    const circonscriptionName = CIRCONSCRIPTION_EMAIL_MAP[email];
+    if (circonscriptionName) {
         return { 
             role: 'chefCirconscription', 
-            circonscriptionName: circonscriptionConfig.name,
-            associatedCommunes: circonscriptionConfig.communes
+            circonscriptionName: circonscriptionName,
         };
     }
     return { role: 'chefService' }; 
 }
 
-export function buildUserProfile(firebaseUser: User | null): UserProfile | null {
+export function buildUserProfile(
+    firebaseUser: User | null, 
+    circonscriptions: Circonscription[] | null
+): UserProfile | null {
     if (!firebaseUser || !firebaseUser.email) {
         return null;
     }
 
-    const { role, circonscriptionName, associatedCommunes } = getRoleFromEmail(firebaseUser.email);
+    const { role, circonscriptionName } = getRoleFromEmail(firebaseUser.email);
+
+    let associatedCommunes: string[] | undefined = undefined;
+    if (role === 'chefCirconscription' && circonscriptionName && circonscriptions) {
+        const foundCirconscription = circonscriptions.find(c => c.name === circonscriptionName);
+        if (foundCirconscription) {
+            associatedCommunes = foundCirconscription.communes;
+        }
+    }
 
     return {
         id: firebaseUser.uid,
         email: firebaseUser.email,
         role: role,
         circonscriptionName: circonscriptionName,
-        communes: associatedCommunes
+        communes: associatedCommunes,
     };
 }

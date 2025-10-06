@@ -51,13 +51,23 @@ const circonscriptionSchema = z.object({
   communes: z.array(z.object({ value: z.string().min(1, "La commune ne peut pas être vide") })),
 });
 
-const defaultCirconscriptions = [
-    "Sidi ali Benyoub",
-    "Sidi Bel Abbes",
-    "Sfisef",
-    "Ras El Ma",
-    "Telagh",
-    "Merine"
+const defaultCirconscriptions: {name: string, communes: string[]}[] = [
+    {
+        name: "Sidi Ali Benyoub",
+        communes: [
+            "Sidi Ali Benyoub", "Tabia", "Boukhanifis", "Sidi Ali Boussidi",
+            "Sidi Daho des Zairs", "Lamtar", "Ain Kada", "Ben Badis",
+            "Chetouane Belaila", "Bedrabine El Mokrani", "Hassi Zehana"
+        ]
+    },
+    {
+        name: "Ras El Ma",
+        communes: ["Redjem Demouche", "Ras El Ma", "Oued Sebaa", "Sidi Chaib", "Marhoum"]
+    },
+    { name: "Sidi Bel Abbes", communes: ["Sidi Bel Abbes"] },
+    { name: "Sfisef", communes: ["Sfisef"] },
+    { name: "Telagh", communes: ["Telagh"] },
+    { name: "Merine", communes: ["Merine"] }
 ];
 
 export function Circonscriptions() {
@@ -70,24 +80,25 @@ export function Circonscriptions() {
     firestore ? collection(firestore, 'circonscriptions') : null,
     [firestore]
   );
-  const { data: circonscriptions, isLoading } = useCollection<Circonscription>(circonscriptionsQuery);
+  const { data: circonscriptions, isLoading, refetch } = useCollection<Circonscription>(circonscriptionsQuery);
 
   React.useEffect(() => {
     // Populate default circonscriptions if the collection is empty
     if (firestore && !isLoading && circonscriptions?.length === 0) {
       const batch = writeBatch(firestore);
-      defaultCirconscriptions.forEach(name => {
+      defaultCirconscriptions.forEach(circ => {
         const docRef = doc(collection(firestore, 'circonscriptions'));
-        batch.set(docRef, { name, communes: [name] }); // Default with commune of same name
+        batch.set(docRef, circ);
       });
       batch.commit().then(() => {
         toast({
             title: "Circonscriptions initialisées",
             description: "La liste des circonscriptions par défaut a été ajoutée."
-        })
+        });
+        refetch();
       }).catch(console.error);
     }
-  }, [firestore, isLoading, circonscriptions, toast]);
+  }, [firestore, isLoading, circonscriptions, toast, refetch]);
 
   const form = useForm<z.infer<typeof circonscriptionSchema>>({
     resolver: zodResolver(circonscriptionSchema),
@@ -115,6 +126,7 @@ export function Circonscriptions() {
         description: `La circonscription "${values.name}" a été créée.`,
       });
       form.reset({ name: "", communes: [{ value: "" }] });
+      refetch();
     } catch (error: any) {
       toast({ title: "Erreur", description: error.message, variant: "destructive" });
     } finally {
@@ -127,6 +139,7 @@ export function Circonscriptions() {
     try {
       await deleteDoc(doc(firestore, 'circonscriptions', itemToDelete.id));
       toast({ title: "Circonscription supprimée" });
+      refetch();
     } catch (error: any) {
        toast({ title: "Erreur", description: error.message, variant: "destructive" });
     } finally {

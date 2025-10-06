@@ -2,11 +2,12 @@
 
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
-import { Firestore } from 'firebase/firestore';
+import { Firestore, collection } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 import { buildUserProfile } from '@/lib/roles';
-import type { UserProfile } from '@/lib/types';
+import type { UserProfile, Circonscription } from '@/lib/types';
+import { useCollection } from './firestore/use-collection';
 
 
 // Internal state for user authentication
@@ -60,6 +61,30 @@ interface FirebaseProviderProps {
 // React Context
 export const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
 
+const UserProfileProvider: React.FC<{
+    firebaseUser: User | null;
+    firestore: Firestore | null;
+    auth: Auth | null;
+    setContextValue: (value: Partial<FirebaseContextState>) => void;
+}> = ({ firebaseUser, firestore, auth, setContextValue }) => {
+    const circonscriptionsQuery = useMemoFirebase(() => 
+        firestore ? collection(firestore, 'circonscriptions') : null,
+        [firestore]
+    );
+    const { data: circonscriptions, isLoading: isLoadingCirconscriptions } = useCollection<Circonscription>(circonscriptionsQuery);
+
+    useEffect(() => {
+        if (!isLoadingCirconscriptions && firebaseUser) {
+            const profile = buildUserProfile(firebaseUser, circonscriptions);
+            setContextValue({ profile });
+        } else if (!firebaseUser) {
+             setContextValue({ profile: null });
+        }
+    }, [firebaseUser, circonscriptions, isLoadingCirconscriptions, setContextValue]);
+
+    return null; // This component does not render anything itself
+}
+
 /**
  * FirebaseProvider manages and provides Firebase services and user authentication state.
  */
@@ -69,53 +94,51 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   firestore,
   auth,
 }) => {
-  const [userAuthState, setUserAuthState] = useState<UserAuthState>({
+  const [contextValue, setContextValue] = useState<FirebaseContextState>({
+    areServicesAvailable: !!(firebaseApp && firestore && auth),
+    firebaseApp: firebaseApp || null,
+    firestore: firestore || null,
+    auth: auth || null,
     user: null,
     profile: null,
-    isUserLoading: true, // Start loading until first auth event
+    isUserLoading: true,
     userError: null,
   });
 
+  const updateContextValue = (newValue: Partial<FirebaseContextState>) => {
+    setContextValue(prev => ({...prev, ...newValue}));
+  }
+
   // Effect to subscribe to Firebase auth state changes
   useEffect(() => {
-    if (!auth) { // If no Auth service instance, cannot determine user state
-      setUserAuthState({ user: null, profile: null, isUserLoading: false, userError: new Error("Auth service not provided.") });
+    if (!auth) { 
+      updateContextValue({ user: null, profile: null, isUserLoading: false, userError: new Error("Auth service not provided.") });
       return;
     }
 
-    setUserAuthState({ user: null, profile: null, isUserLoading: true, userError: null }); // Reset on auth instance change
+    updateContextValue({ isUserLoading: true, userError: null }); 
 
     const unsubscribe = onAuthStateChanged(
       auth,
-      (firebaseUser) => { // Auth state determined
-        const userProfile = buildUserProfile(firebaseUser);
-        setUserAuthState({ user: firebaseUser, profile: userProfile, isUserLoading: false, userError: null });
+      (firebaseUser) => { 
+        updateContextValue({ user: firebaseUser, isUserLoading: false, userError: null });
       },
-      (error) => { // Auth listener error
+      (error) => { 
         console.error("FirebaseProvider: onAuthStateChanged error:", error);
-        setUserAuthState({ user: null, profile: null, isUserLoading: false, userError: error });
+        updateContextValue({ user: null, profile: null, isUserLoading: false, userError: error });
       }
     );
     return () => unsubscribe(); // Cleanup
-  }, [auth]); // Depends on the auth instance
-
-  // Memoize the context value
-  const contextValue = useMemo((): FirebaseContextState => {
-    const servicesAvailable = !!(firebaseApp && firestore && auth);
-    return {
-      areServicesAvailable: servicesAvailable,
-      firebaseApp: servicesAvailable ? firebaseApp : null,
-      firestore: servicesAvailable ? firestore : null,
-      auth: servicesAvailable ? auth : null,
-      user: userAuthState.user,
-      profile: userAuthState.profile,
-      isUserLoading: userAuthState.isUserLoading,
-      userError: userAuthState.userError,
-    };
-  }, [firebaseApp, firestore, auth, userAuthState]);
+  }, [auth]);
 
   return (
     <FirebaseContext.Provider value={contextValue}>
+      <UserProfileProvider 
+        firebaseUser={contextValue.user}
+        firestore={contextValue.firestore}
+        auth={contextValue.auth}
+        setContextValue={updateContextValue}
+       />
       <FirebaseErrorListener />
       {children}
     </FirebaseContext.Provider>

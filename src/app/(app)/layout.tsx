@@ -11,6 +11,8 @@ import {
   FileText,
   LoaderCircle,
   AreaChart,
+  Users,
+  Building,
 } from "lucide-react"
 
 import {
@@ -36,10 +38,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
-import { useAuth, useUser } from "@/firebase"
-import { signOut } from "firebase/auth"
+import { useAuth, useCollection, useFirestore, useMemoFirebase } from "@/firebase"
+import { signOut, onAuthStateChanged, type User as FirebaseUser } from "firebase/auth"
 import { buildUserProfile } from "@/lib/roles"
-import type { UserProfile } from "@/lib/types"
+import type { UserProfile, Circonscription } from "@/lib/types"
+import { collection } from "firebase/firestore"
 
 const navLinks = [
     { href: "/dashboard", icon: Home, label: "Tableau de bord" },
@@ -48,12 +51,17 @@ const navLinks = [
     { href: "/analyses", icon: AreaChart, label: "Analyses" },
 ]
 
+const adminNavLinks = [
+    { href: "/users", icon: Users, label: "Gestion des Utilisateurs" },
+    { href: "/admin/circonscriptions", icon: Building, label: "Gestion des Circonscriptions" },
+]
+
 const pageTitles: { [key: string]: string } = {
     "/dashboard": "Tableau de bord",
     "/contracts": "Conventions",
     "/realisation": "Réalisation d'Exploitation",
     "/analyses": "Analyses et Rapports",
-    "/admin": "Administration",
+    "/admin/circonscriptions": "Gestion des Circonscriptions",
     "/users": "Gestion des Utilisateurs",
 }
 
@@ -65,22 +73,37 @@ export default function AppLayout({
 }) {
   const pathname = usePathname()
   const router = useRouter()
-  
-  const { user: firebaseUser, isUserLoading } = useUser()
   const auth = useAuth()
-  
+  const firestore = useFirestore();
+
+  const [firebaseUser, setFirebaseUser] = React.useState<FirebaseUser | null>(null);
+  const [isUserLoading, setIsUserLoading] = React.useState(true);
   const [userProfile, setUserProfile] = React.useState<UserProfile | null>(null);
+  
+  const circonscriptionsQuery = useMemoFirebase(() => 
+    firestore ? collection(firestore, 'circonscriptions') : null,
+    [firestore]
+  );
+  const { data: circonscriptions, isLoading: isLoadingCirconscriptions } = useCollection<Circonscription>(circonscriptionsQuery);
 
   React.useEffect(() => {
-    if (!isUserLoading) {
-      if (!firebaseUser) {
-        router.push("/login");
-      } else {
-        const profile = buildUserProfile(firebaseUser);
-        setUserProfile(profile);
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+        setFirebaseUser(user);
+        setIsUserLoading(false);
+        if (!user) {
+            router.push("/login");
+        }
+    });
+    return () => unsubscribe();
+  }, [auth, router]);
+  
+  React.useEffect(() => {
+      if (firebaseUser && !isLoadingCirconscriptions) {
+          const profile = buildUserProfile(firebaseUser, circonscriptions);
+          setUserProfile(profile);
       }
-    }
-  }, [firebaseUser, isUserLoading, router]);
+  }, [firebaseUser, circonscriptions, isLoadingCirconscriptions]);
+
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -94,13 +117,16 @@ export default function AppLayout({
 
   const pageTitle = pageTitles[pathname] || "Tableau de bord"
 
-  if (isUserLoading || !userProfile) {
+  if (isUserLoading || isLoadingCirconscriptions || !userProfile) {
     return (
       <div className="flex min-h-screen w-full items-center justify-center bg-muted/40">
         <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
       </div>
     );
   }
+  
+  const finalNavLinks = userProfile.role === 'admin' ? [...navLinks, ...adminNavLinks] : navLinks;
+
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -114,7 +140,7 @@ export default function AppLayout({
             <span className="sr-only">TimberTrack</span>
           </Link>
           <TooltipProvider>
-            {navLinks.map(link => (
+            {finalNavLinks.map(link => (
                  <Tooltip key={`${link.href}-${link.label}`}>
                  <TooltipTrigger asChild>
                    <Link
@@ -167,7 +193,7 @@ export default function AppLayout({
                   <Logo className="h-5 w-5 transition-all group-hover:scale-110" />
                   <span className="sr-only">TimberTrack</span>
                 </Link>
-                {navLinks.map(link => (
+                {finalNavLinks.map(link => (
                     <Link
                         key={`${link.href}-${link.label}`}
                         href={link.href}
