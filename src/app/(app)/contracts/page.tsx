@@ -50,89 +50,48 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { LoaderCircle } from "lucide-react"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 
 
 export default function ContractsPage() {
   const firestore = useFirestore()
-  const { user, profile } = useUser()
+  const { profile } = useUser()
 
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [allConventions, setAllConventions] = React.useState<Convention[]>([]);
-  const [filteredConventions, setFilteredConventions] = React.useState<Convention[]>([]);
-  const [allLots, setAllLots] = React.useState<Lot[]>([]);
+  const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null)
+
+  const conventionsQuery = useMemoFirebase(() => 
+    firestore ? collection(firestore, 'conventions') : null,
+    [firestore]
+  );
+  const { data: allConventions, isLoading: isLoadingConventions } = useCollection<Convention>(conventionsQuery);
 
   const exploitantsQuery = useMemoFirebase(() =>
-    firestore && user ? collection(firestore, 'exploitants') : null,
-    [firestore, user]
+    firestore ? collection(firestore, 'exploitants') : null,
+    [firestore]
   )
-  const { data: exploitants, refetch: refetchExploitants } = useCollection<Exploitant>(exploitantsQuery)
+  const { data: exploitants } = useCollection<Exploitant>(exploitantsQuery)
 
   const circonscriptionsQuery = useMemoFirebase(() => 
     firestore ? collection(firestore, 'circonscriptions') : null,
     [firestore]
   );
-  const { data: circonscriptions } = useCollection<Circonscription>(circonscriptionsQuery);
-  
-  const [selectedConvention, setSelectedConvention] = React.useState<Convention | null>(null)
+  const { data: circonscriptions, isLoading: isLoadingCirconscriptions } = useCollection<Circonscription>(circonscriptionsQuery);
 
-  const isAdmin = profile?.role === 'admin';
-  const isChefService = profile?.role === 'chefService';
-  const isChefCirconscription = profile?.role === 'chefCirconscription';
-
-  const canManageConventions = isAdmin || isChefService;
-  const canManageLots = isAdmin || isChefService;
-  const canManagePaiements = isAdmin || isChefCirconscription;
-  const canManagePermis = isAdmin || isChefCirconscription;
-
-  const refetchData = React.useCallback(async () => {
-    if (!firestore || !user) return;
-    setIsLoading(true);
-
-    const conventionsSnap = await getDocs(query(collection(firestore, 'conventions')));
-    const conventionsData = conventionsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Convention));
-    setAllConventions(conventionsData);
-
-    if (conventionsData.length > 0) {
-        const lotsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'lots'))));
-        const lotsSnapshots = await Promise.all(lotsPromises);
-        const lotsData = lotsSnapshots.flatMap((snap, index) => 
-            snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot))
-        );
-        setAllLots(lotsData);
+  // Filter conventions based on user profile
+  const filteredConventions = React.useMemo(() => {
+    if (!allConventions || !profile) return [];
+    if (profile.role === 'chefCirconscription' && profile.circonscriptionId) {
+        return allConventions.filter(c => c.circonscriptionId === profile.circonscriptionId);
     }
-    refetchExploitants();
-    setIsLoading(false);
-  }, [firestore, user, refetchExploitants]);
-
-
-  // Fetch all conventions and all lots
-    React.useEffect(() => {
-        refetchData();
-    }, [refetchData]);
-
-    // Filter conventions based on user profile and fetched lots
-    React.useEffect(() => {
-        if (isLoading) return;
-
-        if (profile?.role === 'chefCirconscription' && profile.circonscriptionName) {
-             const userCirconscriptionId = circonscriptions?.find(c => c.name === profile.circonscriptionName)?.id;
-             if (userCirconscriptionId) {
-                const relevantConventionIds = new Set(allLots.filter(lot => profile.communes?.includes(lot.commune)).map(l => l.conventionId));
-                setFilteredConventions(allConventions.filter(c => relevantConventionIds.has(c.id)));
-             } else {
-                 setFilteredConventions([]);
-             }
-        } else {
-            setFilteredConventions(allConventions);
-        }
-        
-        // Reset selection if it's no longer in the filtered list
-        if (selectedConvention && !filteredConventions.find(c => c.id === selectedConvention.id)) {
-            setSelectedConvention(null);
-        }
-
-    }, [isLoading, profile, allConventions, allLots, circonscriptions, selectedConvention, filteredConventions]);
+    return allConventions;
+  }, [allConventions, profile]);
+  
+  React.useEffect(() => {
+    // If the selected convention is no longer in the filtered list, deselect it
+    if (selectedConvention && !filteredConventions.find(c => c.id === selectedConvention.id)) {
+        setSelectedConvention(null);
+    }
+  }, [filteredConventions, selectedConvention]);
 
 
   const lotsQuery = useMemoFirebase(() => 
@@ -141,8 +100,8 @@ export default function ContractsPage() {
   const { data: rawLots } = useCollection<Lot>(lotsQuery)
 
   const lots = React.useMemo(() => {
-    if (!rawLots) return [];
-    if (profile?.role === 'chefCirconscription' && profile.communes) {
+    if (!rawLots || !profile) return [];
+    if (profile.role === 'chefCirconscription' && profile.communes) {
         const userCommunes = new Set(profile.communes);
         return rawLots.filter(lot => userCommunes.has(lot.commune));
     }
@@ -164,15 +123,14 @@ export default function ContractsPage() {
   const permis = React.useMemo(() => {
     if (!rawPermis) return [];
     // For chefCirconscription, filter permis to only show those that contain lots visible to them
-    if (isChefCirconscription) {
+    if (profile?.role === 'chefCirconscription') {
         return rawPermis.filter(p => (p.detailsLots || []).some(d => visibleLotIds.has(d.lotId)));
     }
     return rawPermis;
-  }, [rawPermis, visibleLotIds, isChefCirconscription]);
+  }, [rawPermis, visibleLotIds, profile]);
 
   const { toast } = useToast()
 
-  // State for dialogs
   const [dialogs, setDialogs] = React.useState({
     addConvention: false,
     editConvention: false,
@@ -191,6 +149,15 @@ export default function ContractsPage() {
   const [currentLot, setCurrentLot] = React.useState<Lot | null>(null)
   const [currentPaiement, setCurrentPaiement] = React.useState<Paiement | null>(null)
   const [currentPermis, setCurrentPermis] = React.useState<Permis | null>(null)
+
+  const isAdmin = profile?.role === 'admin';
+  const isChefService = profile?.role === 'chefService';
+  const isChefCirconscription = profile?.role === 'chefCirconscription';
+
+  const canManageConventions = isAdmin || isChefService;
+  const canManageLots = isAdmin || isChefService;
+  const canManagePaiements = isAdmin || isChefCirconscription;
+  const canManagePermis = isAdmin || isChefCirconscription;
 
   const getExploitantName = (exploitantId: string) => {
     return exploitants?.find((e) => e.id === exploitantId)?.name || "Inconnu"
@@ -228,7 +195,6 @@ export default function ContractsPage() {
       setDialogs({ ...dialogs, addConvention: false })
     }
     setCurrentConvention(null)
-    refetchData();
   }
   
   const handleDeleteConvention = async () => {
@@ -258,7 +224,6 @@ export default function ContractsPage() {
       await batch.commit();
 
       toast({ title: "Convention supprimée", description: "La convention et tous ses documents associés ont été supprimés." });
-      refetchData();
     } catch (error) {
       console.error("Erreur lors de la suppression de la convention : ", error);
       toast({ title: "Erreur", description: "La suppression a échoué.", variant: "destructive" });
@@ -394,13 +359,10 @@ export default function ContractsPage() {
   }
 
   const communes = React.useMemo(() => {
-    if (profile?.role === 'chefCirconscription' && profile.communes) {
-        return profile.communes;
-    }
-    const allCommunesFromLots = allLots.map(l => l.commune);
+    const allCommunesFromCirconscriptions = circonscriptions?.flatMap(c => c.communes) || [];
     const defaultCommunes = ["Sidi Ali Benyoub", "Tabia", "Boukhanifis", "Bedrabine El Mokrani", "Chettouane Belaila", "Ben Badis", "Hassi Zahana", "Sidi Daho des Zairs", "Sidi Ali Boussidi", "Lamtar", "Aïn Kada", "Ras El Ma", "Oued Sebaa", "Sidi Chaib", "Marhoum", "Redjem Demouche"];
-    return [...new Set([...allCommunesFromLots, ...defaultCommunes])];
-  }, [profile, allLots]);
+    return [...new Set([...allCommunesFromCirconscriptions, ...defaultCommunes])];
+  }, [circonscriptions]);
   
   const especes = ["Pin d'Alep", "Eucalyptus", "Chêne vert"];
   
@@ -412,7 +374,7 @@ export default function ContractsPage() {
   const totalPermisPerchettes = totalPermisLots?.reduce((sum, d) => sum + (d.nombrePerchettes || 0), 0) || 0;
   const uniqueLotsInPermis = new Set(totalPermisLots?.map(d => d.lotId));
 
-  if (isLoading) {
+  if (isLoadingConventions || isLoadingCirconscriptions) {
     return (
         <div className="flex h-full w-full items-center justify-center p-8">
             <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
@@ -1012,11 +974,20 @@ function ConventionForm({
     
     // Basic validation
     for (const key in formData) {
-      if (!formData[key as keyof typeof formData]) {
-        setError(`Le champ ${key} est requis.`);
-        setIsSubmitting(false);
-        return;
-      }
+        if (!formData[key as keyof typeof formData]) {
+            const fieldLabels: Record<string, string> = {
+                name: 'Nom de la convention',
+                exploitantName: 'Exploitant',
+                circonscriptionId: 'Circonscription',
+                dateConvention: 'Date de la convention',
+                dateLancement: 'Date de lancement',
+                montant: 'Montant',
+                delaiInitial: 'Délai initial',
+            };
+            setError(`Le champ "${fieldLabels[key] || key}" est requis.`);
+            setIsSubmitting(false);
+            return;
+        }
     }
     
     const numericData = {
@@ -1398,6 +1369,3 @@ function PermisForm({
     </form>
   );
 }
-
-
-    
