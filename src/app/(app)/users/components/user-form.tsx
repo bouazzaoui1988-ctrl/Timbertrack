@@ -37,7 +37,7 @@ const userSchema = z.object({
   circonscriptionName: z.string().optional(),
 }).refine(data => {
     if (data.role === 'chefCirconscription') {
-        return !!data.circonscriptionName;
+        return !!data.circonscriptionName && data.circonscriptionName.length > 0;
     }
     return true;
 }, {
@@ -64,7 +64,7 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
       email: userToEdit?.email || "",
       password: "",
       role: userToEdit?.role,
-      circonscriptionName: userToEdit?.circonscriptionName,
+      circonscriptionName: userToEdit?.circonscriptionName || undefined,
     },
   });
   
@@ -114,7 +114,7 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
       console.error(error);
       const errorMessage = error.message.includes("already be in use") 
         ? "L'adresse e-mail est déjà utilisée par un autre compte."
-        : "Une erreur inconnue est survenue.";
+        : error.message || "Une erreur inconnue est survenue.";
       setFormError(errorMessage);
     } finally {
       setIsSubmitting(false);
@@ -161,19 +161,21 @@ export function UserForm({ userToEdit, circonscriptions, onFinished }: UserFormP
                 </FormItem>
             )}
         />
-        <FormField
-            control={form.control}
-            name="password"
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>Mot de passe</FormLabel>
-                <FormControl>
-                    <Input type="password" placeholder={userToEdit ? "Laisser vide pour ne pas changer" : "••••••••"} {...field} />
-                </FormControl>
-                <FormMessage />
-                </FormItem>
-            )}
-        />
+        {!userToEdit && (
+            <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Mot de passe</FormLabel>
+                    <FormControl>
+                        <Input type="password" placeholder={"••••••••"} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
+        )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
                 control={form.control}

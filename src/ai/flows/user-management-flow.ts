@@ -7,8 +7,8 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { getAuth } from 'firebase-admin/auth';
-import { initializeApp, getApps, App, credential } from 'firebase-admin/app';
-import { UserProfile, Circonscription } from '@/lib/types';
+import { initializeApp, getApps, App } from 'firebase-admin/app';
+import { UserProfile } from '@/lib/types';
 import { getFirestore } from 'firebase-admin/firestore';
 
 // Ensure Firebase Admin is initialized
@@ -27,6 +27,7 @@ async function getCirconscriptionIdByName(firestore: FirebaseFirestore.Firestore
     const circonscriptionsRef = firestore.collection('circonscriptions');
     const snapshot = await circonscriptionsRef.where('name', '==', name).limit(1).get();
     if (snapshot.empty) {
+        console.warn(`Circonscription with name '${name}' not found.`);
         return null;
     }
     return snapshot.docs[0].id;
@@ -141,10 +142,13 @@ export const updateUserFlow = ai.defineFlow(
         const firestore = getFirestore(adminApp);
 
         let circonscriptionId: string | undefined = undefined;
+        let circonscriptionName: string | undefined = undefined;
+
         if (input.role === 'chefCirconscription' && input.circonscriptionName) {
             const foundId = await getCirconscriptionIdByName(firestore, input.circonscriptionName);
             if (!foundId) throw new Error(`Circonscription '${input.circonscriptionName}' not found.`);
             circonscriptionId = foundId;
+            circonscriptionName = input.circonscriptionName;
         }
         
         await auth.updateUser(input.uid, { displayName: input.username });
@@ -153,16 +157,17 @@ export const updateUserFlow = ai.defineFlow(
         if (circonscriptionId) {
             customClaims.circonscriptionId = circonscriptionId;
         } else {
-            customClaims.circonscriptionId = null; // Remove claim if not chefCirconscription
+            // Ensure the claim is removed if the role is no longer chefCirconscription
+            customClaims.circonscriptionId = undefined;
         }
         await auth.setCustomUserClaims(input.uid, customClaims);
 
         const userProfileRef = firestore.collection('users').doc(input.uid);
-        const userProfileUpdate: Partial<UserProfile> = {
+        const userProfileUpdate: { [key:string]: any} = {
             username: input.username,
             role: input.role,
             circonscriptionId: circonscriptionId,
-            circonscriptionName: input.circonscriptionName,
+            circonscriptionName: circonscriptionName,
         };
         
         if (input.role !== 'chefCirconscription') {
