@@ -23,7 +23,7 @@ export default function DashboardPage() {
 
     React.useEffect(() => {
         const fetchEssentialData = async () => {
-            if (!firestore || !user) return;
+            if (!firestore || !user || !profile) return;
             setIsLoading(true);
 
             try {
@@ -47,10 +47,9 @@ export default function DashboardPage() {
                     ]);
 
                     const lotsData = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
+                    const fichesData = fichesSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as FicheNavette)));
 
-                    let fichesData = fichesSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as FicheNavette)));
-
-                    if (profile?.role === 'chefCirconscription' && profile.communes) {
+                    if (profile.role === 'chefCirconscription' && profile.communes) {
                         const userCommunes = new Set(profile.communes);
                         const visibleLots = lotsData.filter(lot => userCommunes.has(lot.commune));
                         const visibleLotIds = new Set(visibleLots.map(l => l.id));
@@ -61,6 +60,9 @@ export default function DashboardPage() {
                         setAllLots(lotsData);
                         setAllFiches(fichesData);
                     }
+                } else {
+                    setAllLots([]);
+                    setAllFiches([]);
                 }
             } catch (error) {
                 console.error("Error fetching dashboard data:", error);
