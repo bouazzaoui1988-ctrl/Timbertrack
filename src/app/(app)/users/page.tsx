@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { LoaderCircle, PlusCircle, Trash2, Pencil } from "lucide-react";
 import type { Circonscription, UserProfile } from "@/lib/types";
-import { useCollection, useFirestore, useUser } from "@/firebase";
+import { useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase";
 import { collection, doc, query, deleteDoc } from "firebase/firestore";
 import {
   Table,
@@ -39,7 +39,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter
 } from "@/components/ui/dialog";
 import { useRouter } from "next/navigation";
 import { UserForm } from "./components/user-form";
@@ -57,12 +56,17 @@ export default function UsersPage() {
   const [userToEdit, setUserToEdit] = React.useState<UserProfile | null>(null);
   const [userToDelete, setUserToDelete] = React.useState<UserProfile | null>(null);
 
-  const { data: users, isLoading: isLoadingUsers } = useCollection<UserProfile>(
-    firestore ? collection(firestore, 'users') : null
+  const usersQuery = useMemoFirebase(() =>
+    firestore ? collection(firestore, 'users') : null,
+    [firestore]
   );
-  const { data: circonscriptions, isLoading: isLoadingCirconscriptions } = useCollection<Circonscription>(
-    firestore ? collection(firestore, 'circonscriptions') : null
+  const { data: users, isLoading: isLoadingUsers } = useCollection<UserProfile>(usersQuery);
+  
+  const circonscriptionsQuery = useMemoFirebase(() =>
+      firestore ? collection(firestore, 'circonscriptions') : null,
+      [firestore]
   );
+  const { data: circonscriptions, isLoading: isLoadingCirconscriptions } = useCollection<Circonscription>(circonscriptionsQuery);
 
   React.useEffect(() => {
     if (!isUserLoading && (!currentUser || !currentUser.email || !ADMIN_EMAILS.includes(currentUser.email))) {
