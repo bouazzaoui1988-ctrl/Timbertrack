@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -5,11 +6,13 @@ import { startOfWeek, endOfWeek, format, getWeek, getYear, startOfYear, addWeeks
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import type { Convention, Exploitant, FicheNavette, Lot, ShuttleSheetReportData } from "@/lib/types";
+import type { Convention, Exploitant, FicheNavette, Lot, ShuttleSheetFiche, ShuttleSheetReportData } from "@/lib/types";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { ShuttleSheetDocument } from "./shuttle-sheet-document";
 import { Printer } from "lucide-react";
+import { useRouter } from "next/navigation";
+
 
 export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiches }: {
     conventions: Convention[],
@@ -17,6 +20,7 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
     allLots: Lot[],
     allFiches: FicheNavette[],
 }) {
+    const router = useRouter();
     const currentYear = getYear(new Date());
     const currentWeek = getWeek(new Date(), { weekStartsOn: 0 });
 
@@ -45,7 +49,20 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
     const generateReport = () => {
         const { from: weekStart, to: weekEnd } = getWeekDateRange(parseInt(year), parseInt(weekNumber));
 
-        const filteredFiches = allFiches
+        const fichesWithDetails = allFiches.map(fiche => {
+            const convention = conventions.find(c => c.id === fiche.conventionId);
+            const exploitant = exploitants.find(e => e.id === convention?.exploitantId);
+            const lotDetails = fiche.volumes.map(v => allLots.find(l => l.id === v.lotId)).filter((l): l is Lot => !!l);
+            return {
+                ...fiche,
+                exploitantName: exploitant?.name || 'Inconnu',
+                conventionName: convention?.name || 'Inconnue',
+                dateConvention: convention?.dateConvention || '',
+                lotDetails,
+            } as ShuttleSheetFiche;
+        });
+
+        const filteredFiches = fichesWithDetails
             .filter(fiche => {
                  const ficheDate = new Date(fiche.date);
                  // Adjust for timezone offset before comparison
@@ -71,33 +88,16 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
             week: weekLabel,
             fiches: filteredFiches,
             totals,
-            lots: allLots,
-            conventions,
-            exploitants,
         };
         
         setPreviewData(data);
     };
     
     const handlePrint = () => {
-        const printCallback = () => window.print();
-        setTimeout(printCallback, 100);
+        if (!previewData) return;
+        sessionStorage.setItem('shuttleSheetReportData', JSON.stringify(previewData));
+        router.push('/print/analyses/shuttle-sheet-report');
     };
-
-    React.useEffect(() => {
-        if (previewData) {
-            const handleBeforePrint = () => document.body.classList.add('is-printing-report');
-            const handleAfterPrint = () => document.body.classList.remove('is-printing-report');
-    
-            window.addEventListener('beforeprint', handleBeforePrint);
-            window.addEventListener('afterprint', handleAfterPrint);
-            
-            return () => {
-                window.removeEventListener('beforeprint', handleBeforePrint);
-                window.removeEventListener('afterprint', handleAfterPrint);
-            };
-        }
-    }, [previewData]);
 
 
     return (

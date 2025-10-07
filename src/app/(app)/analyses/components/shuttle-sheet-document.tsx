@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { FicheNavette, ShuttleSheetReportData } from "@/lib/types";
@@ -16,7 +17,7 @@ export function ShuttleSheetDocument({ week, fiches, totals }: ShuttleSheetRepor
     const year = week.match(/(\d{4})/)?.[0] || '';
     const weekPeriod = week.substring(week.indexOf("(du"));
 
-    const Row = ({ fiche }: { fiche: FicheNavette }) => {
+    const Row = ({ fiche }: { fiche: ShuttleSheetFiche }) => {
         const uniqueLots = fiche.lotDetails ? [...new Map(fiche.lotDetails.map(item => [item['id'], item])).values()] : [];
 
         const totals = fiche.volumes.reduce((acc, v) => {
@@ -68,11 +69,10 @@ export function ShuttleSheetDocument({ week, fiches, totals }: ShuttleSheetRepor
             
             <div className="flex justify-between items-start mt-4 text-xs">
                 <div className="text-left font-bold text-gray-700">
-                    <p>Sidi Ali Benyoub le: {new Date().toLocaleDateString('fr-FR')}</p>
+                    <p>Sidi Bel Abbès le: {new Date().toLocaleDateString('fr-FR')}</p>
                 </div>
                 <div className="text-right font-bold">
                     <p>محافظــــة الغابات سيدي بلعباس</p>
-                    <p>مقاطعة الغابات سيدي علي بن يوب</p>
                 </div>
             </div>
 
@@ -87,32 +87,32 @@ export function ShuttleSheetDocument({ week, fiches, totals }: ShuttleSheetRepor
             <table className="w-full border-collapse border border-black mt-4 text-[8pt]">
                 <thead className="font-bold text-center align-middle">
                     <tr>
-                        <td rowSpan={3} className="border border-black p-1">رقم رخصة التجوال</td>
-                        <td rowSpan={3} className="border border-black p-1">تاريخ رخصة التجوال</td>
-                        <td rowSpan={2} colSpan={2} className="border border-black p-1">رقم الصفقة أو مقرر عدم المعارضة</td>
-                        <td rowSpan={3} className="border border-black p-1">مؤسسة الاستغلال</td>
-                        <td rowSpan={3} className="border border-black p-1">الموقع</td>
-                        <td rowSpan={3} className="border border-black p-1">الطبيعة</td>
-                        <td rowSpan={3} className="border border-black p-1">الصنف</td>
-                        <td colSpan={5} className="border border-black p-1">الكمية</td>
-                        <td rowSpan={3} className="border border-black p-1">عدد العمال</td>
-                        <td rowSpan={3} className="border border-black p-1">عدد أيام العمل</td>
-                        <td rowSpan={3} className="border border-black p-1">الوجهة</td>
-                        <td rowSpan={3} className="border border-black p-1">لوحة التسجيل</td>
-                        <td rowSpan={3} className="border border-black p-1">ملاحظة</td>
+                        <td rowSpan={3} className="border border-black p-1">رقم رخصة التجوال<br/>N° Fiche Navette</td>
+                        <td rowSpan={3} className="border border-black p-1">تاريخ رخصة التجوال<br/>Date Fiche</td>
+                        <td rowSpan={2} colSpan={2} className="border border-black p-1">رقم الصفقة أو مقرر عدم المعارضة<br/>N° Convention</td>
+                        <td rowSpan={3} className="border border-black p-1">مؤسسة الاستغلال<br/>Exploitant</td>
+                        <td rowSpan={3} className="border border-black p-1">الموقع<br/>Lieu</td>
+                        <td rowSpan={3} className="border border-black p-1">الطبيعة<br/>Nature</td>
+                        <td rowSpan={3} className="border border-black p-1">الصنف<br/>Espèce</td>
+                        <td colSpan={5} className="border border-black p-1">الكمية<br/>Volume</td>
+                        <td rowSpan={3} className="border border-black p-1">عدد العمال<br/>Ouvriers</td>
+                        <td rowSpan={3} className="border border-black p-1">عدد أيام العمل<br/>Jours</td>
+                        <td rowSpan={3} className="border border-black p-1">الوجهة<br/>Destination</td>
+                        <td rowSpan={3} className="border border-black p-1">لوحة التسجيل<br/>Matricule</td>
+                        <td rowSpan={3} className="border border-black p-1">ملاحظة<br/>Obs.</td>
                     </tr>
                     <tr>
-                        <td colSpan={2} className="border border-black p-1">خشب عملي</td>
-                        <td rowSpan={2} className="border border-black p-1">خشب تدفئة (ستار)</td>
-                        <td colSpan={2} className="border border-black p-1">أعمدة</td>
+                        <td colSpan={2} className="border border-black p-1">خشب عملي<br/>Bois d'oeuvre</td>
+                        <td rowSpan={2} className="border border-black p-1">خشب تدفئة<br/>BC (st)</td>
+                        <td colSpan={2} className="border border-black p-1">أعمدة<br/>Perches</td>
                     </tr>
                     <tr>
-                        <td className="border border-black p-1">رقم</td>
-                        <td className="border border-black p-1">تاريخها</td>
-                        <td className="border border-black p-1">خشب عملي (م3)</td>
-                        <td className="border border-black p-1">خشب صناعي (م3)</td>
-                        <td className="border border-black p-1">أعمدة (وحدة)</td>
-                        <td className="border border-black p-1">أعمدة صغرى (وحدة)</td>
+                        <td className="border border-black p-1">رقم<br/>N°</td>
+                        <td className="border border-black p-1">تاريخها<br/>Date</td>
+                        <td className="border border-black p-1">خشب عملي<br/>BO (m³)</td>
+                        <td className="border border-black p-1">خشب صناعي<br/>BI (m³)</td>
+                        <td className="border border-black p-1">أعمدة<br/>Perches (U)</td>
+                        <td className="border border-black p-1">أعمدة صغرى<br/>Perchettes (U)</td>
                     </tr>
                 </thead>
                 <tbody>
@@ -120,7 +120,7 @@ export function ShuttleSheetDocument({ week, fiches, totals }: ShuttleSheetRepor
                 </tbody>
                 <tfoot className="font-bold text-center text-sm">
                     <tr>
-                        <td colSpan={8} className="border border-black p-1">المجمـــــــــــــــــــــــــــــــــوع</td>
+                        <td colSpan={8} className="border border-black p-1">المجموع<br/>Total</td>
                         <td className="border border-black p-1">{(totals.volumeBoisOeuvreM3 || 0).toFixed(2)}</td>
                         <td className="border border-black p-1">{(totals.volumeBoisIndustrieM3 || 0).toFixed(2)}</td>
                         <td className="border border-black p-1">{(totals.volumeBoisChauffageStere || 0).toFixed(1)}</td>

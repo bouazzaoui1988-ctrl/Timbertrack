@@ -141,9 +141,4 @@ export type ShuttleSheetReportData = {
     week: string;
     fiches: ShuttleSheetFiche[];
     totals: Omit<AggregatedVolume, 'lotId' | 'lotNumero' | 'lotForet' | 'conventionName' | 'conventionDate' | 'espece'>;
-    lots: Lot[];
-    conventions: Convention[];
-    exploitants: Exploitant[];
 }
-
-    

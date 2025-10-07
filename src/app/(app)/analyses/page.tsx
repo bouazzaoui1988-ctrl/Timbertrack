@@ -2,7 +2,7 @@
 "use client";
 import * as React from "react";
 import { useFirestore, useUser } from "@/firebase";
-import { collection, getDocs, query } from "firebase/firestore";
+import { collection, getDocs, query, where } from "firebase/firestore";
 import type { Convention, Exploitant, FicheNavette, Lot, Paiement } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ExploitationReport } from "./components/exploitation-report";
@@ -32,13 +32,15 @@ export default function AnalysesPage() {
             }
             setIsLoading(true);
 
-            const conventionsQuery = query(collection(firestore, 'conventions'));
-            const exploitantsQuery = query(collection(firestore, 'exploitants'));
-
             try {
+                let conventionsQuery = query(collection(firestore, 'conventions'));
+                if (profile.role === 'chefCirconscription' && profile.circonscriptionId) {
+                    conventionsQuery = query(conventionsQuery, where('circonscriptionId', '==', profile.circonscriptionId));
+                }
+
                 const [conventionsSnap, exploitantsSnap] = await Promise.all([
                     getDocs(conventionsQuery),
-                    getDocs(exploitantsQuery)
+                    getDocs(collection(firestore, 'exploitants')),
                 ]);
 
                 const conventionsData = conventionsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Convention));
@@ -58,12 +60,10 @@ export default function AnalysesPage() {
                         Promise.all(paiementsPromises),
                      ]);
 
-                    let lots = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
-                    if (profile?.role === 'chefCirconscription' && profile.communes) {
-                        const userCommunes = new Set(profile.communes);
-                        lots = lots.filter(lot => userCommunes.has(lot.commune));
-                    }
+                    let lotsData = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
+                    const lots = lotsData;
                     setAllLots(lots);
+                    
                     const visibleLotIds = new Set(lots.map(l => l.id));
 
                     const fiches = fichesSnapshots.flatMap((snap, index) => {
