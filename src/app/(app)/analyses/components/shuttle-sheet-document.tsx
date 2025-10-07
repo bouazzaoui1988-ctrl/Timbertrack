@@ -64,7 +64,7 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
                 <td className="border border-black p-1">{fiche.nombreOuvriers}</td>
                 <td className="border border-black p-1"></td>
                 <td className="border border-black p-1">{fiche.destinationCamion}</td>
-                <td className="border border-black p-1">{fiche.matriculeCamion}</td>
+                <td className="border border-black p-1">{fiche.typeCamion} / {fiche.matriculeCamion}</td>
                 <td className="border border-black p-1"></td>
             </tr>
         )
@@ -103,24 +103,22 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
                         <td rowSpan={2} className="border border-black p-1">تاريخ البطاقة<br/>Date Fiche</td>
                         <td colSpan={2} className="border border-black p-1">N° Convention</td>
                         <td rowSpan={2} className="border border-black p-1">مؤسسة الاستغلال<br/>Exploitant</td>
-                        <td rowSpan={2} className="border border-black p-1">الموقع<br/>Lieu</td>
+                        <td rowSpan={2} className="border border-black p-1" style={{width: '12%'}}>الموقع<br/>Lieu</td>
                         <td rowSpan={2} className="border border-black p-1">الطبيعة<br/>Nature</td>
                         <td rowSpan={2} className="border border-black p-1">الصنف<br/>Espèce</td>
                         <td colSpan={5} className="border border-black p-1">الكمية / Volume</td>
                         <td rowSpan={2} className="border border-black p-1">عدد العمال<br/>Ouvriers</td>
                         <td rowSpan={2} className="border border-black p-1">عدد أيام العمل<br/>Jours</td>
                         <td rowSpan={2} className="border border-black p-1">الوجهة<br/>Destination</td>
-                        <td rowSpan={2} className="border border-black p-1">لوحة التسجيل<br/>Matricule</td>
+                        <td rowSpan={2} className="border border-black p-1">النوع / لوحة التسجيل<br/>Type / Matricule</td>
                         <td rowSpan={2} className="border border-black p-1">ملاحظة<br/>Obs.</td>
                     </tr>
                     <tr>
-                        <td className="border border-black p-1">N°</td>
-                        <td className="border border-black p-1">Date</td>
-                        <td className="border border-black p-1">BO (m³)</td>
-                        <td className="border border-black p-1">BI (m³)</td>
-                        <td className="border border-black p-1">BC (st)</td>
-                        <td className="border border-black p-1">Perches (U)</td>
-                        <td className="border border-black p-1">Perchettes (U)</td>
+                        <td className="border border-black p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>BO (m³)</td>
+                        <td className="border border-black p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>BI (m³)</td>
+                        <td className="border border-black p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>BC (st)</td>
+                        <td className="border border-black p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>Perches (U)</td>
+                        <td className="border border-black p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>Perchettes (U)</td>
                     </tr>
                 </thead>
                 <tbody>
