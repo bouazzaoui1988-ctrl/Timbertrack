@@ -42,9 +42,8 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
 
         return (
             <tr className="text-center text-[9pt] align-top">
-                <td className="border border-black p-1">{fiche.numeroFicheNavette.split('/')[0] || ''}</td>
-                <td className="border border-black p-1">{formatDate(fiche.date)}</td>
                 <td className="border border-black p-1">{fiche.numeroPermisColportage}</td>
+                <td className="border border-black p-1">{formatDate(fiche.date)}</td>
                 <td className="border border-black p-1">{fiche.conventionName}</td>
                 <td className="border border-black p-1">{formatDate(fiche.dateConvention)}</td>
                 <td className="border border-black p-1">{fiche.exploitantName}</td>
@@ -100,9 +99,8 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
             <table className="w-full border-collapse border border-black mt-4 text-[8pt]">
                 <thead className="font-bold text-center align-middle">
                     <tr>
-                        <td rowSpan={3} className="border border-black p-1">رقم البطاقة المتنقلة<br/>N° Fiche Navette</td>
-                        <td rowSpan={3} className="border border-black p-1">تاريخ البطاقة<br/>Date Fiche</td>
                         <td rowSpan={3} className="border border-black p-1">رقم رخصة التجوال<br/>N° Permis Colportage</td>
+                        <td rowSpan={3} className="border border-black p-1">تاريخ البطاقة<br/>Date Fiche</td>
                         <td rowSpan={2} colSpan={2} className="border border-black p-1">رقم الصفقة أو مقرر عدم المعارضة<br/>N° Convention</td>
                         <td rowSpan={3} className="border border-black p-1">مؤسسة الاستغلال<br/>Exploitant</td>
                         <td rowSpan={3} className="border border-black p-1">الموقع<br/>Lieu</td>
@@ -134,7 +132,7 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
                 </tbody>
                 <tfoot className="font-bold text-center text-sm">
                     <tr>
-                        <td colSpan={9} className="border border-black p-1">المجموع<br/>Total</td>
+                        <td colSpan={8} className="border border-black p-1">المجموع<br/>Total</td>
                         <td className="border border-black p-1">{(totals.volumeBoisOeuvreM3 || 0).toFixed(2)}</td>
                         <td className="border border-black p-1">{(totals.volumeBoisIndustrieM3 || 0).toFixed(2)}</td>
                         <td className="border border-black p-1">{(totals.volumeBoisChauffageStere || 0).toFixed(1)}</td>
@@ -148,4 +146,3 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
         </div>
     );
 }
-
