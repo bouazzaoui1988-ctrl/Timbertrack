@@ -125,13 +125,14 @@ export default function AnalysesPage() {
             <TabsList>
                 <TabsTrigger value="exploitation">Bilan d'Exploitation</TabsTrigger>
                 <TabsTrigger value="navette">Bilan Fiches Navettes</TabsTrigger>
-                <TabsTrigger value="financier">Bilan Financier</TabsTrigger>
             </TabsList>
             <TabsContent value="exploitation">
                 <ExploitationReport 
                     allLots={allLots}
                     allFiches={allFiches}
                     conventions={conventions}
+                    exploitants={exploitants}
+                    allPaiements={allPaiements}
                     circonscriptionName={profile?.circonscriptionName}
                 />
             </TabsContent>
@@ -143,9 +144,6 @@ export default function AnalysesPage() {
                     allFiches={allFiches}
                     circonscriptionName={profile?.circonscriptionName}
                 />
-            </TabsContent>
-            <TabsContent value="financier">
-                 <div className="p-4 text-center text-muted-foreground">Le bilan financier sera bientôt disponible.</div>
             </TabsContent>
         </Tabs>
     );

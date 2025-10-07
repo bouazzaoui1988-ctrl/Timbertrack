@@ -88,6 +88,9 @@ body {
     margin: 0 !important;
     padding: 0 !important;
   }
+  .page-break {
+    break-before: page;
+  }
   @page {
     size: A4 landscape;
     margin: 1cm;

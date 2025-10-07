@@ -125,10 +125,24 @@ export type AggregatedVolume = {
     nombrePerchettes: number;
 };
 
+export type FinancialSummaryData = {
+    exploitantName: string;
+    conventionName: string;
+    paiements: {
+        date: string;
+        montant: number;
+        code: string;
+    }[];
+    totalPaye: number;
+    montantConvention: number;
+};
+
+
 export type ExploitationReportData = {
     period: string;
     data: AggregatedVolume[];
     totals: Omit<AggregatedVolume, 'lotId' | 'lotNumero' | 'lotForet' | 'conventionName' | 'conventionDate' | 'espece'>;
+    financials: FinancialSummaryData[];
     circonscriptionName?: string;
 };
 
