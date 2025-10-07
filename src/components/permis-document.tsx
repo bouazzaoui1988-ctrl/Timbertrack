@@ -1,3 +1,4 @@
+
 "use client"
 
 import type { Convention, Exploitant, Lot, Paiement, Permis } from "@/lib/types"
@@ -173,13 +174,10 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement 
                        <p className="flex justify-between"><span>le présent permis doit être remis au Chef de District des Forets de Sidi Ali Benyoub</span><span>يجب تقديم هذه الرخصة الى رئيس إقليم الغابـــــات لـ</span></p>
                     </div>
 
-                     <div className="flex justify-between items-end mt-16">
-                        <div className="text-[11pt] font-[Sakkal Majalla]">
-                            <p>A Sidi Ali Benyoub</p>
-                            <p>Le {formatDate(permis.date)}</p>
-                        </div>
+                     <div className="flex justify-end mt-16">
                         <div className="text-center font-bold text-[14pt] font-[Sakkal Majalla]">
-                            <p className="underline">رئيس المقاطعة</p>
+                            <p>A {convention?.circonscriptionName || 'Sidi Ali Benyoub'}, le {formatDate(permis.date)}</p>
+                            <p className="underline mt-2">Chef de Circonscription</p>
                         </div>
                     </div>
                 </div>
@@ -238,3 +236,5 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement 
         </div>
     )
 }
+
+    
