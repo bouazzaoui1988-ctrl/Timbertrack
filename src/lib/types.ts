@@ -129,6 +129,7 @@ export type FinancialSummaryData = {
     exploitantName: string;
     conventionName: string;
     paiements: {
+        numeroOrdre: string;
         date: string;
         montant: number;
         code: string;
@@ -158,3 +159,5 @@ export type ShuttleSheetReportData = {
     totals: Omit<AggregatedVolume, 'lotId' | 'lotNumero' | 'lotForet' | 'conventionName' | 'conventionDate' | 'espece'>;
     circonscriptionName?: string;
 }
+
+    
