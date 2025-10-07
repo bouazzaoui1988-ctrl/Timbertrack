@@ -41,33 +41,33 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
         }, { bo: 0, bi: 0, bc: 0, perches: 0, perchettes: 0 });
 
         return (
-            <tr className="text-center text-[9pt] align-top">
-                <td className="border border-black p-1">{fiche.numeroPermisColportage}</td>
-                <td className="border border-black p-1">{formatDate(fiche.date)}</td>
-                <td className="border border-black p-1 text-left">
+            <tr className="text-center text-[10pt] align-top border-b border-gray-300">
+                <td className="p-2">{fiche.numeroPermisColportage}</td>
+                <td className="p-2">{formatDate(fiche.date)}</td>
+                <td className="p-2 text-left">
                     <div className="font-medium">{fiche.conventionName}</div>
                     <div className="text-xs">{formatDate(fiche.dateConvention)}</div>
                 </td>
-                <td className="border border-black p-1">{fiche.exploitantName}</td>
-                <td className="border border-black p-1 text-left">
+                <td className="p-2">{fiche.exploitantName}</td>
+                <td className="p-2 text-left">
                     {uniqueLots.map(l => <div key={l.id}>{l.foret} / {l.commune} / {l.lieuDit}</div>)}
                 </td>
-                <td className="border border-black p-1 text-left">
+                <td className="p-2 text-left">
                     {uniqueLots.map(l => <div key={l.id}>{l.etatBois}</div>)}
                 </td>
-                <td className="border border-black p-1 text-left">
+                <td className="p-2 text-left">
                     {uniqueLots.map(l => <div key={l.id}>{l.espece}</div>)}
                 </td>
-                <td className="border border-black p-1">{totals.bo.toFixed(2)}</td>
-                <td className="border border-black p-1">{totals.bi.toFixed(2)}</td>
-                <td className="border border-black p-1">{totals.bc.toFixed(1)}</td>
-                <td className="border border-black p-1">{totals.perches}</td>
-                <td className="border border-black p-1">{totals.perchettes}</td>
-                <td className="border border-black p-1">{fiche.nombreOuvriers}</td>
-                <td className="border border-black p-1"></td>
-                <td className="border border-black p-1">{fiche.destinationCamion}</td>
-                <td className="border border-black p-1">{fiche.typeCamion} / {fiche.matriculeCamion}</td>
-                <td className="border border-black p-1"></td>
+                <td className="p-2">{totals.bo.toFixed(2)}</td>
+                <td className="p-2">{totals.bi.toFixed(2)}</td>
+                <td className="p-2">{totals.bc.toFixed(1)}</td>
+                <td className="p-2">{totals.perches}</td>
+                <td className="p-2">{totals.perchettes}</td>
+                <td className="p-2">{fiche.nombreOuvriers}</td>
+                <td className="p-2"></td>
+                <td className="p-2">{fiche.destinationCamion}</td>
+                <td className="p-2">{fiche.typeCamion} / {fiche.matriculeCamion}</td>
+                <td className="p-2"></td>
             </tr>
         )
     }
@@ -98,43 +98,43 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
                  <div className="font-bold text-xs">الرقم (الاسبوع) : {weekNumber} /{year}</div>
             </div>
 
-            <table className="w-full border-collapse border border-black mt-4 text-[8pt]">
-                <thead className="font-bold text-center align-middle">
-                    <tr>
-                        <td rowSpan={2} className="border border-black p-1">رقم رخصة التجوال<br/>N° Permis Colportage</td>
-                        <td rowSpan={2} className="border border-black p-1">تاريخ البطاقة<br/>Date Fiche</td>
-                        <td rowSpan={2} className="border border-black p-1">N° Convention<br/> & Date</td>
-                        <td rowSpan={2} className="border border-black p-1">مؤسسة الاستغلال<br/>Exploitant</td>
-                        <td rowSpan={2} className="border border-black p-1" style={{width: '12%'}}>الموقع<br/>Lieu</td>
-                        <td rowSpan={2} className="border border-black p-1">الطبيعة<br/>Nature</td>
-                        <td rowSpan={2} className="border border-black p-1">الصنف<br/>Espèce</td>
-                        <td colSpan={5} className="border border-black p-1">الكمية / Volume</td>
-                        <td rowSpan={2} className="border border-black p-1">عدد العمال<br/>Ouvriers</td>
-                        <td rowSpan={2} className="border border-black p-1">عدد أيام العمل<br/>Jours</td>
-                        <td rowSpan={2} className="border border-black p-1">الوجهة<br/>Destination</td>
-                        <td rowSpan={2} className="border border-black p-1">النوع / لوحة التسجيل<br/>Type / Matricule</td>
-                        <td rowSpan={2} className="border border-black p-1">ملاحظة<br/>Obs.</td>
+            <table className="w-full border-collapse mt-4 text-[9pt]">
+                <thead className="font-bold text-center align-middle bg-gray-100">
+                    <tr className="border-b-2 border-gray-400">
+                        <td rowSpan={2} className="p-2">رقم رخصة التجوال<br/>N° Permis Colportage</td>
+                        <td rowSpan={2} className="p-2">تاريخ البطاقة<br/>Date Fiche</td>
+                        <td rowSpan={2} className="p-2">N° Convention<br/> & Date</td>
+                        <td rowSpan={2} className="p-2">مؤسسة الاستغلال<br/>Exploitant</td>
+                        <td rowSpan={2} className="p-2" style={{width: '20%'}}>الموقع<br/>Lieu</td>
+                        <td rowSpan={2} className="p-2">الطبيعة<br/>Nature</td>
+                        <td rowSpan={2} className="p-2">الصنف<br/>Espèce</td>
+                        <td colSpan={5} className="p-2">الكمية / Volume</td>
+                        <td rowSpan={2} className="p-2">عدد العمال<br/>Ouvriers</td>
+                        <td rowSpan={2} className="p-2">عدد أيام العمل<br/>Jours</td>
+                        <td rowSpan={2} className="p-2">الوجهة<br/>Destination</td>
+                        <td rowSpan={2} className="p-2">النوع / لوحة التسجيل<br/>Type / Matricule</td>
+                        <td rowSpan={2} className="p-2">ملاحظة<br/>Obs.</td>
                     </tr>
-                    <tr>
-                        <td className="border border-black p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>BO (m³)</td>
-                        <td className="border border-black p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>BI (m³)</td>
-                        <td className="border border-black p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>BC (st)</td>
-                        <td className="border border-black p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>Perches (U)</td>
-                        <td className="border border-black p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>Perchettes (U)</td>
+                    <tr className="border-b-2 border-gray-400">
+                        <td className="p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>BO (m³)</td>
+                        <td className="p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>BI (m³)</td>
+                        <td className="p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>BC (st)</td>
+                        <td className="p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>Perches (U)</td>
+                        <td className="p-1" style={{ writingMode: 'vertical-rl', padding: '8px 4px' }}>Perchettes (U)</td>
                     </tr>
                 </thead>
                 <tbody>
                     {fiches.map(fiche => <Row key={fiche.id} fiche={fiche} />)}
                 </tbody>
-                <tfoot className="font-bold text-center text-sm">
-                    <tr>
-                        <td colSpan={7} className="border border-black p-1">المجموع<br/>Total</td>
-                        <td className="border border-black p-1">{(totals.volumeBoisOeuvreM3 || 0).toFixed(2)}</td>
-                        <td className="border border-black p-1">{(totals.volumeBoisIndustrieM3 || 0).toFixed(2)}</td>
-                        <td className="border border-black p-1">{(totals.volumeBoisChauffageStere || 0).toFixed(1)}</td>
-                        <td className="border border-black p-1">{totals.nombrePerches || 0}</td>
-                        <td className="border border-black p-1">{totals.nombrePerchettes || 0}</td>
-                        <td colSpan={5} className="border border-black p-1"></td>
+                <tfoot className="font-bold text-center text-sm bg-gray-100">
+                    <tr className="border-t-2 border-gray-400">
+                        <td colSpan={7} className="p-2">المجموع<br/>Total</td>
+                        <td className="p-2">{(totals.volumeBoisOeuvreM3 || 0).toFixed(2)}</td>
+                        <td className="p-2">{(totals.volumeBoisIndustrieM3 || 0).toFixed(2)}</td>
+                        <td className="p-2">{(totals.volumeBoisChauffageStere || 0).toFixed(1)}</td>
+                        <td className="p-2">{totals.nombrePerches || 0}</td>
+                        <td className="p-2">{totals.nombrePerchettes || 0}</td>
+                        <td colSpan={5} className="p-2"></td>
                     </tr>
                 </tfoot>
             </table>
