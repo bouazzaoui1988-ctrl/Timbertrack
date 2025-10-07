@@ -161,6 +161,8 @@ export default function RealisationPage() {
   const cardTitle = profile?.role === 'chefCirconscription' && profile.circonscriptionName 
     ? `Sélectionner une Convention de ${profile.circonscriptionName}`
     : "Sélectionner une Convention";
+    
+  const canManageFiches = profile?.role === 'admin' || profile?.role === 'chefCirconscription';
   
   return (
     <div className="flex flex-col gap-4">
@@ -231,12 +233,14 @@ export default function RealisationPage() {
                 {selectedConvention ? `Suivi pour la convention: ${selectedConvention.name}. Total: ${fichesNavettes?.length || 0} fiches.` : "Veuillez sélectionner une convention."}
             </CardDescription>
             </div>
-            <Button size="sm" className="ml-auto gap-1" disabled={!selectedConvention} onClick={() => handleOpenDialog()}>
-                <PlusCircle className="h-3.5 w-3.5" />
-                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                Ajouter une fiche
-                </span>
-            </Button>
+            {canManageFiches && (
+              <Button size="sm" className="ml-auto gap-1" disabled={!selectedConvention} onClick={() => handleOpenDialog()}>
+                  <PlusCircle className="h-3.5 w-3.5" />
+                  <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                  Ajouter une fiche
+                  </span>
+              </Button>
+            )}
         </CardHeader>
         <CardContent>
             <Table>
@@ -251,7 +255,7 @@ export default function RealisationPage() {
                         <TableHead className="text-right">Perches</TableHead>
                         <TableHead className="text-right">Perchettes</TableHead>
                         <TableHead className="text-right">Vol. Global (m³+st)</TableHead>
-                        <TableHead>Actions</TableHead>
+                        {canManageFiches && <TableHead>Actions</TableHead>}
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -281,18 +285,20 @@ export default function RealisationPage() {
                                     <TableCell className="text-right">{totalPerches}</TableCell>
                                     <TableCell className="text-right">{totalPerchettes}</TableCell>
                                     <TableCell className="text-right font-medium">{totalGlobal.toFixed(2)}</TableCell>
-                                    <TableCell>
-                                        <div className="flex gap-2">
-                                            <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(fiche)}><Pencil className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleOpenDeleteDialog(fiche)}><Trash2 className="h-4 w-4" /></Button>
-                                        </div>
-                                    </TableCell>
+                                    {canManageFiches && (
+                                      <TableCell>
+                                          <div className="flex gap-2">
+                                              <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(fiche)}><Pencil className="h-4 w-4" /></Button>
+                                              <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleOpenDeleteDialog(fiche)}><Trash2 className="h-4 w-4" /></Button>
+                                          </div>
+                                      </TableCell>
+                                    )}
                                 </TableRow>
                             )
                         })
                     ) : (
                         <TableRow>
-                            <TableCell colSpan={10} className="text-center">
+                            <TableCell colSpan={canManageFiches ? 10 : 9} className="text-center">
                                 {selectedConvention ? "Aucune fiche navette pour cette convention." : "Veuillez sélectionner une convention."}
                             </TableCell>
                         </TableRow>
@@ -560,3 +566,4 @@ function FicheNavetteForm({ conventionId, lots, user, fiche, onClose }: { conven
         </form>
     );
 }
+
