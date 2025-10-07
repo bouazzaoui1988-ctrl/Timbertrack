@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ExploitationReport } from "./components/exploitation-report";
 import { LoaderCircle } from "lucide-react";
 import { ShuttleSheetReport } from "./components/shuttle-sheet-report";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 
 export default function AnalysesPage() {
@@ -23,7 +24,12 @@ export default function AnalysesPage() {
 
     React.useEffect(() => {
         const fetchAllData = async () => {
-            if (!firestore || !user) return;
+            if (!firestore || !user || !profile) return;
+            // No need to fetch data for chefService for now
+            if (profile.role === 'chefService') {
+                setIsLoading(false);
+                return;
+            }
             setIsLoading(true);
 
             const conventionsQuery = query(collection(firestore, 'conventions'));
@@ -48,7 +54,7 @@ export default function AnalysesPage() {
                     
                      const [fichesSnapshots, lotsSnapshots, paiementsSnapshots] = await Promise.all([
                         Promise.all(fichesPromises),
-                        Promise.all(lotsSnapshots),
+                        Promise.all(lotsPromises),
                         Promise.all(paiementsPromises),
                      ]);
 
@@ -100,6 +106,26 @@ export default function AnalysesPage() {
                 <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
             </div>
         );
+    }
+    
+    if (profile?.role === 'chefService') {
+        return (
+            <Tabs defaultValue="chefService">
+                <TabsList>
+                    <TabsTrigger value="chefService">Rapports Chef de Service</TabsTrigger>
+                </TabsList>
+                <TabsContent value="chefService">
+                     <Card>
+                        <CardHeader>
+                            <CardTitle>Rapports Spécifiques</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <p className="text-muted-foreground">Le contenu pour les rapports du Chef de Service sera bientôt disponible.</p>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
+        )
     }
     
     return (
