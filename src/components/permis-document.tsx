@@ -236,5 +236,3 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement 
         </div>
     )
 }
-
-    
