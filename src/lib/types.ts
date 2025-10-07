@@ -129,6 +129,7 @@ export type ExploitationReportData = {
     period: string;
     data: AggregatedVolume[];
     totals: Omit<AggregatedVolume, 'lotId' | 'lotNumero' | 'lotForet' | 'conventionName' | 'conventionDate' | 'espece'>;
+    circonscriptionName?: string;
 };
 
 export interface ShuttleSheetFiche extends FicheNavette {
@@ -141,4 +142,5 @@ export type ShuttleSheetReportData = {
     week: string;
     fiches: ShuttleSheetFiche[];
     totals: Omit<AggregatedVolume, 'lotId' | 'lotNumero' | 'lotForet' | 'conventionName' | 'conventionDate' | 'espece'>;
+    circonscriptionName?: string;
 }

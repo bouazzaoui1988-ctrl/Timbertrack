@@ -14,11 +14,12 @@ import { Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 
-export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiches }: {
+export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiches, circonscriptionName }: {
     conventions: Convention[],
     exploitants: Exploitant[],
     allLots: Lot[],
     allFiches: FicheNavette[],
+    circonscriptionName?: string,
 }) {
     const router = useRouter();
     const currentYear = getYear(new Date());
@@ -88,6 +89,7 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
             week: weekLabel,
             fiches: filteredFiches,
             totals,
+            circonscriptionName
         };
         
         setPreviewData(data);

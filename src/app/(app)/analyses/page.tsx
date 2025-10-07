@@ -61,30 +61,22 @@ export default function AnalysesPage() {
                      ]);
 
                     let lotsData = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
-                    const lots = lotsData;
-                    setAllLots(lots);
+                    // Further filter lots for chefCirconscription based on their communes
+                    if (profile.role === 'chefCirconscription' && profile.communes) {
+                        const userCommunes = new Set(profile.communes);
+                        lotsData = lotsData.filter(lot => userCommunes.has(lot.commune));
+                    }
+                    setAllLots(lotsData);
                     
-                    const visibleLotIds = new Set(lots.map(l => l.id));
+                    const visibleLotIds = new Set(lotsData.map(l => l.id));
 
-                    const fiches = fichesSnapshots.flatMap((snap, index) => {
-                        const convention = conventionsData[index];
-                        const exploitant = exploitantsData.find(e => e.id === convention.exploitantId);
-                        
-                        return snap.docs.map(doc => {
-                            const ficheData = doc.data() as Omit<FicheNavette, 'id' | 'conventionId'>;
-                            const ficheLots = (ficheData.volumes || []).map(v => lots.find(l => l.id === v.lotId)).filter(Boolean) as Lot[];
-                            
-                            return { 
-                                id: doc.id, 
-                                conventionId: convention.id, 
-                                ...ficheData,
-                                exploitantName: exploitant?.name || 'Inconnu',
-                                lotDetails: ficheLots,
-                                conventionName: convention.name,
-                                dateConvention: convention.dateConvention
-                            } as FicheNavette;
-                        });
-                    }).filter(f => f.volumes.some(v => visibleLotIds.has(v.lotId)));
+                    const fiches = fichesSnapshots.flatMap((snap, index) => 
+                        snap.docs.map(doc => ({ 
+                            id: doc.id, 
+                            conventionId: conventionsData[index].id, 
+                            ...doc.data() 
+                        } as FicheNavette))
+                    ).filter(f => f.volumes.some(v => visibleLotIds.has(v.lotId)));
                     setAllFiches(fiches);
                     
                     const paiements = paiementsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Paiement)));
@@ -140,6 +132,7 @@ export default function AnalysesPage() {
                     allLots={allLots}
                     allFiches={allFiches}
                     conventions={conventions}
+                    circonscriptionName={profile?.circonscriptionName}
                 />
             </TabsContent>
              <TabsContent value="navette">
@@ -148,6 +141,7 @@ export default function AnalysesPage() {
                     exploitants={exploitants}
                     allLots={allLots}
                     allFiches={allFiches}
+                    circonscriptionName={profile?.circonscriptionName}
                 />
             </TabsContent>
             <TabsContent value="financier">

@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -57,7 +58,7 @@ export default function ShuttleSheetReportPrintPage() {
         );
     }
 
-    if (!reportData || !reportData.fiches || !reportData.conventions || !reportData.exploitants) {
+    if (!reportData) {
         return (
              <div className="bg-gray-100 min-h-screen p-8">
                  <div className="bg-white p-4 shadow-md text-center">

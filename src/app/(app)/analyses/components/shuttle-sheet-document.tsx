@@ -1,9 +1,16 @@
 
 "use client";
 
-import type { FicheNavette, ShuttleSheetReportData } from "@/lib/types";
+import type { FicheNavette, ShuttleSheetFiche, ShuttleSheetReportData } from "@/lib/types";
 
-export function ShuttleSheetDocument({ week, fiches, totals }: ShuttleSheetReportData) {
+const circonscriptionArabicNames: { [key: string]: string } = {
+    "Sidi Ali Benyoub": "سيدي علي بن يوب",
+    "Ras El Ma": "رأس الماء",
+    "Sidi Bel Abbes": "سيدي بلعباس",
+};
+
+
+export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName }: ShuttleSheetReportData) {
 
     const formatDate = (dateString?: string) => {
         if (!dateString) return '';
@@ -16,6 +23,10 @@ export function ShuttleSheetDocument({ week, fiches, totals }: ShuttleSheetRepor
     const weekNumber = week.match(/N°(\d+)/)?.[1] || '';
     const year = week.match(/(\d{4})/)?.[0] || '';
     const weekPeriod = week.substring(week.indexOf("(du"));
+    
+    const lieu = circonscriptionName || 'Sidi Bel Abbès';
+    const circonscriptionArabe = circonscriptionArabicNames[lieu] || "سيدي بلعباس";
+
 
     const Row = ({ fiche }: { fiche: ShuttleSheetFiche }) => {
         const uniqueLots = fiche.lotDetails ? [...new Map(fiche.lotDetails.map(item => [item['id'], item])).values()] : [];
@@ -62,17 +73,18 @@ export function ShuttleSheetDocument({ week, fiches, totals }: ShuttleSheetRepor
     return (
         <div className="bg-white text-black p-4 font-['Century_Gothic']" dir="rtl">
             <div className="text-center font-bold text-sm">
-                <p>الجمهـــوريـة الجـزائـريــة الديمقـراطية الشعبيــة</p>
+                <p>الجمهـــوريـة الجـزائـريــة الديمقـراطيـة الشعبيــة</p>
                 <p>وزارة الفلاحــة و التنمية الريفيـة</p>
                 <p>المديرية العامــــة للغـــــابــــات</p>
             </div>
             
             <div className="flex justify-between items-start mt-4 text-xs">
                 <div className="text-left font-bold text-gray-700">
-                    <p>Sidi Bel Abbès le: {new Date().toLocaleDateString('fr-FR')}</p>
+                    <p>{lieu} le: {new Date().toLocaleDateString('fr-FR')}</p>
                 </div>
                 <div className="text-right font-bold">
                     <p>محافظــــة الغابات سيدي بلعباس</p>
+                    <p>مقاطعة الغابات {circonscriptionArabe}</p>
                 </div>
             </div>
 
