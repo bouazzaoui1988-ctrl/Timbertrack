@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -13,31 +12,36 @@ export default function ShuttleSheetReportPrintPage() {
     const router = useRouter();
     const { user, isUserLoading } = useUser();
     const [reportData, setReportData] = React.useState<ShuttleSheetReportData | null>(null);
-    const [isLoading, setIsLoading] = React.useState(true);
+    const [isClient, setIsClient] = React.useState(false);
 
     React.useEffect(() => {
-        if (!isUserLoading) {
-            if (!user) {
-                router.push('/login');
-            } else {
-                try {
-                    const dataString = sessionStorage.getItem('shuttleSheetReportData');
-                    if (dataString) {
-                        const data = JSON.parse(dataString);
-                        setReportData(data);
-                    } else {
-                        console.error("No report data found in session storage.");
+        // This ensures code inside only runs on the client
+        setIsClient(true);
+    }, []);
+
+    React.useEffect(() => {
+        if (isClient) {
+            if (!isUserLoading) {
+                if (!user) {
+                    router.push('/login');
+                } else {
+                    try {
+                        const dataString = sessionStorage.getItem('shuttleSheetReportData');
+                        if (dataString) {
+                            const data = JSON.parse(dataString);
+                            setReportData(data);
+                        } else {
+                            console.error("No report data found in session storage.");
+                        }
+                    } catch (error) {
+                        console.error("Failed to parse report data from session storage", error);
                     }
-                } catch (error) {
-                    console.error("Failed to parse report data from session storage", error);
-                } finally {
-                    setIsLoading(false);
                 }
             }
         }
-    }, [isUserLoading, user, router]);
+    }, [isClient, isUserLoading, user, router]);
 
-    if (isLoading || isUserLoading) {
+    if (!isClient || isUserLoading) {
         return (
             <div className="flex h-screen w-full items-center justify-center bg-background">
                 <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
