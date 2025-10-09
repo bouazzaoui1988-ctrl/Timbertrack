@@ -9,9 +9,16 @@ interface PermisDocumentProps {
     exploitant?: Exploitant | null;
     lots: Lot[];
     paiement?: Paiement | null;
+    circonscriptionUtilisateur?: string;
 }
 
-export function PermisDocument({ permis, convention, exploitant, lots, paiement }: PermisDocumentProps) {
+const circonscriptionArabicNames: { [key: string]: string } = {
+    "Sidi Ali Benyoub": "سيدي علي بن يوب",
+    "Ras El Ma": "رأس الماء",
+    "Sidi Bel Abbes": "سيدي بلعباس",
+};
+
+export function PermisDocument({ permis, convention, exploitant, lots, paiement, circonscriptionUtilisateur }: PermisDocumentProps) {
     if (!permis || !convention) {
         return <div className="py-10 text-center">Données du permis ou de la convention manquantes.</div>
     }
@@ -85,6 +92,9 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement 
     finTravauxDate.setDate(finTravauxDate.getDate() + (convention.delaiInitial || 0));
 
     const allLotsInPermis = [...new Set(permis.detailsLots.map(dl => getLotDetails(dl.lotId)))];
+    
+    const lieuFr = circonscriptionUtilisateur || "Sidi Bel Abbès";
+    const lieuAr = circonscriptionArabicNames[lieuFr] || "سيدي بلعباس";
 
     return (
         <div className="bg-white text-black p-4 printable-area max-w-4xl mx-auto font-[Garamond] text-[11pt]">
@@ -168,15 +178,15 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement 
                        <p className="text-left">( {numeroToWords(paiement?.montantPaiement || 0)} Dinars Algerien)</p>
 
                        <p className="flex justify-between mt-4"><span>Vu le cahier des charges <b></b>{convention.name} du <b></b>{formatDate(convention.dateConvention)}</span><span>نظرا لدفتر الشروط المؤرخ في</span></p>
-                       <p className="flex justify-between"><span>Nous, Chef de Circonscription des forets de Sidi Ali Benyoub</span><span>نحن، رئيس مقاطعة الغابات لـ</span></p>
+                       <p className="flex justify-between"><span>Nous, Chef de Circonscription des forets de <b>{lieuFr}</b></span><span>نحن، رئيس مقاطعة الغابات لـ</span></p>
                        <p className="flex justify-between"><span>délivrons au sus nommé</span><span>نمنح للمسمى أعلاه</span></p>
                        <p className="flex justify-between"><span>le permis d’exploiter / d’enlever (3)</span><span>رخصة لاستغلال / لنزع (3)</span></p>
-                       <p className="flex justify-between"><span>le présent permis doit être remis au Chef de District des Forets de Sidi Ali Benyoub</span><span>يجب تقديم هذه الرخصة الى رئيس إقليم الغابـــــات لـ</span></p>
+                       <p className="flex justify-between"><span>le présent permis doit être remis au Chef de District des Forets de <b>{lieuFr}</b></span><span>يجب تقديم هذه الرخصة الى رئيس إقليم الغابـــــات لـ</span></p>
                     </div>
 
                      <div className="flex justify-end mt-16">
                         <div className="text-center font-bold text-[14pt] font-[Sakkal Majalla]">
-                            <p>A {convention?.circonscriptionName || 'Sidi Ali Benyoub'}, le {formatDate(permis.date)}</p>
+                            <p>A {lieuFr}, le {formatDate(permis.date)}</p>
                             <p className="underline mt-2">Chef de Circonscription</p>
                         </div>
                     </div>
@@ -196,7 +206,7 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement 
                         <div className="text-right mt-4 font-bold font-[Sakkal Majalla]">
                             <p>Circonscription des forêt</p>
                             <p>مقاطعة الغابات </p>
-                            <p>سيدي علي بن يوب</p>                
+                            <p>{lieuAr}</p>                
                         </div>
                         <div className="mt-4 text-right">
                             <div className="flex justify-end">

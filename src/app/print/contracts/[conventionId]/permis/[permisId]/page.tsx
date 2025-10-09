@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -12,7 +13,7 @@ import { useRouter } from "next/navigation"
 export default function PermisPrintPage({ params }: { params: { conventionId: string; permisId: string } }) {
     const firestore = useFirestore();
     const router = useRouter();
-    const { user, isUserLoading: isAuthLoading } = useUser();
+    const { user, profile, isUserLoading: isAuthLoading } = useUser();
     
     const { conventionId, permisId } = params;
 
@@ -99,6 +100,7 @@ export default function PermisPrintPage({ params }: { params: { conventionId: st
                     exploitant={exploitant}
                     lots={lots || []}
                     paiement={paiement}
+                    circonscriptionUtilisateur={profile?.circonscriptionName}
                 />
             </main>
         </div>
