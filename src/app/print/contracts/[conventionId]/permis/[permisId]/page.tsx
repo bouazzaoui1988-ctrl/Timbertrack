@@ -9,11 +9,13 @@ import { LoaderCircle, Printer } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PermisDocument } from "@/components/permis-document"
 import { useRouter } from "next/navigation"
+import { useIsClient } from "@/hooks/use-is-client"
 
 export default function PermisPrintPage({ params }: { params: { conventionId: string; permisId: string } }) {
     const firestore = useFirestore();
     const router = useRouter();
     const { user, profile, isUserLoading: isAuthLoading } = useUser();
+    const isClient = useIsClient();
     
     const { conventionId, permisId } = params;
 
@@ -51,7 +53,7 @@ export default function PermisPrintPage({ params }: { params: { conventionId: st
 
     const isLoading = isAuthLoading || isLoadingConvention || isLoadingPermis || isLoadingExploitant || isLoadingLots || isLoadingPaiement;
 
-    if (isLoading || !user) {
+    if (!isClient || isLoading || !user) {
         return (
             <div className="flex h-screen w-full items-center justify-center bg-background">
                 <LoaderCircle className="h-12 w-12 animate-spin text-primary" />

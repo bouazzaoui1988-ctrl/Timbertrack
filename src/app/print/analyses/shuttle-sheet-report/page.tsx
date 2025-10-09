@@ -7,39 +7,30 @@ import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { ShuttleSheetDocument } from "@/app/(app)/analyses/components/shuttle-sheet-document";
 import type { ShuttleSheetReportData } from "@/lib/types";
+import { useIsClient } from "@/hooks/use-is-client";
+
 
 export default function ShuttleSheetReportPrintPage() {
     const router = useRouter();
     const { user, isUserLoading } = useUser();
-    const [reportData, setReportData] = React.useState<ShuttleSheetReportData | null>(null);
-    const [isClient, setIsClient] = React.useState(false);
+    const isClient = useIsClient();
 
-    React.useEffect(() => {
-        // This ensures code inside only runs on the client
-        setIsClient(true);
-    }, []);
-
-    React.useEffect(() => {
-        if (isClient) {
-            if (!isUserLoading) {
-                if (!user) {
-                    router.push('/login');
-                } else {
-                    try {
-                        const dataString = sessionStorage.getItem('shuttleSheetReportData');
-                        if (dataString) {
-                            const data = JSON.parse(dataString);
-                            setReportData(data);
-                        } else {
-                            console.error("No report data found in session storage.");
-                        }
-                    } catch (error) {
-                        console.error("Failed to parse report data from session storage", error);
-                    }
-                }
-            }
+    const reportData: ShuttleSheetReportData | null = React.useMemo(() => {
+        if (!isClient) return null;
+         try {
+            const dataString = sessionStorage.getItem('shuttleSheetReportData');
+            return dataString ? JSON.parse(dataString) : null;
+        } catch (error) {
+            console.error("Failed to parse report data from session storage", error);
+            return null;
         }
-    }, [isClient, isUserLoading, user, router]);
+    }, [isClient]);
+
+    React.useEffect(() => {
+        if (!isUserLoading && !user) {
+            router.push('/login');
+        }
+    }, [isUserLoading, user, router]);
 
     if (!isClient || isUserLoading) {
         return (
@@ -54,7 +45,7 @@ export default function ShuttleSheetReportPrintPage() {
              <div className="bg-gray-100 min-h-screen p-8">
                  <div className="bg-white p-4 shadow-md text-center">
                     <h1 className="text-lg font-bold text-destructive">Erreur</h1>
-                    <p>Les données du rapport n'ont pas pu être chargées.</p>
+                    <p>Les données du rapport n'ont pas pu être chargées. Veuillez réessayer.</p>
                     <Button onClick={() => router.back()} className="mt-4">Retour</Button>
                 </div>
             </div>
