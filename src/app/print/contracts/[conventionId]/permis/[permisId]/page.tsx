@@ -51,24 +51,6 @@ export default function PermisPrintPage({ params }: { params: { conventionId: st
 
     const isLoading = isAuthLoading || isLoadingConvention || isLoadingPermis || isLoadingExploitant || isLoadingLots || isLoadingPaiement;
 
-    React.useEffect(() => {
-        const handleBeforePrint = () => {
-            document.body.classList.add('is-printing');
-        };
-        const handleAfterPrint = () => {
-            document.body.classList.remove('is-printing');
-        };
-
-        window.addEventListener('beforeprint', handleBeforePrint);
-        window.addEventListener('afterprint', handleAfterPrint);
-
-        return () => {
-            window.removeEventListener('beforeprint', handleBeforePrint);
-            window.removeEventListener('afterprint', handleAfterPrint);
-        };
-    }, []);
-
-
     if (isLoading || !user) {
         return (
             <div className="flex h-screen w-full items-center justify-center bg-background">

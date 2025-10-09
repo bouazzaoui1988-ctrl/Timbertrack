@@ -95,18 +95,4 @@ body {
     size: A4 landscape;
     margin: 1cm;
   }
-  body.is-printing-report > *:not(.printable-report) {
-    display: none !important;
-  }
-  body.is-printing-report .printable-report {
-      display: block !important;
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-  }
-}
-
-body.is-printing .flex.min-h-screen.w-full.flex-col {
-  display: none;
 }
