@@ -721,7 +721,7 @@ export default function ContractsPage() {
                         </SelectTrigger>
                         <SelectContent>
                           {communesForSelectedConvention.map(commune => (
-                            <SelectItem key={commune} value={commune}>{commune}</SelectItem>
+                            <SelectItem key={commune.name} value={commune.name}>{commune.name}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
