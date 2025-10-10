@@ -1,4 +1,5 @@
 
+
 export type UserRole = 'admin' | 'chefService' | 'chefCirconscription';
 
 export type UserProfile = {
@@ -10,10 +11,15 @@ export type UserProfile = {
   communes?: string[];
 };
 
+export type Commune = {
+    name: string;
+    nameAr: string;
+};
+
 export type Circonscription = {
     id: string;
     name: string;
-    communes: string[];
+    communes: Commune[];
 };
 
 export type VolumeExploiteDetail = {

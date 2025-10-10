@@ -83,6 +83,22 @@
         "role"
       ]
     },
+    "Commune": {
+      "title": "Commune",
+      "type": "object",
+      "description": "Represents a municipality with French and Arabic names.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The French name of the commune."
+        },
+        "nameAr": {
+          "type": "string",
+          "description": "The Arabic name of the commune."
+        }
+      },
+      "required": ["name", "nameAr"]
+    },
     "Circonscription": {
       "title": "Circonscription",
       "type": "object",
@@ -94,7 +110,7 @@
         },
         "communes": {
           "type": "array",
-          "items": { "type": "string" },
+          "items": { "$ref": "#/backend/entities/Commune" },
           "description": "List of municipalities (communes) managed by this circonscription."
         }
       },
@@ -322,6 +338,6 @@
         }
       }
     ],
-    "reasoning": "The Firestore structure is updated to support role-based access control. The '/users/{userId}' collection will store user profiles including their role. A new top-level collection '/circonscriptions' is added to manage forestry districts and their associated municipalities, which is essential for filtering data for 'chefCirconscription' users. All other collections remain nested under '/conventions' to maintain data locality and transactional integrity for operations related to a single convention."
+    "reasoning": "The Firestore structure is updated to support role-based access control. The '/users/{userId}' collection will store user profiles including their role. A new top-level collection '/circonscriptions' is added to manage forestry districts and their associated municipalities, which is essential for filtering data for 'chefCirconscription' users. The Circonscription entity now holds an array of Commune objects, each with a French and Arabic name. All other collections remain nested under '/conventions' to maintain data locality and transactional integrity for operations related to a single convention."
   }
 }
