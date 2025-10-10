@@ -246,25 +246,28 @@ function CirconscriptionForm({ isOpen, onClose, onSubmit, circonscription }: {
 }) {
     const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-    const form = useForm<z.infer<typeof circonscriptionSchema>>({
-        resolver: zodResolver(circonscriptionSchema),
-        defaultValues: circonscription ? {
-            name: circonscription.name,
-            communes: circonscription.communes.length > 0 ? circonscription.communes : [{ name: "", nameAr: "" }],
-        } : {
+    const getInitialValues = () => {
+        if (circonscription) {
+            return {
+                name: circonscription.name || "",
+                communes: circonscription.communes && circonscription.communes.length > 0 ? circonscription.communes : [{ name: "", nameAr: "" }],
+            };
+        }
+        return {
             name: "",
             communes: [{ name: "", nameAr: "" }],
-        },
+        };
+    };
+
+    const form = useForm<z.infer<typeof circonscriptionSchema>>({
+        resolver: zodResolver(circonscriptionSchema),
+        defaultValues: getInitialValues(),
     });
 
     React.useEffect(() => {
-        form.reset(circonscription ? {
-            name: circonscription.name,
-            communes: circonscription.communes.length > 0 ? circonscription.communes : [{ name: "", nameAr: "" }],
-        } : {
-            name: "",
-            communes: [{ name: "", nameAr: "" }],
-        });
+        if (isOpen) {
+          form.reset(getInitialValues());
+        }
     }, [circonscription, form, isOpen]);
 
     const { fields, append, remove } = useFieldArray({
@@ -346,6 +349,7 @@ function CirconscriptionForm({ isOpen, onClose, onSubmit, circonscription }: {
                              <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => append({ name: "", nameAr: "" })}>
                                 <PlusCircle className="mr-2 h-4 w-4" /> Ajouter une commune
                              </Button>
+                             {form.formState.errors.communes && <p className="text-sm font-medium text-destructive mt-2">{form.formState.errors.communes.message}</p>}
                         </div>
                         
                         <DialogFooter>
@@ -362,3 +366,4 @@ function CirconscriptionForm({ isOpen, onClose, onSubmit, circonscription }: {
     );
 }
 
+    
