@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { PlusCircle, Pencil, Trash2 } from "lucide-react";
+import { PlusCircle, Pencil, Trash2, AreaChart, Shovel, Trees, Users } from "lucide-react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -140,6 +140,22 @@ export default function NettoyagePage() {
     setCurrentFiche(null);
     refetch();
   };
+  
+  const conventionStats = React.useMemo(() => {
+    if (!fichesNettoyage) return null;
+    return fichesNettoyage.reduce((acc, fiche) => {
+        acc.totalSurface += fiche.surface || 0;
+        acc.totalVolumeDebrit += fiche.volumeDebritM3 || 0;
+        acc.totalPersonnel += (fiche.nombreOuvriers || 0) + (fiche.nombreBucherons || 0);
+        return acc;
+    }, {
+        totalFiches: fichesNettoyage.length,
+        totalSurface: 0,
+        totalVolumeDebrit: 0,
+        totalPersonnel: 0,
+    });
+  }, [fichesNettoyage]);
+
 
   return (
     <div className="flex flex-col gap-4">
@@ -167,6 +183,57 @@ export default function NettoyagePage() {
         </CardContent>
       </Card>
       
+      {selectedConvention && conventionStats && (
+        <Card>
+            <CardHeader>
+                <CardTitle>Statistiques de Nettoyage</CardTitle>
+                <CardDescription>Résumé des travaux pour la convention: {selectedConvention.name}</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Fiches Enregistrées</CardTitle>
+                        <Trees className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{conventionStats.totalFiches}</div>
+                        <p className="text-xs text-muted-foreground">Total des fiches de nettoyage</p>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Surface Nettoyée</CardTitle>
+                        <AreaChart className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{conventionStats.totalSurface.toFixed(2)} ha</div>
+                        <p className="text-xs text-muted-foreground">Surface totale cumulée</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Débris Évacués</CardTitle>
+                        <Shovel className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{conventionStats.totalVolumeDebrit.toFixed(2)} m³</div>
+                        <p className="text-xs text-muted-foreground">Volume total de débris</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Journées-Hommes</CardTitle>
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{conventionStats.totalPersonnel}</div>
+                        <p className="text-xs text-muted-foreground">Total ouvriers et bûcherons</p>
+                    </CardContent>
+                </Card>
+            </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader className="flex flex-row items-center">
           <div className="grid gap-2">
