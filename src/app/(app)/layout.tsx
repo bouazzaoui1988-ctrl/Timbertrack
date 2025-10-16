@@ -14,7 +14,7 @@ import {
   AreaChart,
   Users,
   Building,
-  Broom,
+  Brush,
 } from "lucide-react"
 
 import {
@@ -47,7 +47,7 @@ const navLinks = [
     { href: "/dashboard", icon: Home, label: "Tableau de bord" },
     { href: "/contracts", icon: FileText, label: "Conventions" },
     { href: "/realisation", icon: Trees, label: "Journaux d'exploitation" },
-    { href: "/nettoyage", icon: Broom, label: "Nettoyage" },
+    { href: "/nettoyage", icon: Brush, label: "Nettoyage" },
     { href: "/analyses", icon: AreaChart, label: "Analyses" },
 ]
 
