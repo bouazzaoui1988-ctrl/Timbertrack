@@ -106,6 +106,7 @@ export default function NettoyagePage() {
       date: formData.get('date') as string,
       typeTravaux: formData.get('typeTravaux') as string,
       surface: parseFloat(formData.get('surface') as string),
+      volumeDebritM3: parseFloat(formData.get('volumeDebritM3') as string),
       observations: formData.get('observations') as string,
       recordedBy: user.email,
       conventionId: selectedConvention.id,
@@ -171,6 +172,7 @@ export default function NettoyagePage() {
                 <TableHead>Date</TableHead>
                 <TableHead>Type de Travaux</TableHead>
                 <TableHead>Surface (ha)</TableHead>
+                <TableHead>Volume Débris (m³)</TableHead>
                 <TableHead>Observations</TableHead>
                 {canManageFiches && <TableHead>Actions</TableHead>}
               </TableRow>
@@ -182,6 +184,7 @@ export default function NettoyagePage() {
                     <TableCell>{fiche.date}</TableCell>
                     <TableCell>{fiche.typeTravaux}</TableCell>
                     <TableCell>{fiche.surface}</TableCell>
+                    <TableCell>{fiche.volumeDebritM3}</TableCell>
                     <TableCell>{fiche.observations}</TableCell>
                     {canManageFiches && (
                       <TableCell>
@@ -195,7 +198,7 @@ export default function NettoyagePage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={canManageFiches ? 5 : 4} className="text-center">
+                  <TableCell colSpan={canManageFiches ? 6 : 5} className="text-center">
                     {selectedConvention ? "Aucune fiche de nettoyage pour cette convention." : "Veuillez sélectionner une convention."}
                   </TableCell>
                 </TableRow>
@@ -219,13 +222,19 @@ export default function NettoyagePage() {
                     <Input id="date" name="date" type="date" defaultValue={currentFiche?.date} required />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="surface">Surface (ha)</Label>
-                    <Input id="surface" name="surface" type="number" step="0.01" defaultValue={currentFiche?.surface} required />
+                    <Label htmlFor="typeTravaux">Type de Travaux</Label>
+                    <Input id="typeTravaux" name="typeTravaux" defaultValue={currentFiche?.typeTravaux} placeholder="Ex: Débroussaillage, brûlage..." required />
                 </div>
             </div>
-            <div className="space-y-2">
-                <Label htmlFor="typeTravaux">Type de Travaux</Label>
-                <Input id="typeTravaux" name="typeTravaux" defaultValue={currentFiche?.typeTravaux} placeholder="Ex: Débroussaillage, brûlage..." required />
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="surface">Surface (ha)</Label>
+                    <Input id="surface" name="surface" type="number" step="0.01" defaultValue={currentFiche?.surface ?? ''} required />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="volumeDebritM3">Volume Débris (m³)</Label>
+                    <Input id="volumeDebritM3" name="volumeDebritM3" type="number" step="0.01" defaultValue={currentFiche?.volumeDebritM3 ?? ''} required />
+                </div>
             </div>
             <div className="space-y-2">
                 <Label htmlFor="observations">Observations</Label>

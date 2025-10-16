@@ -51,6 +51,7 @@ export type FicheNettoyage = {
   date: string;
   typeTravaux: string;
   surface: number; // in hectares
+  volumeDebritM3: number; // in cubic meters
   observations: string;
   recordedBy: string;
 }

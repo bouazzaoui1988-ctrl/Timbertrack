@@ -46,10 +46,11 @@
         "date": { "type": "string", "format": "date" },
         "typeTravaux": { "type": "string", "description": "Type of cleaning work performed." },
         "surface": { "type": "number", "description": "Surface area cleaned, in hectares." },
+        "volumeDebritM3": { "type": "number", "description": "Volume of debris cleared, in cubic meters." },
         "observations": { "type": "string", "description": "Notes or observations about the work." },
         "recordedBy": { "type": "string", "description": "Email of the user who recorded the entry." }
       },
-      "required": ["date", "typeTravaux", "surface", "recordedBy"]
+      "required": ["date", "typeTravaux", "surface", "volumeDebritM3", "recordedBy"]
     },
     "FicheNavetteIndex": {
       "title": "FicheNavetteIndex",
