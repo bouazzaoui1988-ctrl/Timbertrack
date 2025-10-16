@@ -38,7 +38,17 @@
       },
       "required": ["numeroFicheNavette", "date", "numeroPermisColportage", "nombreOuvriers", "destinationCamion", "typeCamion", "matriculeCamion", "volumes", "recordedBy"]
     },
-     "FicheNettoyage": {
+     "MaterielNettoyage": {
+      "title": "MaterielNettoyage",
+      "type": "object",
+      "description": "Represents a piece of equipment used for cleaning.",
+      "properties": {
+        "type": { "type": "string", "description": "Type of equipment (e.g., Tracteur, Camion)." },
+        "nombre": { "type": "number", "description": "Quantity of this equipment type." }
+      },
+      "required": ["type", "nombre"]
+    },
+    "FicheNettoyage": {
       "title": "FicheNettoyage",
       "type": "object",
       "description": "Represents a record of cleaning work on an exploited plot.",
@@ -48,9 +58,16 @@
         "surface": { "type": "number", "description": "Surface area cleaned, in hectares." },
         "volumeDebritM3": { "type": "number", "description": "Volume of debris cleared, in cubic meters." },
         "observations": { "type": "string", "description": "Notes or observations about the work." },
-        "recordedBy": { "type": "string", "description": "Email of the user who recorded the entry." }
+        "recordedBy": { "type": "string", "description": "Email of the user who recorded the entry." },
+        "nombreOuvriers": { "type": "number", "description": "Number of workers involved." },
+        "nombreBucherons": { "type": "number", "description": "Number of lumberjacks involved." },
+        "materiels": {
+          "type": "array",
+          "items": { "$ref": "#/backend/entities/MaterielNettoyage" },
+          "description": "List of equipment used."
+        }
       },
-      "required": ["date", "typeTravaux", "surface", "volumeDebritM3", "recordedBy"]
+      "required": ["date", "typeTravaux", "surface", "volumeDebritM3", "recordedBy", "nombreOuvriers", "nombreBucherons", "materiels"]
     },
     "FicheNavetteIndex": {
       "title": "FicheNavetteIndex",

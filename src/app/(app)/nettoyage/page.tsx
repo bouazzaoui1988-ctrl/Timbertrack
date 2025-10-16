@@ -3,6 +3,9 @@
 
 import * as React from "react";
 import { PlusCircle, Pencil, Trash2 } from "lucide-react";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
 import {
   Card,
   CardContent,
@@ -39,8 +42,27 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc, addDoc, updateDoc, deleteDoc, query, where } from "firebase/firestore";
-import type { Convention, FicheNettoyage } from "@/lib/types";
+import type { Convention, FicheNettoyage, MaterielNettoyage } from "@/lib/types";
 import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+
+const materielSchema = z.object({
+  type: z.string().min(1, "Le type est requis."),
+  nombre: z.number().min(1, "Le nombre doit être au moins 1."),
+});
+
+const ficheNettoyageSchema = z.object({
+  date: z.string().min(1, "La date est requise."),
+  typeTravaux: z.string().min(1, "Le type de travaux est requis."),
+  surface: z.coerce.number().min(0, "La surface ne peut être négative."),
+  volumeDebritM3: z.coerce.number().min(0, "Le volume ne peut être négatif."),
+  observations: z.string().optional(),
+  nombreOuvriers: z.coerce.number().min(0, "Le nombre d'ouvriers ne peut être négatif."),
+  nombreBucherons: z.coerce.number().min(0, "Le nombre de bûcherons ne peut être négatif."),
+  materiels: z.array(materielSchema).optional(),
+});
+
 
 export default function NettoyagePage() {
   const firestore = useFirestore();
@@ -97,26 +119,21 @@ export default function NettoyagePage() {
     refetch();
   };
 
-  const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleFormSubmit = async (data: z.infer<typeof ficheNettoyageSchema>) => {
     if (!firestore || !selectedConvention || !user?.email) return;
-    
-    const formData = new FormData(event.currentTarget);
-    const data = {
-      date: formData.get('date') as string,
-      typeTravaux: formData.get('typeTravaux') as string,
-      surface: parseFloat(formData.get('surface') as string),
-      volumeDebritM3: parseFloat(formData.get('volumeDebritM3') as string),
-      observations: formData.get('observations') as string,
-      recordedBy: user.email,
-      conventionId: selectedConvention.id,
+
+    const finalData = {
+        ...data,
+        recordedBy: user.email,
+        conventionId: selectedConvention.id,
+        materiels: data.materiels || [],
     };
     
     if (currentFiche) { // Update
-      await updateDoc(doc(firestore, 'conventions', selectedConvention.id, 'nettoyage', currentFiche.id), data);
+      await updateDoc(doc(firestore, 'conventions', selectedConvention.id, 'nettoyage', currentFiche.id), finalData);
       toast({ title: "Fiche mise à jour" });
     } else { // Add
-      await addDoc(collection(firestore, 'conventions', selectedConvention.id, 'nettoyage'), data);
+      await addDoc(collection(firestore, 'conventions', selectedConvention.id, 'nettoyage'), finalData);
       toast({ title: "Fiche ajoutée" });
     }
     setDialogOpen(false);
@@ -171,8 +188,7 @@ export default function NettoyagePage() {
               <TableRow>
                 <TableHead>Date</TableHead>
                 <TableHead>Type de Travaux</TableHead>
-                <TableHead>Surface (ha)</TableHead>
-                <TableHead>Volume Débris (m³)</TableHead>
+                <TableHead>Détails</TableHead>
                 <TableHead>Observations</TableHead>
                 {canManageFiches && <TableHead>Actions</TableHead>}
               </TableRow>
@@ -183,8 +199,20 @@ export default function NettoyagePage() {
                   <TableRow key={fiche.id}>
                     <TableCell>{fiche.date}</TableCell>
                     <TableCell>{fiche.typeTravaux}</TableCell>
-                    <TableCell>{fiche.surface}</TableCell>
-                    <TableCell>{fiche.volumeDebritM3}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-2">
+                        <p><strong>Surface:</strong> {fiche.surface} ha</p>
+                        <p><strong>Débris:</strong> {fiche.volumeDebritM3} m³</p>
+                        <p><strong>Ouvriers:</strong> {fiche.nombreOuvriers}</p>
+                        <p><strong>Bûcherons:</strong> {fiche.nombreBucherons}</p>
+                        {fiche.materiels && fiche.materiels.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            <strong>Matériel:</strong>
+                            {fiche.materiels.map((m, i) => <Badge key={i} variant="secondary">{m.type}: {m.nombre}</Badge>)}
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell>{fiche.observations}</TableCell>
                     {canManageFiches && (
                       <TableCell>
@@ -198,7 +226,7 @@ export default function NettoyagePage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={canManageFiches ? 6 : 5} className="text-center">
+                  <TableCell colSpan={canManageFiches ? 5 : 4} className="text-center">
                     {selectedConvention ? "Aucune fiche de nettoyage pour cette convention." : "Veuillez sélectionner une convention."}
                   </TableCell>
                 </TableRow>
@@ -209,44 +237,15 @@ export default function NettoyagePage() {
       </Card>
 
       {/* Add/Edit Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{currentFiche ? "Modifier" : "Nouvelle"} Fiche de Nettoyage</DialogTitle>
-            <DialogDescription>Remplissez les détails pour la convention "{selectedConvention?.name}".</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleFormSubmit} className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                    <Label htmlFor="date">Date</Label>
-                    <Input id="date" name="date" type="date" defaultValue={currentFiche?.date} required />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="typeTravaux">Type de Travaux</Label>
-                    <Input id="typeTravaux" name="typeTravaux" defaultValue={currentFiche?.typeTravaux} placeholder="Ex: Débroussaillage, brûlage..." required />
-                </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                    <Label htmlFor="surface">Surface (ha)</Label>
-                    <Input id="surface" name="surface" type="number" step="0.01" defaultValue={currentFiche?.surface ?? ''} required />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="volumeDebritM3">Volume Débris (m³)</Label>
-                    <Input id="volumeDebritM3" name="volumeDebritM3" type="number" step="0.01" defaultValue={currentFiche?.volumeDebritM3 ?? ''} required />
-                </div>
-            </div>
-            <div className="space-y-2">
-                <Label htmlFor="observations">Observations</Label>
-                <Textarea id="observations" name="observations" defaultValue={currentFiche?.observations} placeholder="Notes additionnelles..." />
-            </div>
-            <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Annuler</Button>
-                <Button type="submit">Enregistrer</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {dialogOpen && (
+        <FicheNettoyageForm
+          isOpen={dialogOpen}
+          onClose={() => setDialogOpen(false)}
+          onSubmit={handleFormSubmit}
+          fiche={currentFiche}
+          conventionName={selectedConvention?.name}
+        />
+      )}
       
       {/* Delete Dialog */}
       <Dialog open={deleteDialog} onOpenChange={setDeleteDialog}>
@@ -263,4 +262,133 @@ export default function NettoyagePage() {
       </Dialog>
     </div>
   );
+}
+
+
+// Form Component
+function FicheNettoyageForm({ isOpen, onClose, onSubmit, fiche, conventionName }: {
+  isOpen: boolean,
+  onClose: () => void,
+  onSubmit: (data: z.infer<typeof ficheNettoyageSchema>) => void,
+  fiche: FicheNettoyage | null,
+  conventionName?: string,
+}) {
+
+  const form = useForm<z.infer<typeof ficheNettoyageSchema>>({
+    resolver: zodResolver(ficheNettoyageSchema),
+    defaultValues: {
+      date: fiche?.date || "",
+      typeTravaux: fiche?.typeTravaux || "",
+      surface: fiche?.surface || 0,
+      volumeDebritM3: fiche?.volumeDebritM3 || 0,
+      observations: fiche?.observations || "",
+      nombreOuvriers: fiche?.nombreOuvriers || 0,
+      nombreBucherons: fiche?.nombreBucherons || 0,
+      materiels: fiche?.materiels || [],
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "materiels",
+  });
+
+  const materielOptions = ["Tracteur", "Camion", "Case"];
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{fiche ? "Modifier" : "Nouvelle"} Fiche de Nettoyage</DialogTitle>
+            <DialogDescription>Remplissez les détails pour la convention "{conventionName}".</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="date">Date</Label>
+                    <Input id="date" type="date" {...form.register("date")} />
+                    {form.formState.errors.date && <p className="text-destructive text-xs">{form.formState.errors.date.message}</p>}
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="typeTravaux">Type de Travaux</Label>
+                    <Input id="typeTravaux" placeholder="Ex: Débroussaillage..." {...form.register("typeTravaux")} />
+                     {form.formState.errors.typeTravaux && <p className="text-destructive text-xs">{form.formState.errors.typeTravaux.message}</p>}
+                </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="surface">Surface (ha)</Label>
+                    <Input id="surface" type="number" step="0.01" {...form.register("surface")} />
+                    {form.formState.errors.surface && <p className="text-destructive text-xs">{form.formState.errors.surface.message}</p>}
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="volumeDebritM3">Volume Débris (m³)</Label>
+                    <Input id="volumeDebritM3" type="number" step="0.01" {...form.register("volumeDebritM3")} />
+                    {form.formState.errors.volumeDebritM3 && <p className="text-destructive text-xs">{form.formState.errors.volumeDebritM3.message}</p>}
+                </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="nombreOuvriers">Nombre d'ouvriers</Label>
+                    <Input id="nombreOuvriers" type="number" {...form.register("nombreOuvriers")} />
+                    {form.formState.errors.nombreOuvriers && <p className="text-destructive text-xs">{form.formState.errors.nombreOuvriers.message}</p>}
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="nombreBucherons">Nombre de bûcherons</Label>
+                    <Input id="nombreBucherons" type="number" {...form.register("nombreBucherons")} />
+                    {form.formState.errors.nombreBucherons && <p className="text-destructive text-xs">{form.formState.errors.nombreBucherons.message}</p>}
+                </div>
+            </div>
+
+            <div className="space-y-2">
+                <Label>Observations</Label>
+                <Textarea id="observations" placeholder="Notes additionnelles..." {...form.register("observations")} />
+            </div>
+
+            <div className="space-y-4 pt-4 border-t">
+                <Label>Matériel Utilisé</Label>
+                <ScrollArea className="max-h-40">
+                  {fields.map((field, index) => (
+                    <div key={field.id} className="flex items-center gap-2 mb-2 p-2 border rounded-md">
+                      <div className="flex-1 space-y-2">
+                          <Label htmlFor={`materiels.${index}.type`}>Type</Label>
+                           <Controller
+                              control={form.control}
+                              name={`materiels.${index}.type`}
+                              render={({ field }) => (
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <SelectTrigger><SelectValue placeholder="Choisir un type..." /></SelectTrigger>
+                                    <SelectContent>
+                                        {materielOptions.map(opt => <SelectItem key={opt} value={opt}>{opt}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                              )}
+                            />
+                      </div>
+                      <div className="flex-1 space-y-2">
+                          <Label htmlFor={`materiels.${index}.nombre`}>Nombre</Label>
+                          <Input
+                              type="number"
+                              {...form.register(`materiels.${index}.nombre`, { valueAsNumber: true })}
+                          />
+                      </div>
+                      <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="self-end">
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  ))}
+                </ScrollArea>
+                <Button type="button" variant="outline" size="sm" onClick={() => append({ type: '', nombre: 1 })}>
+                  <PlusCircle className="h-4 w-4 mr-2" /> Ajouter du matériel
+                </Button>
+            </div>
+
+            <DialogFooter>
+                <Button type="button" variant="outline" onClick={onClose}>Annuler</Button>
+                <Button type="submit">Enregistrer</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+  )
 }

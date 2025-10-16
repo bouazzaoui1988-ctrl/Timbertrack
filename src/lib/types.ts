@@ -45,6 +45,11 @@ export type FicheNavette = {
   recordedBy: string;
 };
 
+export type MaterielNettoyage = {
+  type: string;
+  nombre: number;
+};
+
 export type FicheNettoyage = {
   id: string;
   conventionId: string;
@@ -54,7 +59,10 @@ export type FicheNettoyage = {
   volumeDebritM3: number; // in cubic meters
   observations: string;
   recordedBy: string;
-}
+  nombreOuvriers: number;
+  nombreBucherons: number;
+  materiels: MaterielNettoyage[];
+};
 
 
 export type Exploitant = {
