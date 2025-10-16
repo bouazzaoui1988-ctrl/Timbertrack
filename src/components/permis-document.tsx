@@ -1,7 +1,7 @@
 
 "use client"
 
-import type { Convention, Exploitant, Lot, Paiement, Permis } from "@/lib/types"
+import type { Convention, Exploitant, Lot, Paiement, Permis, Avenant } from "@/lib/types"
 
 interface PermisDocumentProps {
     permis: Permis | null;
@@ -9,6 +9,7 @@ interface PermisDocumentProps {
     exploitant?: Exploitant | null;
     lots: Lot[];
     paiement?: Paiement | null;
+    avenants?: Avenant[];
     circonscriptionUtilisateur?: string;
 }
 
@@ -18,7 +19,7 @@ const circonscriptionArabicNames: { [key: string]: string } = {
     "Sidi Bel Abbes": "سيدي بلعباس",
 };
 
-export function PermisDocument({ permis, convention, exploitant, lots, paiement, circonscriptionUtilisateur }: PermisDocumentProps) {
+export function PermisDocument({ permis, convention, exploitant, lots, paiement, avenants, circonscriptionUtilisateur }: PermisDocumentProps) {
     if (!permis || !convention) {
         return <div className="py-10 text-center">Données du permis ou de la convention manquantes.</div>
     }
@@ -87,9 +88,12 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
     return words.trim().replace(/\s+/g, ' ');
 }
 
+    const totalDelaiProlongation = (avenants || []).reduce((total, av) => total + av.delai, 0);
+    const delaiTotal = (convention.delaiInitial || 0) + totalDelaiProlongation;
+
     const conventionStartDate = new Date(convention.dateLancement);
     const finTravauxDate = new Date(conventionStartDate);
-    finTravauxDate.setDate(finTravauxDate.getDate() + (convention.delaiInitial || 0));
+    finTravauxDate.setDate(finTravauxDate.getDate() + delaiTotal);
 
     const allLotsInPermis = [...new Set(permis.detailsLots.map(dl => getLotDetails(dl.lotId)))];
     
@@ -232,6 +236,14 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
                             <p className="flex justify-between"><span>{convention.delaiInitial}</span><span className="underline">المدة (عدد الأيام)</span></p>
                             <p className="flex justify-between"><span>{formatDate(finTravauxDate.toISOString())}</span><span className="underline">نهاية الأشغال</span></p>
                         </div>
+                         {(avenants && avenants.length > 0) && (
+                            <div className="border-2 border-black p-2 mt-4 space-y-1 text-right font-[Calibri] text-red-600">
+                                <p className="font-bold underline text-center">معلومات التمديد</p>
+                                <p className="flex justify-between"><span>{totalDelaiProlongation} jours</span><span>مجموع أيام التمديد</span></p>
+                                <p className="flex justify-between"><span>{delaiTotal} jours</span><span>المدة الإجمالية الجديدة</span></p>
+                                <p className="flex justify-between"><span>{formatDate(finTravauxDate.toISOString())}</span><span>تاريخ نهاية الأشغال الجديد</span></p>
+                            </div>
+                        )}
                     </div>
                     
                    

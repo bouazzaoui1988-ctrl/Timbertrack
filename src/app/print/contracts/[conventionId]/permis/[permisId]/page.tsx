@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from "@/firebase"
 import { doc, collection } from "firebase/firestore"
-import type { Convention, Exploitant, Lot, Paiement, Permis } from "@/lib/types"
+import type { Convention, Exploitant, Lot, Paiement, Permis, Avenant } from "@/lib/types"
 import { LoaderCircle, Printer } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PermisDocument } from "@/components/permis-document"
@@ -42,6 +42,11 @@ export default function PermisPrintPage({ params }: { params: { conventionId: st
         (firestore && permis) ? doc(firestore, 'conventions', conventionId, 'paiements', permis.paiementId) : null,
     [firestore, conventionId, permis])
     const { data: paiement, isLoading: isLoadingPaiement } = useDoc<Paiement>(paiementRef)
+
+    const avenantsRef = useMemoFirebase(() => 
+        firestore && conventionId ? collection(firestore, 'conventions', conventionId, 'avenants') : null,
+    [firestore, conventionId])
+    const { data: avenants, isLoading: isLoadingAvenants } = useCollection<Avenant>(avenantsRef)
     
     // Redirect if not authenticated
     React.useEffect(() => {
@@ -50,7 +55,7 @@ export default function PermisPrintPage({ params }: { params: { conventionId: st
         }
     }, [isAuthLoading, user, router]);
 
-    const isLoading = isAuthLoading || isLoadingConvention || isLoadingPermis || isLoadingExploitant || isLoadingLots || isLoadingPaiement;
+    const isLoading = isAuthLoading || isLoadingConvention || isLoadingPermis || isLoadingExploitant || isLoadingLots || isLoadingPaiement || isLoadingAvenants;
 
     if (!isClient || isLoading || !user) {
         return (
@@ -83,6 +88,7 @@ export default function PermisPrintPage({ params }: { params: { conventionId: st
                     exploitant={exploitant}
                     lots={lots || []}
                     paiement={paiement}
+                    avenants={avenants || []}
                     circonscriptionUtilisateur={profile?.circonscriptionName}
                 />
             </main>
