@@ -99,6 +99,10 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
     
     const lieuFr = circonscriptionUtilisateur || "Sidi Bel Abbès";
     const lieuAr = circonscriptionArabicNames[lieuFr] || "سيدي بلعباس";
+    
+    const latestAvenant = (avenants && avenants.length > 0)
+        ? [...avenants].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
+        : null;
 
     return (
         <div className="bg-white text-black p-4 printable-area max-w-4xl mx-auto font-[Garamond] text-[11pt]">
@@ -239,6 +243,12 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
                          {(avenants && avenants.length > 0) && (
                             <div className="border-2 border-black p-2 mt-4 space-y-1 text-right font-[Calibri] text-red-600">
                                 <p className="font-bold underline text-center">معلومات التمديد</p>
+                                {latestAvenant && (
+                                    <>
+                                        <p className="flex justify-between"><span>{latestAvenant.numero}</span><span className="underline">رقم الملحق</span></p>
+                                        <p className="flex justify-between"><span>{formatDate(latestAvenant.date)}</span><span className="underline">تاريخ الملحق</span></p>
+                                    </>
+                                )}
                                 <p className="flex justify-between"><span>{totalDelaiProlongation} jours</span><span>مجموع أيام التمديد</span></p>
                                 <p className="flex justify-between"><span>{delaiTotal} jours</span><span>المدة الإجمالية الجديدة</span></p>
                                 <p className="flex justify-between"><span>{formatDate(finTravauxDate.toISOString())}</span><span>تاريخ نهاية الأشغال الجديد</span></p>
