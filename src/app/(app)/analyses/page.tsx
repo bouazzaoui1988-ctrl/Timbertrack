@@ -87,7 +87,7 @@ export default function AnalysesPage() {
                     const paiements = paiementsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Paiement)));
                     setAllPaiements(paiements);
 
-                    const fichesNettoyage = nettoyageSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as FicheNettoyage)));
+                    const fichesNettoyage = nettoyageSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as FicheNettoyage))).filter(f => visibleLotIds.has(f.lotId));
                     setAllFichesNettoyage(fichesNettoyage);
                 }
             } catch (error) {
@@ -158,6 +158,7 @@ export default function AnalysesPage() {
                  <CleaningReport
                     conventions={conventions}
                     exploitants={exploitants}
+                    allLots={allLots}
                     allFichesNettoyage={allFichesNettoyage}
                     circonscriptionName={profile?.circonscriptionName}
                 />

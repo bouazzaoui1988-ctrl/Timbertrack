@@ -53,6 +53,7 @@ export type MaterielNettoyage = {
 export type FicheNettoyage = {
   id: string;
   conventionId: string;
+  lotId: string;
   date: string;
   typeTravaux: string;
   surface: number; // in hectares
@@ -188,6 +189,7 @@ export type ShuttleSheetReportData = {
 export interface CleaningFiche extends FicheNettoyage {
     conventionName: string;
     exploitantName: string;
+    lotNumero: string;
 }
 
 export type CleaningReportData = {

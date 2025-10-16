@@ -32,6 +32,7 @@ export function CleaningReportDocument({ period, fiches, totals, circonscription
                      <div className="font-medium">{fiche.conventionName}</div>
                      <div className="text-xs">{fiche.exploitantName}</div>
                 </td>
+                <td className="p-2">{fiche.lotNumero}</td>
                 <td className="p-2">{formatDate(fiche.date)}</td>
                 <td className="p-2 text-left">{fiche.typeTravaux}</td>
                 <td className="p-2">{fiche.surface.toFixed(2)}</td>
@@ -71,6 +72,7 @@ export function CleaningReportDocument({ period, fiches, totals, circonscription
                 <thead className="font-bold text-center align-middle bg-gray-100">
                     <tr className="border-b-2 border-gray-400">
                         <td className="p-2">الصفقة / المستغل<br/>Convention / Exploitant</td>
+                        <td className="p-2">القطعة<br/>Lot</td>
                         <td className="p-2">تاريخ<br/>Date</td>
                         <td className="p-2">طبيعة الأشغال<br/>Type Travaux</td>
                         <td className="p-2">المساحة (هكتار)<br/>Surface (ha)</td>
@@ -86,7 +88,7 @@ export function CleaningReportDocument({ period, fiches, totals, circonscription
                 </tbody>
                 <tfoot className="font-bold text-center text-sm bg-gray-100">
                     <tr className="border-t-2 border-gray-400">
-                        <td colSpan={3} className="p-2">المجموع<br/>Total</td>
+                        <td colSpan={4} className="p-2">المجموع<br/>Total</td>
                         <td className="p-2">{totals.surface.toFixed(2)}</td>
                         <td className="p-2">{totals.volumeDebritM3.toFixed(2)}</td>
                         <td className="p-2">{totals.nombreOuvriers}</td>

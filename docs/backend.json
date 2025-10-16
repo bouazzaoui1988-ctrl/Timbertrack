@@ -54,6 +54,7 @@
       "description": "Represents a record of cleaning work on an exploited plot.",
       "properties": {
         "date": { "type": "string", "format": "date" },
+        "lotId": { "type": "string", "description": "ID of the lot being cleaned." },
         "typeTravaux": { "type": "string", "description": "Type of cleaning work performed." },
         "surface": { "type": "number", "description": "Surface area cleaned, in hectares." },
         "volumeDebritM3": { "type": "number", "description": "Volume of debris cleared, in cubic meters." },
@@ -67,7 +68,7 @@
           "description": "List of equipment used."
         }
       },
-      "required": ["date", "typeTravaux", "surface", "volumeDebritM3", "recordedBy", "nombreOuvriers", "nombreBucherons", "materiels"]
+      "required": ["date", "lotId", "typeTravaux", "surface", "volumeDebritM3", "recordedBy", "nombreOuvriers", "nombreBucherons", "materiels"]
     },
     "FicheNavetteIndex": {
       "title": "FicheNavetteIndex",

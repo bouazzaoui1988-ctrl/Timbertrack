@@ -42,7 +42,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc, addDoc, updateDoc, deleteDoc, query, where } from "firebase/firestore";
-import type { Convention, FicheNettoyage, MaterielNettoyage } from "@/lib/types";
+import type { Convention, FicheNettoyage, MaterielNettoyage, Lot } from "@/lib/types";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -54,6 +54,7 @@ const materielSchema = z.object({
 
 const ficheNettoyageSchema = z.object({
   date: z.string().min(1, "La date est requise."),
+  lotId: z.string().min(1, "Le lot est requis."),
   typeTravaux: z.string().min(1, "Le type de travaux est requis."),
   surface: z.coerce.number().min(0, "La surface ne peut être négative."),
   volumeDebritM3: z.coerce.number().min(0, "Le volume ne peut être négatif."),
@@ -91,6 +92,12 @@ export default function NettoyagePage() {
   }, [firestore, profile, isUserLoading]);
 
   const { data: conventions } = useCollection<Convention>(conventionsQuery);
+  
+  const lotsQuery = useMemoFirebase(() => 
+    firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'lots')) : null,
+    [firestore, selectedConvention]
+  );
+  const { data: lots } = useCollection<Lot>(lotsQuery);
 
   const nettoyageQuery = useMemoFirebase(() => 
     firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'nettoyage')) : null,
@@ -99,6 +106,10 @@ export default function NettoyagePage() {
   const { data: fichesNettoyage, refetch } = useCollection<FicheNettoyage>(nettoyageQuery);
 
   const canManageFiches = profile?.role === 'admin' || profile?.role === 'chefCirconscription';
+
+  const getLotNumero = (lotId: string) => {
+    return lots?.find(l => l.id === lotId)?.numero || 'Inconnu';
+  }
 
   const handleOpenDialog = (fiche?: FicheNettoyage) => {
     setCurrentFiche(fiche || null);
@@ -254,6 +265,7 @@ export default function NettoyagePage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
+                <TableHead>Lot</TableHead>
                 <TableHead>Type de Travaux</TableHead>
                 <TableHead>Détails</TableHead>
                 <TableHead>Observations</TableHead>
@@ -265,6 +277,7 @@ export default function NettoyagePage() {
                 fichesNettoyage.map((fiche) => (
                   <TableRow key={fiche.id}>
                     <TableCell>{fiche.date}</TableCell>
+                    <TableCell><Badge variant="outline">{getLotNumero(fiche.lotId)}</Badge></TableCell>
                     <TableCell>{fiche.typeTravaux}</TableCell>
                     <TableCell>
                       <div className="flex flex-col gap-2">
@@ -293,7 +306,7 @@ export default function NettoyagePage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={canManageFiches ? 5 : 4} className="text-center">
+                  <TableCell colSpan={canManageFiches ? 6 : 5} className="text-center">
                     {selectedConvention ? "Aucune fiche de nettoyage pour cette convention." : "Veuillez sélectionner une convention."}
                   </TableCell>
                 </TableRow>
@@ -311,6 +324,7 @@ export default function NettoyagePage() {
           onSubmit={handleFormSubmit}
           fiche={currentFiche}
           conventionName={selectedConvention?.name}
+          lots={lots || []}
         />
       )}
       
@@ -333,18 +347,20 @@ export default function NettoyagePage() {
 
 
 // Form Component
-function FicheNettoyageForm({ isOpen, onClose, onSubmit, fiche, conventionName }: {
+function FicheNettoyageForm({ isOpen, onClose, onSubmit, fiche, conventionName, lots }: {
   isOpen: boolean,
   onClose: () => void,
   onSubmit: (data: z.infer<typeof ficheNettoyageSchema>) => void,
   fiche: FicheNettoyage | null,
   conventionName?: string,
+  lots: Lot[],
 }) {
 
   const form = useForm<z.infer<typeof ficheNettoyageSchema>>({
     resolver: zodResolver(ficheNettoyageSchema),
     defaultValues: {
       date: fiche?.date || "",
+      lotId: fiche?.lotId || "",
       typeTravaux: fiche?.typeTravaux || "",
       surface: fiche?.surface || 0,
       volumeDebritM3: fiche?.volumeDebritM3 || 0,
@@ -376,11 +392,27 @@ function FicheNettoyageForm({ isOpen, onClose, onSubmit, fiche, conventionName }
                     <Input id="date" type="date" {...form.register("date")} />
                     {form.formState.errors.date && <p className="text-destructive text-xs">{form.formState.errors.date.message}</p>}
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="typeTravaux">Type de Travaux</Label>
-                    <Input id="typeTravaux" placeholder="Ex: Débroussaillage..." {...form.register("typeTravaux")} />
-                     {form.formState.errors.typeTravaux && <p className="text-destructive text-xs">{form.formState.errors.typeTravaux.message}</p>}
+                 <div className="space-y-2">
+                    <Label htmlFor="lotId">Lot</Label>
+                    <Controller
+                      control={form.control}
+                      name="lotId"
+                      render={({ field }) => (
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <SelectTrigger><SelectValue placeholder="Choisir un lot..." /></SelectTrigger>
+                            <SelectContent>
+                                {lots.map(l => <SelectItem key={l.id} value={l.id}>{l.numero}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                      )}
+                    />
+                     {form.formState.errors.lotId && <p className="text-destructive text-xs">{form.formState.errors.lotId.message}</p>}
                 </div>
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="typeTravaux">Type de Travaux</Label>
+                <Input id="typeTravaux" placeholder="Ex: Débroussaillage..." {...form.register("typeTravaux")} />
+                 {form.formState.errors.typeTravaux && <p className="text-destructive text-xs">{form.formState.errors.typeTravaux.message}</p>}
             </div>
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">

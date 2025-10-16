@@ -6,7 +6,7 @@ import { startOfWeek, endOfWeek, format, getWeek, getYear, startOfYear, addWeeks
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import type { Convention, Exploitant, FicheNettoyage, CleaningReportData, CleaningFiche } from "@/lib/types";
+import type { Convention, Exploitant, FicheNettoyage, CleaningReportData, CleaningFiche, Lot } from "@/lib/types";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Printer } from "lucide-react";
@@ -26,10 +26,11 @@ const quarters = [
     { value: "3", label: "3ème Trimestre (Juil-Sept)" }, { value: "4", label: "4ème Trimestre (Oct-Déc)" }
 ];
 
-export function CleaningReport({ conventions, exploitants, allFichesNettoyage, circonscriptionName }: {
+export function CleaningReport({ conventions, exploitants, allFichesNettoyage, allLots, circonscriptionName }: {
     conventions: Convention[],
     exploitants: Exploitant[],
     allFichesNettoyage: FicheNettoyage[],
+    allLots: Lot[],
     circonscriptionName?: string,
 }) {
     const router = useRouter();
@@ -78,10 +79,12 @@ export function CleaningReport({ conventions, exploitants, allFichesNettoyage, c
         const fichesWithDetails = allFichesNettoyage.map(fiche => {
             const convention = conventions.find(c => c.id === fiche.conventionId);
             const exploitant = exploitants.find(e => e.id === convention?.exploitantId);
+            const lot = allLots.find(l => l.id === fiche.lotId);
             return {
                 ...fiche,
                 conventionName: convention?.name || 'Inconnue',
                 exploitantName: exploitant?.name || 'Inconnu',
+                lotNumero: lot?.numero || 'Inconnu',
             } as CleaningFiche;
         });
 
