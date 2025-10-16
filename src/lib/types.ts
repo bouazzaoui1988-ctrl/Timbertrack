@@ -184,3 +184,20 @@ export type ShuttleSheetReportData = {
     totals: Omit<AggregatedVolume, 'lotId' | 'lotNumero' | 'lotForet' | 'conventionName' | 'conventionDate' | 'espece'>;
     circonscriptionName?: string;
 }
+
+export interface CleaningFiche extends FicheNettoyage {
+    conventionName: string;
+    exploitantName: string;
+}
+
+export type CleaningReportData = {
+    period: string;
+    fiches: CleaningFiche[];
+    totals: {
+        surface: number;
+        volumeDebritM3: number;
+        nombreOuvriers: number;
+        nombreBucherons: number;
+    };
+    circonscriptionName?: string;
+};

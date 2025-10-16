@@ -3,12 +3,13 @@
 import * as React from "react";
 import { useFirestore, useUser } from "@/firebase";
 import { collection, getDocs, query, where } from "firebase/firestore";
-import type { Convention, Exploitant, FicheNavette, Lot, Paiement } from "@/lib/types";
+import type { Convention, Exploitant, FicheNavette, Lot, Paiement, FicheNettoyage } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ExploitationReport } from "./components/exploitation-report";
 import { LoaderCircle } from "lucide-react";
 import { ShuttleSheetReport } from "./components/shuttle-sheet-report";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CleaningReport } from "./components/cleaning-report";
 
 
 export default function AnalysesPage() {
@@ -21,6 +22,8 @@ export default function AnalysesPage() {
     const [allFiches, setAllFiches] = React.useState<FicheNavette[]>([]);
     const [allLots, setAllLots] = React.useState<Lot[]>([]);
     const [allPaiements, setAllPaiements] = React.useState<Paiement[]>([]);
+    const [allFichesNettoyage, setAllFichesNettoyage] = React.useState<FicheNettoyage[]>([]);
+
 
     React.useEffect(() => {
         const fetchAllData = async () => {
@@ -53,11 +56,13 @@ export default function AnalysesPage() {
                      const fichesPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'realisations'))));
                      const lotsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'lots'))));
                      const paiementsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'paiements'))));
+                     const nettoyagePromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'nettoyage'))));
                     
-                     const [fichesSnapshots, lotsSnapshots, paiementsSnapshots] = await Promise.all([
+                     const [fichesSnapshots, lotsSnapshots, paiementsSnapshots, nettoyageSnapshots] = await Promise.all([
                         Promise.all(fichesPromises),
                         Promise.all(lotsPromises),
                         Promise.all(paiementsPromises),
+                        Promise.all(nettoyagePromises),
                      ]);
 
                     let lotsData = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
@@ -81,6 +86,9 @@ export default function AnalysesPage() {
                     
                     const paiements = paiementsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Paiement)));
                     setAllPaiements(paiements);
+
+                    const fichesNettoyage = nettoyageSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as FicheNettoyage)));
+                    setAllFichesNettoyage(fichesNettoyage);
                 }
             } catch (error) {
                 console.error("Failed to fetch analyses data:", error);
@@ -125,6 +133,7 @@ export default function AnalysesPage() {
             <TabsList>
                 <TabsTrigger value="exploitation">Bilan d'Exploitation</TabsTrigger>
                 <TabsTrigger value="navette">Bilan Fiches Navettes</TabsTrigger>
+                <TabsTrigger value="nettoyage">Bilan Nettoyage</TabsTrigger>
             </TabsList>
             <TabsContent value="exploitation">
                 <ExploitationReport 
@@ -142,6 +151,14 @@ export default function AnalysesPage() {
                     exploitants={exploitants}
                     allLots={allLots}
                     allFiches={allFiches}
+                    circonscriptionName={profile?.circonscriptionName}
+                />
+            </TabsContent>
+            <TabsContent value="nettoyage">
+                 <CleaningReport
+                    conventions={conventions}
+                    exploitants={exploitants}
+                    allFichesNettoyage={allFichesNettoyage}
                     circonscriptionName={profile?.circonscriptionName}
                 />
             </TabsContent>
