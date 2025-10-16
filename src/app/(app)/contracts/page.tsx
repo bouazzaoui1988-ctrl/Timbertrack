@@ -1272,10 +1272,22 @@ function DelaiTab({ convention, avenants, canManage, onAdd, onEdit, onDelete }: 
   const formatDate = (date: string | Date) => new Date(date).toLocaleDateString('fr-CA');
 
   const dateCloture = React.useMemo(() => {
-    const startDate = new Date(dateLancement);
-    startDate.setDate(startDate.getDate() + delaiTotal);
-    return startDate;
-  }, [dateLancement, delaiTotal]);
+    // Sort avenants by date to find the most recent one
+    const sortedAvenants = [...avenants].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    const latestAvenant = sortedAvenants[0];
+
+    if (latestAvenant) {
+        // If there's an amendment, calculate from its date
+        const startDate = new Date(latestAvenant.date);
+        startDate.setDate(startDate.getDate() + latestAvenant.delai);
+        return startDate;
+    } else {
+        // Otherwise, calculate from the initial launch date
+        const startDate = new Date(dateLancement);
+        startDate.setDate(startDate.getDate() + delaiInitial);
+        return startDate;
+    }
+  }, [dateLancement, delaiInitial, avenants]);
 
 
   return (
@@ -1537,3 +1549,4 @@ function PermisForm({
     
 
     
+
