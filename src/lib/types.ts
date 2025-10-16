@@ -1,5 +1,6 @@
 
 
+
 export type UserRole = 'admin' | 'chefService' | 'chefCirconscription';
 
 export type UserProfile = {
@@ -97,6 +98,15 @@ export type Convention = {
   dateLancement: string;
   montant: number;
   delaiInitial: number;
+};
+
+export type Avenant = {
+  id: string;
+  conventionId?: string;
+  numero: string;
+  date: string;
+  delai: number;
+  observation: string;
 };
 
 export type Paiement = {

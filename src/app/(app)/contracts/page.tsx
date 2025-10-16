@@ -2,7 +2,7 @@
 "use client"
 
 import * as React from "react"
-import { PlusCircle, ChevronsUpDown, Pencil, Trash2, ChevronDown, ChevronRight, Printer } from "lucide-react"
+import { PlusCircle, ChevronsUpDown, Pencil, Trash2, ChevronDown, ChevronRight, Printer, CalendarDays } from "lucide-react"
 import {
   Card,
   CardContent,
@@ -38,7 +38,7 @@ import {
   TableRow,
   TableFooter
 } from "@/components/ui/table"
-import type { Convention, Exploitant, Lot, Paiement, Permis, PermisLotDetail, Circonscription } from "@/lib/types"
+import type { Convention, Exploitant, Lot, Paiement, Permis, PermisLotDetail, Circonscription, Avenant } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase"
@@ -49,6 +49,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { LoaderCircle } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { Textarea } from "@/components/ui/textarea"
 
 
 export default function ContractsPage() {
@@ -113,6 +114,12 @@ export default function ContractsPage() {
   , [firestore, selectedConvention])
   const { data: permis } = useCollection<Permis>(permisQuery)
 
+  const avenantsQuery = useMemoFirebase(() =>
+    firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'avenants')) : null,
+    [firestore, selectedConvention]
+  );
+  const { data: avenants } = useCollection<Avenant>(avenantsQuery);
+
   const { toast } = useToast()
 
   const [dialogs, setDialogs] = React.useState({
@@ -128,11 +135,15 @@ export default function ContractsPage() {
     addPermis: false,
     editPermis: false,
     deletePermis: false,
+    addAvenant: false,
+    editAvenant: false,
+    deleteAvenant: false,
   })
   const [currentConvention, setCurrentConvention] = React.useState<Convention | null>(null)
   const [currentLot, setCurrentLot] = React.useState<Lot | null>(null)
   const [currentPaiement, setCurrentPaiement] = React.useState<Paiement | null>(null)
   const [currentPermis, setCurrentPermis] = React.useState<Permis | null>(null)
+  const [currentAvenant, setCurrentAvenant] = React.useState<Avenant | null>(null);
 
   const isAdmin = profile?.role === 'admin';
   const isChefService = profile?.role === 'chefService';
@@ -142,6 +153,8 @@ export default function ContractsPage() {
   const canManageLots = isAdmin || isChefService;
   const canManagePaiements = isAdmin || isChefCirconscription;
   const canManagePermis = isAdmin || isChefCirconscription;
+  const canManageAvenants = isAdmin || isChefService;
+
 
   const getExploitantName = (exploitantId: string) => {
     return exploitants?.find((e) => e.id === exploitantId)?.name || "Inconnu"
@@ -187,20 +200,12 @@ export default function ContractsPage() {
     try {
       const batch = writeBatch(firestore)
       
-      const lotsQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'lots')));
-      lotsQuerySnapshot.forEach((lotDoc) => {
-        batch.delete(lotDoc.ref);
-      });
-
-      const paiementsQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'paiements')));
-      paiementsQuerySnapshot.forEach((paiementDoc) => {
-        batch.delete(paiementDoc.ref);
-      });
-
-      const permisQuerySnapshot = await getDocs(query(collection(firestore, 'conventions', currentConvention.id, 'permis')));
-      permisQuerySnapshot.forEach((permisDoc) => {
-        batch.delete(permisDoc.ref);
-      });
+      const subcollections = ['lots', 'paiements', 'permis', 'avenants'];
+      for (const sub of subcollections) {
+          const subcollectionQuery = query(collection(firestore, 'conventions', currentConvention.id, sub));
+          const subcollectionSnapshot = await getDocs(subcollectionQuery);
+          subcollectionSnapshot.forEach((doc) => batch.delete(doc.ref));
+      }
 
       const conventionRef = doc(firestore, 'conventions', currentConvention.id);
       batch.delete(conventionRef);
@@ -330,12 +335,47 @@ export default function ContractsPage() {
       router.push(`/print/contracts/${selectedConvention?.id}/permis/${permisToPrint.id}`);
   }
 
+  const handleAddOrUpdateAvenant = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedConvention || !firestore) return;
+
+    const formData = new FormData(event.currentTarget);
+    const avenantData = {
+        numero: formData.get("numero") as string,
+        date: formData.get("date") as string,
+        delai: parseInt(formData.get("delai") as string, 10),
+        observation: formData.get("observation") as string,
+    };
+
+    const avenantsColRef = collection(firestore, 'conventions', selectedConvention.id, 'avenants');
+
+    if (currentAvenant) { // Update
+        await updateDoc(doc(avenantsColRef, currentAvenant.id), avenantData);
+        toast({ title: "Avenant mis à jour" });
+        setDialogs({ ...dialogs, editAvenant: false });
+    } else { // Add
+        await addDoc(avenantsColRef, avenantData);
+        toast({ title: "Avenant ajouté" });
+        setDialogs({ ...dialogs, addAvenant: false });
+    }
+    setCurrentAvenant(null);
+  };
+
+  const handleDeleteAvenant = async () => {
+    if (!currentAvenant || !selectedConvention || !firestore) return;
+    await deleteDoc(doc(firestore, 'conventions', selectedConvention.id, 'avenants', currentAvenant.id));
+    toast({ title: "Avenant supprimé" });
+    setDialogs({ ...dialogs, deleteAvenant: false });
+    setCurrentAvenant(null);
+  };
+
 
   const openDialog = (dialog: keyof typeof dialogs, data?: any) => {
     if (dialog.includes('Convention')) setCurrentConvention(data)
     if (dialog.includes('Lot')) setCurrentLot(data)
     if (dialog.includes('Paiement')) setCurrentPaiement(data)
     if (dialog.includes('Permis')) setCurrentPermis(data)
+    if (dialog.includes('Avenant')) setCurrentAvenant(data);
     setDialogs(prev => ({ ...prev, [dialog]: true }))
   }
 
@@ -345,6 +385,7 @@ export default function ContractsPage() {
     setCurrentLot(null)
     setCurrentPaiement(null)
     setCurrentPermis(null)
+    setCurrentAvenant(null);
   }
 
   const communesForSelectedConvention = React.useMemo(() => {
@@ -654,18 +695,15 @@ export default function ContractsPage() {
               </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="delai">
-            <Card>
-              <CardHeader>
-                <CardTitle>Délai d'exploitation</CardTitle>
-                <CardDescription>
-                  Détails du délai d'exploitation pour la convention: {selectedConvention.name}.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p>Le contenu du volet du délai sera bientôt disponible.</p>
-              </CardContent>
-            </Card>
+           <TabsContent value="delai">
+              <DelaiTab 
+                convention={selectedConvention} 
+                avenants={avenants || []}
+                canManage={canManageAvenants}
+                onAdd={() => openDialog('addAvenant')}
+                onEdit={(a) => openDialog('editAvenant', a)}
+                onDelete={(a) => openDialog('deleteAvenant', a)}
+              />
           </TabsContent>
         </Tabs>
       )}
@@ -888,6 +926,56 @@ export default function ContractsPage() {
               <DialogFooter>
                   <Button variant="outline" onClick={() => closeDialog('deletePermis')}>Annuler</Button>
                   <Button variant="destructive" onClick={handleDeletePermis}>Supprimer</Button>
+              </DialogFooter>
+          </DialogContent>
+      </Dialog>
+
+      {/* Avenant Add/Edit Dialog */}
+      <Dialog open={dialogs.addAvenant || dialogs.editAvenant} onOpenChange={(isOpen) => !isOpen && closeDialog(dialogs.addAvenant ? 'addAvenant' : 'editAvenant')}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{currentAvenant ? "Modifier" : "Nouvel"} Avenant</DialogTitle>
+            <DialogDescription>Ajouter une prolongation de délai pour la convention "{selectedConvention?.name}".</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleAddOrUpdateAvenant} className="grid gap-4 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="numero">Numéro de l'avenant</Label>
+                    <Input id="numero" name="numero" defaultValue={currentAvenant?.numero} required />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="date">Date de l'avenant</Label>
+                    <Input id="date" name="date" type="date" defaultValue={currentAvenant?.date} required />
+                </div>
+              </div>
+              <div className="space-y-2">
+                  <Label htmlFor="delai">Délai de prolongation (jours)</Label>
+                  <Input id="delai" name="delai" type="number" defaultValue={currentAvenant?.delai} required />
+              </div>
+              <div className="space-y-2">
+                  <Label htmlFor="observation">Observation</Label>
+                  <Textarea id="observation" name="observation" defaultValue={currentAvenant?.observation} />
+              </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => closeDialog(dialogs.addAvenant ? 'addAvenant' : 'editAvenant')}>Annuler</Button>
+              <Button type="submit">Enregistrer</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Avenant Delete Dialog */}
+      <Dialog open={dialogs.deleteAvenant} onOpenChange={(isOpen) => !isOpen && closeDialog('deleteAvenant')}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>Supprimer l'avenant ?</DialogTitle>
+                  <DialogDescription>
+                      Cette action est irréversible. Êtes-vous sûr de vouloir supprimer l'avenant n°{currentAvenant?.numero} ?
+                  </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                  <Button variant="outline" onClick={() => closeDialog('deleteAvenant')}>Annuler</Button>
+                  <Button variant="destructive" onClick={handleDeleteAvenant}>Supprimer</Button>
               </DialogFooter>
           </DialogContent>
       </Dialog>
@@ -1166,6 +1254,118 @@ function PermisRow({ permis, lots, openDialog, canManagePermis, onPrint }: { per
       </Collapsible>
     </>
   );
+}
+
+function DelaiTab({ convention, avenants, canManage, onAdd, onEdit, onDelete }: {
+  convention: Convention;
+  avenants: Avenant[];
+  canManage: boolean;
+  onAdd: () => void;
+  onEdit: (avenant: Avenant) => void;
+  onDelete: (avenant: Avenant) => void;
+}) {
+  const { dateLancement, delaiInitial } = convention;
+
+  const totalDelaiProlongation = avenants.reduce((total, av) => total + av.delai, 0);
+  const delaiTotal = delaiInitial + totalDelaiProlongation;
+  
+  const formatDate = (date: string | Date) => new Date(date).toLocaleDateString('fr-CA');
+
+  const dateCloture = React.useMemo(() => {
+    const startDate = new Date(dateLancement);
+    startDate.setDate(startDate.getDate() + delaiTotal);
+    return startDate;
+  }, [dateLancement, delaiTotal]);
+
+
+  return (
+      <Card>
+          <CardHeader className="flex flex-row items-center">
+              <div className="grid gap-2">
+                  <CardTitle>Suivi du Délai d'Exploitation</CardTitle>
+                  <CardDescription>Détails et prolongations pour la convention: {convention.name}</CardDescription>
+              </div>
+              {canManage && (
+                <Button size="sm" className="ml-auto gap-1" onClick={onAdd}>
+                    <PlusCircle className="h-3.5 w-3.5" />
+                    Ajouter un avenant
+                </Button>
+              )}
+          </CardHeader>
+          <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                  <Card className="p-4">
+                      <CardDescription className="mb-2">Délai Initial</CardDescription>
+                      <CardTitle>{delaiInitial} jours</CardTitle>
+                  </Card>
+                   <Card className="p-4">
+                      <CardDescription className="mb-2">Prolongation Totale</CardDescription>
+                      <CardTitle>{totalDelaiProlongation} jours</CardTitle>
+                  </Card>
+                  <Card className="p-4 bg-primary/10">
+                      <CardDescription className="mb-2">Nouveau Délai Total</CardDescription>
+                      <CardTitle>{delaiTotal} jours</CardTitle>
+                  </Card>
+              </div>
+                <div className="flex items-center justify-center gap-4 text-center p-4 rounded-lg bg-muted/50">
+                    <div className="flex items-center gap-2">
+                        <CalendarDays className="h-5 w-5 text-muted-foreground" />
+                        <div>
+                            <div className="text-sm text-muted-foreground">Date de Lancement</div>
+                            <div className="font-semibold">{formatDate(dateLancement)}</div>
+                        </div>
+                    </div>
+                     <div className="text-2xl font-light text-muted-foreground">→</div>
+                     <div className="flex items-center gap-2">
+                        <CalendarDays className="h-5 w-5 text-primary" />
+                         <div>
+                            <div className="text-sm text-muted-foreground">Nouvelle Date de Clôture</div>
+                            <div className="font-semibold">{formatDate(dateCloture)}</div>
+                        </div>
+                    </div>
+                </div>
+
+              <div>
+                <h4 className="font-medium mb-2">Historique des Avenants</h4>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Numéro</TableHead>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Délai (jours)</TableHead>
+                            <TableHead>Observation</TableHead>
+                            {canManage && <TableHead className="text-right">Actions</TableHead>}
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {avenants.length > 0 ? (
+                            avenants.map(av => (
+                                <TableRow key={av.id}>
+                                    <TableCell>{av.numero}</TableCell>
+                                    <TableCell>{formatDate(av.date)}</TableCell>
+                                    <TableCell>{av.delai}</TableCell>
+                                    <TableCell>{av.observation}</TableCell>
+                                    {canManage && (
+                                      <TableCell className="text-right">
+                                          <div className="flex justify-end gap-2">
+                                              <Button variant="ghost" size="icon" onClick={() => onEdit(av)}><Pencil className="h-4 w-4" /></Button>
+                                              <Button variant="ghost" size="icon" className="text-destructive" onClick={() => onDelete(av)}><Trash2 className="h-4 w-4" /></Button>
+                                          </div>
+                                      </TableCell>
+                                    )}
+                                </TableRow>
+                            ))
+                        ) : (
+                            <TableRow>
+                                <TableCell colSpan={canManage ? 5 : 4} className="text-center">Aucun avenant pour cette convention.</TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                </Table>
+              </div>
+          </CardContent>
+      </Card>
+  )
 }
 
 

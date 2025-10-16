@@ -1,6 +1,18 @@
 
 {
   "entities": {
+    "Avenant": {
+      "title": "Avenant",
+      "type": "object",
+      "description": "Represents an amendment to extend the duration of a convention.",
+      "properties": {
+        "numero": { "type": "string", "description": "Amendment number." },
+        "date": { "type": "string", "format": "date", "description": "Date of the amendment." },
+        "delai": { "type": "number", "description": "Extension duration in days." },
+        "observation": { "type": "string", "description": "Observations or notes." }
+      },
+      "required": ["numero", "date", "delai"]
+    },
     "VolumeExploiteDetail": {
       "title": "VolumeExploiteDetail",
       "type": "object",
@@ -339,6 +351,13 @@
         "definition": {
           "schema": { "$ref": "#/backend/entities/Lot" },
           "description": "List of all lots for a specific convention."
+        }
+      },
+       {
+        "path": "/conventions/{conventionId}/avenants",
+        "definition": {
+          "schema": { "$ref": "#/backend/entities/Avenant" },
+          "description": "List of all amendments for a specific convention."
         }
       },
       {
