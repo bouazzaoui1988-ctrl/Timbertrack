@@ -38,6 +38,19 @@
       },
       "required": ["numeroFicheNavette", "date", "numeroPermisColportage", "nombreOuvriers", "destinationCamion", "typeCamion", "matriculeCamion", "volumes", "recordedBy"]
     },
+     "FicheNettoyage": {
+      "title": "FicheNettoyage",
+      "type": "object",
+      "description": "Represents a record of cleaning work on an exploited plot.",
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "typeTravaux": { "type": "string", "description": "Type of cleaning work performed." },
+        "surface": { "type": "number", "description": "Surface area cleaned, in hectares." },
+        "observations": { "type": "string", "description": "Notes or observations about the work." },
+        "recordedBy": { "type": "string", "description": "Email of the user who recorded the entry." }
+      },
+      "required": ["date", "typeTravaux", "surface", "recordedBy"]
+    },
     "FicheNavetteIndex": {
       "title": "FicheNavetteIndex",
       "type": "object",
@@ -328,6 +341,13 @@
         "definition": {
           "schema": { "$ref": "#/backend/entities/FicheNavette" },
           "description": "List of all shuttle forms (realisations) for a specific convention."
+        }
+      },
+      {
+        "path": "/conventions/{conventionId}/nettoyage",
+        "definition": {
+          "schema": { "$ref": "#/backend/entities/FicheNettoyage" },
+          "description": "List of all cleaning records for a specific convention."
         }
       },
        {

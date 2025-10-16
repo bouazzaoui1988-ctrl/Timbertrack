@@ -14,6 +14,7 @@ import {
   AreaChart,
   Users,
   Building,
+  Broom,
 } from "lucide-react"
 
 import {
@@ -46,6 +47,7 @@ const navLinks = [
     { href: "/dashboard", icon: Home, label: "Tableau de bord" },
     { href: "/contracts", icon: FileText, label: "Conventions" },
     { href: "/realisation", icon: Trees, label: "Journaux d'exploitation" },
+    { href: "/nettoyage", icon: Broom, label: "Nettoyage" },
     { href: "/analyses", icon: AreaChart, label: "Analyses" },
 ]
 
@@ -58,6 +60,7 @@ const pageTitles: { [key: string]: string } = {
     "/dashboard": "Tableau de bord",
     "/contracts": "Conventions",
     "/realisation": "Réalisation d'Exploitation",
+    "/nettoyage": "Suivi des Travaux de Nettoyage",
     "/analyses": "Analyses et Rapports",
     "/admin/circonscriptions": "Gestion des Circonscriptions",
     "/users": "Gestion des Utilisateurs",
@@ -231,5 +234,3 @@ export default function AppLayout({
     </div>
   )
 }
-
-    

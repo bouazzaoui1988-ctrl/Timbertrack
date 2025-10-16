@@ -45,6 +45,16 @@ export type FicheNavette = {
   recordedBy: string;
 };
 
+export type FicheNettoyage = {
+  id: string;
+  conventionId: string;
+  date: string;
+  typeTravaux: string;
+  surface: number; // in hectares
+  observations: string;
+  recordedBy: string;
+}
+
 
 export type Exploitant = {
   id: string;
@@ -165,5 +175,3 @@ export type ShuttleSheetReportData = {
     totals: Omit<AggregatedVolume, 'lotId' | 'lotNumero' | 'lotForet' | 'conventionName' | 'conventionDate' | 'espece'>;
     circonscriptionName?: string;
 }
-
-    
