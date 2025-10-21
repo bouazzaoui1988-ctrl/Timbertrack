@@ -66,7 +66,7 @@ export function ConventionSummary({
     const lotIds = new Set(lots.map(l => l.id));
 
     // 2. Filter permis details and fiches volumes based on the selected lots
-    const permis = allPermis.filter(p => p.conventionId === selectedConventionId && !p.isAvenant && p.type === 'Exploiter');
+    const permis = allPermis.filter(p => p.conventionId === selectedConventionId && p.type === 'Exploiter' && !p.isAvenant);
     const fiches = allFiches.filter(f => f.conventionId === selectedConventionId);
 
     const permisLots = permis.flatMap(p => p.detailsLots || []).filter(detail => lotIds.has(detail.lotId));
