@@ -103,7 +103,7 @@ export default function NettoyagePage() {
     firestore && selectedConvention ? query(collection(firestore, 'conventions', selectedConvention.id, 'nettoyage')) : null,
     [firestore, selectedConvention]
   );
-  const { data: fichesNettoyage, refetch } = useCollection<FicheNettoyage>(nettoyageQuery);
+  const { data: fichesNettoyage } = useCollection<FicheNettoyage>(nettoyageQuery);
 
   const canManageFiches = profile?.role === 'admin' || profile?.role === 'chefCirconscription';
 
@@ -127,7 +127,6 @@ export default function NettoyagePage() {
     toast({ title: "Fiche de nettoyage supprimée" });
     setDeleteDialog(false);
     setCurrentFiche(null);
-    refetch();
   };
 
   const handleFormSubmit = async (data: z.infer<typeof ficheNettoyageSchema>) => {
@@ -149,7 +148,6 @@ export default function NettoyagePage() {
     }
     setDialogOpen(false);
     setCurrentFiche(null);
-    refetch();
   };
   
   const conventionStats = React.useMemo(() => {
@@ -491,3 +489,5 @@ function FicheNettoyageForm({ isOpen, onClose, onSubmit, fiche, conventionName, 
       </Dialog>
   )
 }
+
+    
