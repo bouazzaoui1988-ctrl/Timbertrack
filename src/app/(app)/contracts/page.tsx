@@ -1410,8 +1410,8 @@ function PermisForm({
   const [detailsLots, setDetailsLots] = React.useState<PermisLotDetail[]>(currentPermis?.detailsLots || []);
   const selectedPaiement = paiements?.find(p => p.id === commonData.paiementId);
 
-  const handleCommonDataChange = (e: React.ChangeEvent<HTMLInputElement> | string, name: keyof typeof commonData) => {
-    if (typeof e === 'string') {
+  const handleCommonDataChange = (e: React.ChangeEvent<HTMLInputElement> | string | boolean, name: keyof typeof commonData) => {
+    if (typeof e === 'string' || typeof e === 'boolean') {
         setCommonData(prev => ({ ...prev, [name]: e }));
     } else {
         const target = e.target as HTMLInputElement;
@@ -1488,7 +1488,7 @@ function PermisForm({
             id="isAvenant"
             name="isAvenant"
             checked={commonData.isAvenant}
-            onCheckedChange={(checked) => handleCommonDataChange(checked as string, 'isAvenant')}
+            onCheckedChange={(checked) => handleCommonDataChange(checked, 'isAvenant')}
           />
           <label
             htmlFor="isAvenant"
@@ -1570,9 +1570,3 @@ function PermisForm({
     </form>
   );
 }
-
-    
-
-    
-
-
