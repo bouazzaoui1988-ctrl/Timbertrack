@@ -50,6 +50,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { LoaderCircle } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Textarea } from "@/components/ui/textarea"
+import { Checkbox } from "@/components/ui/checkbox"
 
 
 export default function ContractsPage() {
@@ -396,12 +397,13 @@ export default function ContractsPage() {
   
   const especes = ["Pin d'Alep", "Eucalyptus", "Chêne vert"];
   
-  const totalPermisLots = permis?.reduce((acc, p) => acc.concat(p.detailsLots || []), [] as PermisLotDetail[]);
-  const totalPermisBO = totalPermisLots?.reduce((sum, d) => sum + d.volumeBoisOeuvreM3, 0) || 0;
-  const totalPermisBI = totalPermisLots?.reduce((sum, d) => sum + d.volumeBoisIndustrieM3, 0) || 0;
-  const totalPermisBC = totalPermisLots?.reduce((sum, d) => sum + d.volumeBoisChauffageStere, 0) || 0;
-  const totalPermisPerches = totalPermisLots?.reduce((sum, d) => sum + d.nombrePerches, 0) || 0;
-  const totalPermisPerchettes = totalPermisLots?.reduce((sum, d) => sum + d.nombrePerchettes, 0) || 0;
+  const nonAvenantPermis = permis?.filter(p => !p.isAvenant) || [];
+  const totalPermisLots = nonAvenantPermis.reduce((acc, p) => acc.concat(p.detailsLots || []), [] as PermisLotDetail[]);
+  const totalPermisBO = totalPermisLots.reduce((sum, d) => sum + d.volumeBoisOeuvreM3, 0);
+  const totalPermisBI = totalPermisLots.reduce((sum, d) => sum + d.volumeBoisIndustrieM3, 0);
+  const totalPermisBC = totalPermisLots.reduce((sum, d) => sum + d.volumeBoisChauffageStere, 0);
+  const totalPermisPerches = totalPermisLots.reduce((sum, d) => sum + d.nombrePerches, 0);
+  const totalPermisPerchettes = totalPermisLots.reduce((sum, d) => sum + d.nombrePerchettes, 0);
   const uniqueLotsInPermis = new Set(totalPermisLots?.map(d => d.lotId));
 
   if (isUserLoading || isLoadingConventions || isLoadingCirconscriptions) {
@@ -680,7 +682,7 @@ export default function ContractsPage() {
                       </TableBody>
                       <TableFooter>
                           <TableRow>
-                              <TableCell colSpan={5} className="font-bold text-right">Totaux Généraux</TableCell>
+                              <TableCell colSpan={5} className="font-bold text-right">Totaux (Hors Avenant)</TableCell>
                               <TableCell className="text-right font-bold">{totalPermisBO.toFixed(2)}</TableCell>
                               <TableCell className="text-right font-bold">{totalPermisBI.toFixed(2)}</TableCell>
                               <TableCell className="text-right font-bold">{totalPermisBC.toFixed(1)}</TableCell>
@@ -1164,7 +1166,12 @@ function PermisRow({ permis, lots, openDialog, canManagePermis, onPrint }: { per
                     </CollapsibleTrigger>
                 </TableCell>
                 <TableCell>{permis.numero}</TableCell>
-                <TableCell><Badge variant="outline">{permis.type}</Badge></TableCell>
+                <TableCell>
+                  <div className="flex flex-col gap-1">
+                    <Badge variant="outline">{permis.type}</Badge>
+                    {permis.isAvenant && <Badge variant="destructive">Avenant</Badge>}
+                  </div>
+                </TableCell>
                 <TableCell>{permis.date}</TableCell>
                 <TableCell>
                     <div className="flex flex-wrap gap-1">
@@ -1397,6 +1404,7 @@ function PermisForm({
     type: currentPermis?.type || 'Exploiter',
     date: currentPermis?.date || '',
     paiementId: currentPermis?.paiementId || '',
+    isAvenant: currentPermis?.isAvenant || false,
   })
 
   const [detailsLots, setDetailsLots] = React.useState<PermisLotDetail[]>(currentPermis?.detailsLots || []);
@@ -1406,7 +1414,9 @@ function PermisForm({
     if (typeof e === 'string') {
         setCommonData(prev => ({ ...prev, [name]: e }));
     } else {
-        setCommonData(prev => ({ ...prev, [name]: e.target.value }));
+        const target = e.target as HTMLInputElement;
+        const value = target.type === 'checkbox' ? target.checked : target.value;
+        setCommonData(prev => ({ ...prev, [name]: value }));
     }
   }
 
@@ -1473,6 +1483,21 @@ function PermisForm({
             <Label>Montant du paiement</Label>
             <Input readOnly value={selectedPaiement ? `${selectedPaiement.montantPaiement.toLocaleString('fr-DZ', { style: 'currency', currency: 'DZD' })}` : "Sélectionnez un mandat"} />
         </div>
+        <div className="flex items-center space-x-2 pt-2">
+          <Checkbox 
+            id="isAvenant"
+            name="isAvenant"
+            checked={commonData.isAvenant}
+            onCheckedChange={(checked) => handleCommonDataChange(checked as string, 'isAvenant')}
+          />
+          <label
+            htmlFor="isAvenant"
+            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+          >
+            Marquer comme permis d'avenant (ne sera pas compté dans le volume autorisé total)
+          </label>
+        </div>
+
 
         <div className="border-t my-4"></div>
 
@@ -1549,4 +1574,5 @@ function PermisForm({
     
 
     
+
 

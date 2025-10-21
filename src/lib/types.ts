@@ -1,6 +1,7 @@
 
 
 
+
 export type UserRole = 'admin' | 'chefService' | 'chefCirconscription';
 
 export type UserProfile = {
@@ -135,6 +136,7 @@ export type Permis = {
   date: string;
   paiementId: string;
   detailsLots: PermisLotDetail[];
+  isAvenant?: boolean;
 };
 
 // This is deprecated, use FicheNavette instead

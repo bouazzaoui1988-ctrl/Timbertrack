@@ -1,4 +1,5 @@
 
+
 {
   "entities": {
     "Avenant": {
@@ -289,6 +290,10 @@
         "paiementId": {
           "type": "string",
           "description": "Reference to the associated payment record."
+        },
+        "isAvenant": {
+          "type": "boolean",
+          "description": "Indicates if this permit is related to an amendment (avenant)."
         },
         "detailsLots": {
           "type": "array",
