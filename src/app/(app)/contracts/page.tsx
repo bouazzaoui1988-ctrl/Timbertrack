@@ -397,8 +397,8 @@ export default function ContractsPage() {
   
   const especes = ["Pin d'Alep", "Eucalyptus", "Chêne vert"];
   
-  const nonAvenantPermis = permis?.filter(p => !p.isAvenant) || [];
-  const totalPermisLots = nonAvenantPermis.reduce((acc, p) => acc.concat(p.detailsLots || []), [] as PermisLotDetail[]);
+  const totalisablePermis = permis?.filter(p => !p.isAvenant && p.type === 'Exploiter') || [];
+  const totalPermisLots = totalisablePermis.reduce((acc, p) => acc.concat(p.detailsLots || []), [] as PermisLotDetail[]);
   const totalPermisBO = totalPermisLots.reduce((sum, d) => sum + d.volumeBoisOeuvreM3, 0);
   const totalPermisBI = totalPermisLots.reduce((sum, d) => sum + d.volumeBoisIndustrieM3, 0);
   const totalPermisBC = totalPermisLots.reduce((sum, d) => sum + d.volumeBoisChauffageStere, 0);
@@ -682,7 +682,7 @@ export default function ContractsPage() {
                       </TableBody>
                       <TableFooter>
                           <TableRow>
-                              <TableCell colSpan={5} className="font-bold text-right">Totaux (Hors Avenant)</TableCell>
+                              <TableCell colSpan={5} className="font-bold text-right">Totaux Autorisés (Exploiter)</TableCell>
                               <TableCell className="text-right font-bold">{totalPermisBO.toFixed(2)}</TableCell>
                               <TableCell className="text-right font-bold">{totalPermisBI.toFixed(2)}</TableCell>
                               <TableCell className="text-right font-bold">{totalPermisBC.toFixed(1)}</TableCell>
