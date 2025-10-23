@@ -92,7 +92,7 @@ body {
     break-before: page;
   }
   @page {
-    size: A4 landscape;
+    size: A4;
     margin: 1cm;
   }
 }
