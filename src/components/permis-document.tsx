@@ -103,6 +103,8 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
     const latestAvenant = (avenants && avenants.length > 0)
         ? [...avenants].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
         : null;
+        
+    const permisTitle = `Permis d'${permis.type.toLowerCase()}`;
 
     return (
         <div className="bg-white text-black p-4 printable-area max-w-4xl mx-auto font-[Garamond] text-[11pt]">
@@ -130,9 +132,9 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
 
                     <div className="text-center my-8">
                         <h1 className="font-bold text-[16pt] font-[Sakkal Majalla] underline">
-                           Permis d&apos;exploiter N° <b>{permis.numero}</b>
+                           {permisTitle}
                         </h1>
-                                            </div>
+                    </div>
 
                     <div className="font-[Sakkal Majalla] text-[11pt] space-y-1">
                        <p className="flex justify-between"><span>Conformément aux clauses du (1) <b>{convention.name}</b></span><span>طبقا لبنود (1)</span></p>
