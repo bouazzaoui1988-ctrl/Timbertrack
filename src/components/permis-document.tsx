@@ -107,9 +107,9 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
     const permisTitle = `Permis d'${permis.type.toLowerCase()}`;
 
     return (
-        <div className="bg-white text-black p-4 printable-area max-w-4xl mx-auto font-[Garamond] text-[11pt]">
+        <div className="bg-white text-black p-2 printable-area max-w-4xl mx-auto font-[Garamond] text-[10pt]">
             <div className="flex">
-                <div style={{width: "70%", paddingRight: '0.5 rem', paddingTop: '1.5rem', paddingBottom: '3rem', paddingLeft:'1.5rem'}}>
+                <div style={{width: "70%", paddingRight: '0.5rem', paddingTop: '0.5rem', paddingBottom: '1rem', paddingLeft:'0.5rem'}}>
                                         <div className="text-center font-bold text-[12pt] font-[Sakkal Majalla]">
                         <p>الجمهـــوريـة الجـزائـريــة الديمقـراطيـة الشعبيــة</p>
                         <p>REPUBLIQUE ALGERIENNE DEMOCRATIQUE ET POPULAIRE</p>
@@ -130,7 +130,7 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
                         
                     </div>
 
-                    <div className="text-center my-8">
+                    <div className="text-center my-4">
                         <h1 className="font-bold text-[16pt] font-[Sakkal Majalla] underline">
                            {permisTitle}
                         </h1>
@@ -142,7 +142,7 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
                        <p className="flex justify-between"><span>Portant cession des produits forestiers suivants(2)</span><span>المتعلق ببيع المنتوجات الغابية التالية(2)</span></p>
                     </div>
 
-                    <div className="my-4">
+                    <div className="my-2">
                         <div className="flex justify-between font-bold font-[Agency FB] text-[12pt]">
                             <p>الكمية</p>
                             <p>الطبـــيعة</p>
@@ -187,14 +187,14 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
                        <p className="flex justify-between"><span>a fait accepter ses cautions et satisfait aux paiements exigés du <b>{paiement?.montantPaiement.toLocaleString('fr-DZ')} DZD</b></span><span>قد تحصل على قبول ضماناته و أنه بدفع المبالغ المستحقة</span></p>
                        <p className="text-left">( {numeroToWords(paiement?.montantPaiement || 0)} Dinars Algerien)</p>
 
-                       <p className="flex justify-between mt-4"><span>Vu le cahier des charges <b></b>{convention.name} du <b></b>{formatDate(convention.dateConvention)}</span><span>نظرا لدفتر الشروط المؤرخ في</span></p>
+                       <p className="flex justify-between mt-2"><span>Vu le cahier des charges <b></b>{convention.name} du <b></b>{formatDate(convention.dateConvention)}</span><span>نظرا لدفتر الشروط المؤرخ في</span></p>
                        <p className="flex justify-between"><span>Nous, Chef de Circonscription des forets de <b>{lieuFr}</b></span><span>نحن، رئيس مقاطعة الغابات لـ</span></p>
                        <p className="flex justify-between"><span>délivrons au sus nommé</span><span>نمنح للمسمى أعلاه</span></p>
                        <p className="flex justify-between"><span>le permis d’exploiter / d’enlever (3)</span><span>رخصة لاستغلال / لنزع (3)</span></p>
                        <p className="flex justify-between"><span>le présent permis doit être remis au Chef de District des Forets de <b>{lieuFr}</b></span><span>يجب تقديم هذه الرخصة الى رئيس إقليم الغابـــــات لـ</span></p>
                     </div>
 
-                     <div className="flex justify-end mt-16">
+                     <div className="flex justify-end mt-8">
                         <div className="text-center font-bold text-[14pt] font-[Sakkal Majalla]">
                             <p>A {lieuFr}, le {formatDate(permis.date)}</p>
                             <p className="underline mt-2">Chef de Circonscription</p>
@@ -205,7 +205,7 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
                 <div style={{width: "3px", backgroundColor: "black", margin: '0 0.5rem'}}></div>
 
                 
-                <div style={{width: "30%", paddingLeft: '0.5rem' , paddingRight :'1.5rem', paddingTop: '1.5rem',paddingBottom: '1.5rem'  }} className="text-[10pt] flex flex-col justify-between">
+                <div style={{width: "30%", paddingLeft: '0.5rem' , paddingRight :'0.5rem', paddingTop: '0.5rem',paddingBottom: '0.5rem'  }} className="text-[10pt] flex flex-col justify-between">
                     <div>
                         <div className="text-right space-y-1 font-bold font-[Sakkal Majalla]">
                             <p>محافظة الغابات لولاية</p>
@@ -213,17 +213,17 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
                             <p>Conservation des forêt de la wilaya de</p>
                             <p className="text-[12pt]">Sidi Bel Abbès</p>
                         </div>
-                        <div className="text-right mt-4 font-bold font-[Sakkal Majalla]">
+                        <div className="text-right mt-2 font-bold font-[Sakkal Majalla]">
                             <p>Circonscription des forêt</p>
                             <p>مقاطعة الغابات </p>
                             <p>{lieuAr}</p>                
                         </div>
-                        <div className="mt-4 text-right">
+                        <div className="mt-2 text-right">
                             <div className="flex justify-end">
                                 <p className="font-bold font-[Sakkal Majalla] text-[12pt] mr-8"> الغابة Forêt </p>
                                 <p className="font-bold font-[Sakkal Majalla] text-[12pt]">البلدية Commune</p>
                             </div>
-                            <div className="space-y-1 mt-2 text-[9pt] font-[Sakkal Majalla]">
+                            <div className="space-y-1 mt-1 text-[9pt] font-[Sakkal Majalla]">
                             {allLotsInPermis.map(lot => {
                                     if (!lot) return null;
                                     return (
@@ -235,7 +235,7 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
                             })}
                             </div>
                         </div>
-                         <div className="border-2 border-black p-2 mt-4 space-y-1 text-right font-[Calibri]">
+                         <div className="border-2 border-black p-2 mt-2 space-y-1 text-right font-[Calibri]">
                             <p className="flex justify-between"><span>{permis.numero}</span><span className="underline">رقم الرخصة</span></p>
                             <p className="flex justify-between"><span>{paiement?.numeroOrdre} </span><span className="underline">رقم الدفعة</span></p>
                             <p className="flex justify-between"><span>{formatDate(convention.dateLancement)}</span><span className="underline">تاريخ انطلاق الأشغال</span></p>
@@ -243,7 +243,7 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
                             <p className="flex justify-between"><span>{formatDate(finTravauxDate.toISOString())}</span><span className="underline">نهاية الأشغال</span></p>
                         </div>
                          {(avenants && avenants.length > 0) && (
-                            <div className="border-2 border-black p-2 mt-4 space-y-1 text-right font-[Calibri] text-red-600">
+                            <div className="border-2 border-black p-2 mt-2 space-y-1 text-right font-[Calibri] text-red-600">
                                 <p className="font-bold underline text-center">معلومات التمديد</p>
                                 {latestAvenant && (
                                     <>
