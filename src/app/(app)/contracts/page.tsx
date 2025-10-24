@@ -1007,7 +1007,7 @@ function ConventionForm({
       circonscriptionId: '',
       dateConvention: '',
       dateLancement: '',
-      montant: 0,
+      montant: '0.00',
       delaiInitial: 0,
   });
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -1021,7 +1021,7 @@ function ConventionForm({
           circonscriptionId: convention.circonscriptionId || '',
           dateConvention: convention.dateConvention || '',
           dateLancement: convention.dateLancement || '',
-          montant: convention.montant || 0,
+          montant: (convention.montant || 0).toFixed(2),
           delaiInitial: convention.delaiInitial || 0,
         });
       } else {
@@ -1031,7 +1031,7 @@ function ConventionForm({
           circonscriptionId: '',
           dateConvention: '',
           dateLancement: '',
-          montant: 0,
+          montant: '0.00',
           delaiInitial: 0,
         });
       }
@@ -1039,10 +1039,10 @@ function ConventionForm({
   }, [isOpen, convention, getExploitantName]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value, type } = e.target;
+    const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: type === 'number' ? parseFloat(value) || 0 : value,
+      [name]: value,
     }));
   };
 
@@ -1053,9 +1053,13 @@ function ConventionForm({
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
-    const { exploitantName, ...conventionData } = formData;
+    const { exploitantName, montant, ...conventionData } = formData;
      try {
-        await onSubmit(conventionData, exploitantName);
+        await onSubmit({
+            ...conventionData,
+            montant: parseFloat(montant),
+            delaiInitial: Number(conventionData.delaiInitial)
+        }, exploitantName);
         onClose();
     } catch (e: any) {
         console.error("Submission error:", e);
