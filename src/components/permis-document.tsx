@@ -38,55 +38,55 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
     }
     
     const numeroToWords = (num: number): string => {
-    if (num === 0) return "zéro";
+        if (num === 0) return "zéro";
 
-    const units = ["", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"];
-    const teens = ["dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
-    const tens = ["", "dix", "vingt", "trente", "quarante", "cinquante", "soixante", "soixante-dix", "quatre-vingt", "quatre-vingt-dix"];
-    
-    const convert = (n: number): string => {
-        if (n < 0) return "";
+        const units = ["", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"];
+        const teens = ["dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
+        const tens = ["", "dix", "vingt", "trente", "quarante", "cinquante", "soixante", "soixante-dix", "quatre-vingt", "quatre-vingt-dix"];
 
-        if (n < 10) return units[n];
-        if (n < 20) return teens[n - 10];
-        if (n < 100) {
-            const ten = Math.floor(n / 10);
-            const unit = n % 10;
-            if (ten === 7 || ten === 9) {
-                 return tens[ten - 1] + (unit === 1 ? " et " : "-") + teens[unit];
+        const convert = (n: number): string => {
+            if (n < 0) return "";
+            if (n < 10) return units[n];
+            if (n < 20) return teens[n - 10];
+            if (n < 100) {
+                const ten = Math.floor(n / 10);
+                const unit = n % 10;
+                if (ten === 7 || ten === 9) {
+                    return tens[ten - 1] + (unit === 1 ? " et " : "-") + teens[unit];
+                }
+                const etOuTiret = (unit === 1 && ten < 8) ? " et " : (unit > 0 ? "-" : "");
+                return tens[ten] + (ten === 8 && unit === 0 ? "s" : "") + (unit > 0 ? etOuTiret + units[unit] : "");
             }
-            const etOuTiret = (unit === 1 && ten < 8) ? " et " : "-";
-            return tens[ten] + (unit > 0 ? etOuTiret + units[unit] : (ten === 8 ? "s" : ""));
-        }
-        if (n < 1000) {
-            const hundred = Math.floor(n / 100);
-            const rest = n % 100;
-            return (hundred > 1 ? units[hundred] + " " : "") + "cent" + (hundred > 1 && rest === 0 ? "s" : "") + (rest > 0 ? " " + convert(rest) : "");
-        }
-         if (n < 1000000) {
-            const thousand = Math.floor(n / 1000);
-            const rest = n % 1000;
-            return (thousand > 1 ? convert(thousand) + " " : "") + "mille" + (rest > 0 ? " " + convert(rest) : "");
-        }
-        if (n < 1000000000) {
-            const million = Math.floor(n / 1000000);
-            const rest = n % 1000000;
-            return convert(million) + " million" + (million > 1 ? "s" : "") + (rest > 0 ? " " + convert(rest) : "");
-        }
-        return "";
-    };
+            if (n < 1000) {
+                const hundred = Math.floor(n / 100);
+                const rest = n % 100;
+                return (hundred > 1 ? units[hundred] + " " : "") + "cent" + (hundred > 1 && rest === 0 ? "s" : "") + (rest > 0 ? " " + convert(rest) : "");
+            }
+            if (n < 1000000) {
+                const thousand = Math.floor(n / 1000);
+                const rest = n % 1000;
+                const mille = thousand === 1 ? "mille" : convert(thousand) + " mille";
+                return mille + (rest > 0 ? " " + convert(rest) : "");
+            }
+             if (n < 1000000000) {
+                const million = Math.floor(n / 1000000);
+                const rest = n % 1000000;
+                return convert(million) + " million" + (million > 1 ? "s" : "") + (rest > 0 ? " " + convert(rest) : "");
+            }
+            return "";
+        };
 
-    const integerPart = Math.floor(num);
-    const decimalPart = Math.round((num - integerPart) * 100);
+        const integerPart = Math.floor(num);
+        const decimalPart = Math.round((num - integerPart) * 100);
 
-    let words = convert(integerPart);
-    
-    if (decimalPart > 0) {
-        words += " et " + convert(decimalPart) + " centimes";
+        let words = convert(integerPart) + " Dinars Algerien";
+        
+        if (decimalPart > 0) {
+            words += " et " + convert(decimalPart) + " centimes";
+        }
+
+        return words.trim().replace(/\s+/g, ' ');
     }
-
-    return words.trim().replace(/\s+/g, ' ');
-}
 
     const totalDelaiProlongation = (avenants || []).reduce((total, av) => total + av.delai, 0);
     const delaiTotal = (convention.delaiInitial || 0) + totalDelaiProlongation;
@@ -109,8 +109,8 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
     return (
         <div className="bg-white text-black p-2 printable-area max-w-4xl mx-auto font-[Garamond] text-[10pt]">
             <div className="flex">
-                <div style={{width: "70%", paddingRight: '0.5rem', paddingTop: '0.5rem', paddingBottom: '1rem', paddingLeft:'0.5rem'}}>
-                                        <div className="text-center font-bold text-[12pt] font-[Sakkal Majalla]">
+                <div style={{width: "70%", paddingRight: '0.5rem', paddingTop: '0.5rem', paddingBottom: '0.5rem', paddingLeft:'0.5rem'}}>
+                    <div className="text-center font-bold text-[12pt] font-[Sakkal Majalla]">
                         <p>الجمهـــوريـة الجـزائـريــة الديمقـراطيـة الشعبيــة</p>
                         <p>REPUBLIQUE ALGERIENNE DEMOCRATIQUE ET POPULAIRE</p>
                         <p>وزارة الفلاحــة و التنمية الريفيـة</p>
@@ -119,18 +119,16 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
                         <p>DIRECTION GENERALE DES FORETS</p>
                     </div>
 
-                    <div className="text-center font-bold text-[10pt] font-[Sakkal Majalla] -mt-8"  > 
-                        <div className="font-[Sakkal Majalla] mt-8">
+                    <div className="text-center font-bold text-[10pt] font-[Sakkal Majalla] -mt-2"> 
+                        <div className="font-[Sakkal Majalla] mt-2">
                         <p>السنـــة</p>
                         <p> EXERCICE: <b>{new Date(permis.date).getFullYear()}</b></p>
                         </div>
-                        
                     </div>
                      <div className="text-right font-bold font-[Calibri] text-[12pt] -mt-4">
-                        
                     </div>
 
-                    <div className="text-center my-4">
+                    <div className="text-center my-2">
                         <h1 className="font-bold text-[16pt] font-[Sakkal Majalla] underline">
                            {permisTitle}
                         </h1>
@@ -185,7 +183,7 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
                        <p className="flex justify-between"><span>Du <b>{formatDate(paiement?.datePaiement)}</b></span><span>المؤرخة في</span></p>
                        <p className="flex justify-between"><span>Attestant que M. <b>{exploitant?.name}</b></span><span>التي تثبت بان السيد</span></p>
                        <p className="flex justify-between"><span>a fait accepter ses cautions et satisfait aux paiements exigés du <b>{paiement?.montantPaiement.toLocaleString('fr-DZ')} DZD</b></span><span>قد تحصل على قبول ضماناته و أنه بدفع المبالغ المستحقة</span></p>
-                       <p className="text-left">( {numeroToWords(paiement?.montantPaiement || 0)} Dinars Algerien)</p>
+                       <p className="text-left">( {numeroToWords(paiement?.montantPaiement || 0)} )</p>
 
                        <p className="flex justify-between mt-2"><span>Vu le cahier des charges <b></b>{convention.name} du <b></b>{formatDate(convention.dateConvention)}</span><span>نظرا لدفتر الشروط المؤرخ في</span></p>
                        <p className="flex justify-between"><span>Nous, Chef de Circonscription des forets de <b>{lieuFr}</b></span><span>نحن، رئيس مقاطعة الغابات لـ</span></p>
@@ -194,7 +192,7 @@ export function PermisDocument({ permis, convention, exploitant, lots, paiement,
                        <p className="flex justify-between"><span>le présent permis doit être remis au Chef de District des Forets de <b>{lieuFr}</b></span><span>يجب تقديم هذه الرخصة الى رئيس إقليم الغابـــــات لـ</span></p>
                     </div>
 
-                     <div className="flex justify-end mt-8">
+                     <div className="flex justify-end mt-4">
                         <div className="text-center font-bold text-[14pt] font-[Sakkal Majalla]">
                             <p>A {lieuFr}, le {formatDate(permis.date)}</p>
                             <p className="underline mt-2">Chef de Circonscription</p>
