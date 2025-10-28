@@ -104,7 +104,7 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
                         <td rowSpan={2} className="p-2">N° Convention<br/> & Date</td>
                         <td rowSpan={2} className="p-2">مؤسسة الاستغلال<br/>Exploitant</td>
                         <td rowSpan={2} className="p-2" style={{width: '20%'}}>الموقع<br/>Lieu</td>
-                        <td rowSpan={2} className="p-2">الطبيعة<br/>Nature</td>
+                        <td rowSpan={2} className="p-2" style={{width: '15%'}}>الطبيعة<br/>Nature</td>
                         <td rowSpan={2} className="p-2">الصنف<br/>Espèce</td>
                         <td colSpan={5} className="p-2">الكمية / Volume</td>
                         <td rowSpan={2} className="p-2">عدد العمال<br/>Ouvriers</td>
@@ -138,3 +138,5 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
         </div>
     );
 }
+
+    
