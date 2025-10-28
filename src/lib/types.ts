@@ -2,6 +2,7 @@
 
 
 
+
 export type UserRole = 'admin' | 'chefService' | 'chefCirconscription';
 
 export type UserProfile = {
@@ -215,3 +216,32 @@ export type CleaningReportData = {
     };
     circonscriptionName?: string;
 };
+
+type SummaryRow = {
+  prevu: number;
+  autorise: number;
+  realise: number;
+};
+
+export type ConventionStatusData = {
+  conventionName: string;
+  exploitantName: string;
+  volumeSummary: {
+    bo: SummaryRow;
+    bi: SummaryRow;
+    bc: SummaryRow;
+    perches: SummaryRow;
+    perchettes: SummaryRow;
+  };
+  financialSummary: {
+    montantConvention: number;
+    totalPaye: number;
+    resteAPayer: number;
+    paiements: {
+        numeroOrdre: string;
+        date: string;
+        montant: number;
+        code: string;
+    }[];
+  };
+}

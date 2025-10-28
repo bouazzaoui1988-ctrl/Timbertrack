@@ -3,13 +3,14 @@
 import * as React from "react";
 import { useFirestore, useUser } from "@/firebase";
 import { collection, getDocs, query, where } from "firebase/firestore";
-import type { Convention, Exploitant, FicheNavette, Lot, Paiement, FicheNettoyage } from "@/lib/types";
+import type { Convention, Exploitant, FicheNavette, Lot, Paiement, FicheNettoyage, Permis } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ExploitationReport } from "./components/exploitation-report";
 import { LoaderCircle } from "lucide-react";
 import { ShuttleSheetReport } from "./components/shuttle-sheet-report";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CleaningReport } from "./components/cleaning-report";
+import { ConventionStatusReport } from "./components/convention-status-report";
 
 
 export default function AnalysesPage() {
@@ -23,6 +24,7 @@ export default function AnalysesPage() {
     const [allLots, setAllLots] = React.useState<Lot[]>([]);
     const [allPaiements, setAllPaiements] = React.useState<Paiement[]>([]);
     const [allFichesNettoyage, setAllFichesNettoyage] = React.useState<FicheNettoyage[]>([]);
+    const [allPermis, setAllPermis] = React.useState<Permis[]>([]);
 
 
     React.useEffect(() => {
@@ -57,12 +59,14 @@ export default function AnalysesPage() {
                      const lotsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'lots'))));
                      const paiementsPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'paiements'))));
                      const nettoyagePromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'nettoyage'))));
+                     const permisPromises = conventionsData.map(c => getDocs(query(collection(firestore, 'conventions', c.id, 'permis'))));
                     
-                     const [fichesSnapshots, lotsSnapshots, paiementsSnapshots, nettoyageSnapshots] = await Promise.all([
+                     const [fichesSnapshots, lotsSnapshots, paiementsSnapshots, nettoyageSnapshots, permisSnapshots] = await Promise.all([
                         Promise.all(fichesPromises),
                         Promise.all(lotsPromises),
                         Promise.all(paiementsPromises),
                         Promise.all(nettoyagePromises),
+                        Promise.all(permisPromises),
                      ]);
 
                     let lotsData = lotsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Lot)));
@@ -86,6 +90,9 @@ export default function AnalysesPage() {
                     
                     const paiements = paiementsSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Paiement)));
                     setAllPaiements(paiements);
+                    
+                    const permis = permisSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as Permis)));
+                    setAllPermis(permis);
 
                     const fichesNettoyage = nettoyageSnapshots.flatMap((snap, index) => snap.docs.map(doc => ({ id: doc.id, conventionId: conventionsData[index].id, ...doc.data() } as FicheNettoyage))).filter(f => visibleLotIds.has(f.lotId));
                     setAllFichesNettoyage(fichesNettoyage);
@@ -131,10 +138,22 @@ export default function AnalysesPage() {
     return (
         <Tabs defaultValue="exploitation">
             <TabsList>
+                <TabsTrigger value="suivi">Suivi par Convention</TabsTrigger>
                 <TabsTrigger value="exploitation">Bilan d'Exploitation</TabsTrigger>
                 <TabsTrigger value="navette">Bilan Fiches Navettes</TabsTrigger>
                 <TabsTrigger value="nettoyage">Bilan Nettoyage</TabsTrigger>
             </TabsList>
+             <TabsContent value="suivi">
+                <ConventionStatusReport
+                    conventions={conventions}
+                    exploitants={exploitants}
+                    allLots={allLots}
+                    allPermis={allPermis}
+                    allFiches={allFiches}
+                    allPaiements={allPaiements}
+                    circonscriptionName={profile?.circonscriptionName}
+                />
+            </TabsContent>
             <TabsContent value="exploitation">
                 <ExploitationReport 
                     allLots={allLots}
