@@ -17,8 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Convention, Lot, Permis, FicheNavette, Exploitant, Paiement, ConventionStatusData } from "@/lib/types";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { Convention, Lot, Permis, FicheNavette, Exploitant, Paiement, ConventionStatusData, LotSummary } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Printer } from "lucide-react";
 import { ConventionStatusDocument } from "./convention-status-document";
@@ -31,12 +30,6 @@ type ConventionStatusReportProps = {
   allFiches: FicheNavette[];
   allPaiements: Paiement[];
   circonscriptionName?: string;
-};
-
-type SummaryRow = {
-  prevu: number;
-  autorise: number;
-  realise: number;
 };
 
 export function ConventionStatusReport({
@@ -62,38 +55,40 @@ export function ConventionStatusReport({
     const permis = allPermis.filter(p => p.conventionId === selectedConventionId && p.type === 'Exploiter' && !p.isAvenant);
     const fiches = allFiches.filter(f => f.conventionId === selectedConventionId);
     const paiements = allPaiements.filter(p => p.conventionId === selectedConventionId);
+    
+    const lotsSummary: LotSummary[] = lots.map(lot => {
+        const permisLots = permis.flatMap(p => p.detailsLots || []).filter(detail => detail.lotId === lot.id);
+        const realisationsVolumes = fiches.flatMap(f => f.volumes || []).filter(volume => volume.lotId === lot.id);
 
-    const lotIds = new Set(lots.map(l => l.id));
-    const permisLots = permis.flatMap(p => p.detailsLots || []).filter(detail => lotIds.has(detail.lotId));
-    const realisationsVolumes = fiches.flatMap(f => f.volumes || []).filter(volume => lotIds.has(volume.lotId));
-
-    const volumeSummary = {
-        bo: { 
-            prevu: lots.reduce((acc, lot) => acc + (lot.volumeBoisOeuvreM3 || 0), 0),
-            autorise: permisLots.reduce((acc, l) => acc + (l.volumeBoisOeuvreM3 || 0), 0),
-            realise: realisationsVolumes.reduce((acc, v) => acc + (v.volumeBoisOeuvreM3 || 0), 0),
-        },
-        bi: {
-            prevu: lots.reduce((acc, lot) => acc + (lot.volumeBoisIndustrieM3 || 0), 0),
-            autorise: permisLots.reduce((acc, l) => acc + (l.volumeBoisIndustrieM3 || 0), 0),
-            realise: realisationsVolumes.reduce((acc, v) => acc + (v.volumeBoisIndustrieM3 || 0), 0),
-        },
-        bc: {
-            prevu: lots.reduce((acc, lot) => acc + (lot.volumeBoisChauffageStere || 0), 0),
-            autorise: permisLots.reduce((acc, l) => acc + (l.volumeBoisChauffageStere || 0), 0),
-            realise: realisationsVolumes.reduce((acc, v) => acc + (v.volumeBoisChauffageStere || 0), 0),
-        },
-        perches: {
-            prevu: lots.reduce((acc, lot) => acc + (lot.nombrePerches || 0), 0),
-            autorise: permisLots.reduce((acc, l) => acc + (l.nombrePerches || 0), 0),
-            realise: realisationsVolumes.reduce((acc, v) => acc + (v.nombrePerches || 0), 0),
-        },
-        perchettes: {
-            prevu: lots.reduce((acc, lot) => acc + (lot.nombrePerchettes || 0), 0),
-            autorise: permisLots.reduce((acc, l) => acc + (l.nombrePerchettes || 0), 0),
-            realise: realisationsVolumes.reduce((acc, v) => acc + (v.nombrePerchettes || 0), 0),
-        },
-    };
+        return {
+            lotNumero: lot.numero,
+            bo: {
+                prevu: lot.volumeBoisOeuvreM3 || 0,
+                autorise: permisLots.reduce((acc, l) => acc + (l.volumeBoisOeuvreM3 || 0), 0),
+                realise: realisationsVolumes.reduce((acc, v) => acc + (v.volumeBoisOeuvreM3 || 0), 0),
+            },
+            bi: {
+                prevu: lot.volumeBoisIndustrieM3 || 0,
+                autorise: permisLots.reduce((acc, l) => acc + (l.volumeBoisIndustrieM3 || 0), 0),
+                realise: realisationsVolumes.reduce((acc, v) => acc + (v.volumeBoisIndustrieM3 || 0), 0),
+            },
+            bc: {
+                prevu: lot.volumeBoisChauffageStere || 0,
+                autorise: permisLots.reduce((acc, l) => acc + (l.volumeBoisChauffageStere || 0), 0),
+                realise: realisationsVolumes.reduce((acc, v) => acc + (v.volumeBoisChauffageStere || 0), 0),
+            },
+            perches: {
+                prevu: lot.nombrePerches || 0,
+                autorise: permisLots.reduce((acc, l) => acc + (l.nombrePerches || 0), 0),
+                realise: realisationsVolumes.reduce((acc, v) => acc + (v.nombrePerches || 0), 0),
+            },
+            perchettes: {
+                prevu: lot.nombrePerchettes || 0,
+                autorise: permisLots.reduce((acc, l) => acc + (l.nombrePerchettes || 0), 0),
+                realise: realisationsVolumes.reduce((acc, v) => acc + (v.nombrePerchettes || 0), 0),
+            },
+        };
+    });
     
     const totalPaye = paiements.reduce((sum, p) => sum + p.montantPaiement, 0);
 
@@ -114,30 +109,11 @@ export function ConventionStatusReport({
         delaiInitial: convention.delaiInitial,
         exploitantName: exploitant?.name || "Inconnu",
         circonscriptionName: circonscriptionName,
-        volumeSummary,
+        lotsSummary,
         financialSummary
     }
 
   }, [selectedConventionId, conventions, exploitants, allLots, allPermis, allFiches, allPaiements, circonscriptionName]);
-  
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('fr-DZ', { style: 'currency', currency: 'DZD', minimumFractionDigits: 2 }).format(amount);
-  }
-
-  const renderRow = (title: string, data: SummaryRow, unit: string, decimals: number = 2) => {
-    const reste = data.autorise - data.realise;
-    const taux = data.autorise > 0 ? (data.realise / data.autorise) * 100 : 0;
-    return (
-        <TableRow>
-            <TableHead>{title} ({unit})</TableHead>
-            <TableCell className="text-right">{data.prevu.toFixed(decimals)}</TableCell>
-            <TableCell className="text-right">{data.autorise.toFixed(decimals)}</TableCell>
-            <TableCell className="text-right">{data.realise.toFixed(decimals)}</TableCell>
-            <TableCell className={`text-right font-bold ${reste < 0 ? 'text-red-600' : 'text-green-600'}`}>{reste.toFixed(decimals)}</TableCell>
-            <TableCell className="text-right font-semibold">{taux.toFixed(1)}%</TableCell>
-        </TableRow>
-    )
-  }
 
   const handlePrint = () => {
     if (!reportData) return;

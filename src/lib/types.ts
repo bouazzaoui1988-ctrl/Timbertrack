@@ -1,9 +1,4 @@
 
-
-
-
-
-
 export type UserRole = 'admin' | 'chefService' | 'chefCirconscription';
 
 export type UserProfile = {
@@ -223,19 +218,22 @@ type SummaryRow = {
   realise: number;
 };
 
+export type LotSummary = {
+  lotNumero: string;
+  bo: SummaryRow;
+  bi: SummaryRow;
+  bc: SummaryRow;
+  perches: SummaryRow;
+  perchettes: SummaryRow;
+};
+
 export type ConventionStatusData = {
   conventionName: string;
   dateLancement: string;
   delaiInitial: number;
   exploitantName: string;
   circonscriptionName?: string;
-  volumeSummary: {
-    bo: SummaryRow;
-    bi: SummaryRow;
-    bc: SummaryRow;
-    perches: SummaryRow;
-    perchettes: SummaryRow;
-  };
+  lotsSummary: LotSummary[];
   financialSummary: {
     montantConvention: number;
     totalPaye: number;

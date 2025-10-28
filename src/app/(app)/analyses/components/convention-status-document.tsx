@@ -1,6 +1,7 @@
 
 "use client";
 
+import * as React from "react";
 import {
   Card,
   CardContent,
@@ -8,35 +9,31 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { ConventionStatusData } from "@/lib/types";
-
-type SummaryRow = {
-  prevu: number;
-  autorise: number;
-  realise: number;
-};
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
+import type { ConventionStatusData, LotSummary } from "@/lib/types";
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-DZ', { style: 'currency', currency: 'DZD', minimumFractionDigits: 2 }).format(amount);
 };
 
-const renderRow = (title: string, data: SummaryRow, unit: string, decimals: number = 2) => {
-    const reste = data.autorise - data.realise;
-    const taux = data.autorise > 0 ? (data.realise / data.autorise) * 100 : 0;
+const renderLotRow = (title: string, data: LotSummary, key: keyof Omit<LotSummary, 'lotNumero'>, unit: string, decimals: number = 2) => {
+    const rowData = data[key];
+    const reste = rowData.autorise - rowData.realise;
+    const taux = rowData.autorise > 0 ? (rowData.realise / rowData.autorise) * 100 : 0;
     return (
-        <TableRow>
-            <TableHead>{title} ({unit})</TableHead>
-            <TableCell className="text-right">{data.prevu.toFixed(decimals)}</TableCell>
-            <TableCell className="text-right">{data.autorise.toFixed(decimals)}</TableCell>
-            <TableCell className="text-right">{data.realise.toFixed(decimals)}</TableCell>
+        <TableRow key={title}>
+            <TableCell className="pl-8">{title} ({unit})</TableCell>
+            <TableCell className="text-right">{rowData.prevu.toFixed(decimals)}</TableCell>
+            <TableCell className="text-right">{rowData.autorise.toFixed(decimals)}</TableCell>
+            <TableCell className="text-right">{rowData.realise.toFixed(decimals)}</TableCell>
             <TableCell className={`text-right font-bold ${reste < 0 ? 'text-red-600' : 'text-green-600'}`}>{reste.toFixed(decimals)}</TableCell>
             <TableCell className="text-right font-semibold">{taux.toFixed(1)}%</TableCell>
         </TableRow>
-    )
+    );
 };
 
-export function ConventionStatusDocument({ conventionName, exploitantName, volumeSummary, financialSummary, circonscriptionName, dateLancement, delaiInitial }: ConventionStatusData) {
+
+export function ConventionStatusDocument({ conventionName, exploitantName, lotsSummary, financialSummary, circonscriptionName, dateLancement, delaiInitial }: ConventionStatusData) {
     const formatDate = (dateString?: string) => {
         if (!dateString) return '';
         const date = new Date(dateString);
@@ -46,6 +43,32 @@ export function ConventionStatusDocument({ conventionName, exploitantName, volum
         return adjustedDate.toLocaleDateString('fr-FR', {day: '2-digit', month: '2-digit', year: 'numeric'});
     }
     
+    const totals: LotSummary = lotsSummary.reduce((acc, lot) => {
+        acc.bo.prevu += lot.bo.prevu;
+        acc.bo.autorise += lot.bo.autorise;
+        acc.bo.realise += lot.bo.realise;
+        acc.bi.prevu += lot.bi.prevu;
+        acc.bi.autorise += lot.bi.autorise;
+        acc.bi.realise += lot.bi.realise;
+        acc.bc.prevu += lot.bc.prevu;
+        acc.bc.autorise += lot.bc.autorise;
+        acc.bc.realise += lot.bc.realise;
+        acc.perches.prevu += lot.perches.prevu;
+        acc.perches.autorise += lot.perches.autorise;
+        acc.perches.realise += lot.perches.realise;
+        acc.perchettes.prevu += lot.perchettes.prevu;
+        acc.perchettes.autorise += lot.perchettes.autorise;
+        acc.perchettes.realise += lot.perchettes.realise;
+        return acc;
+    }, { 
+        lotNumero: 'Total', 
+        bo: { prevu: 0, autorise: 0, realise: 0 },
+        bi: { prevu: 0, autorise: 0, realise: 0 },
+        bc: { prevu: 0, autorise: 0, realise: 0 },
+        perches: { prevu: 0, autorise: 0, realise: 0 },
+        perchettes: { prevu: 0, autorise: 0, realise: 0 },
+    });
+
     return (
         <div className="bg-white p-4 font-sans text-black">
             <header className="text-center mb-6">
@@ -68,13 +91,13 @@ export function ConventionStatusDocument({ conventionName, exploitantName, volum
                 <Card>
                     <CardHeader>
                         <CardTitle>Situation Physique</CardTitle>
-                        <CardDescription>Avancement des volumes exploités</CardDescription>
+                        <CardDescription>Avancement des volumes exploités par lot</CardDescription>
                     </CardHeader>
                     <CardContent>
                          <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="w-[200px]">Catégorie</TableHead>
+                                    <TableHead className="w-[200px]">Lot / Catégorie</TableHead>
                                     <TableHead className="text-right">Prévu</TableHead>
                                     <TableHead className="text-right">Autorisé</TableHead>
                                     <TableHead className="text-right">Réalisé</TableHead>
@@ -83,12 +106,29 @@ export function ConventionStatusDocument({ conventionName, exploitantName, volum
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {renderRow("Bois d'Oeuvre", volumeSummary.bo, "m³", 2)}
-                                {renderRow("Bois d'Industrie", volumeSummary.bi, "m³", 2)}
-                                {renderRow("Bois de Chauffage", volumeSummary.bc, "st", 1)}
-                                {renderRow("Perches", volumeSummary.perches, "U", 0)}
-                                {renderRow("Perchettes", volumeSummary.perchettes, "U", 0)}
+                                {lotsSummary.map(lot => (
+                                    <React.Fragment key={lot.lotNumero}>
+                                        <TableRow className="bg-muted/50">
+                                            <TableCell colSpan={6} className="font-bold">Lot N°{lot.lotNumero}</TableCell>
+                                        </TableRow>
+                                        {renderLotRow("Bois d'Oeuvre", lot, "bo", "m³", 2)}
+                                        {renderLotRow("Bois d'Industrie", lot, "bi", "m³", 2)}
+                                        {renderLotRow("Bois de Chauffage", lot, "bc", "st", 1)}
+                                        {renderLotRow("Perches", lot, "perches", "U", 0)}
+                                        {renderLotRow("Perchettes", lot, "perchettes", "U", 0)}
+                                    </React.Fragment>
+                                ))}
                             </TableBody>
+                            <TableFooter>
+                                 <TableRow className="bg-primary/10">
+                                    <TableCell colSpan={6} className="font-extrabold text-lg">Total Convention</TableCell>
+                                </TableRow>
+                                {renderLotRow("Total Bois d'Oeuvre", totals, "bo", "m³", 2)}
+                                {renderLotRow("Total Bois d'Industrie", totals, "bi", "m³", 2)}
+                                {renderLotRow("Total Bois de Chauffage", totals, "bc", "st", 1)}
+                                {renderLotRow("Total Perches", totals, "perches", "U", 0)}
+                                {renderLotRow("Total Perchettes", totals, "perchettes", "U", 0)}
+                            </TableFooter>
                         </Table>
                     </CardContent>
                 </Card>
