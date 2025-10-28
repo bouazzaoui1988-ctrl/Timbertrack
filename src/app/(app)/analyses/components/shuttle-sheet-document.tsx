@@ -64,7 +64,6 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
                 <td className="p-2">{totals.perches}</td>
                 <td className="p-2">{totals.perchettes}</td>
                 <td className="p-2">{fiche.nombreOuvriers}</td>
-                <td className="p-2"></td>
                 <td className="p-2">{fiche.destinationCamion}</td>
                 <td className="p-2">{fiche.typeCamion} / {fiche.matriculeCamion}</td>
                 <td className="p-2"></td>
@@ -110,7 +109,6 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
                         <td rowSpan={2} className="p-2">الصنف<br/>Espèce</td>
                         <td colSpan={5} className="p-2">الكمية / Volume</td>
                         <td rowSpan={2} className="p-2">عدد العمال<br/>Ouvriers</td>
-                        <td rowSpan={2} className="p-2">عدد أيام العمل<br/>Jours</td>
                         <td rowSpan={2} className="p-2">الوجهة<br/>Destination</td>
                         <td rowSpan={2} className="p-2">النوع / لوحة التسجيل<br/>Type / Matricule</td>
                         <td rowSpan={2} className="p-2">ملاحظة<br/>Obs.</td>
@@ -134,7 +132,7 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
                         <td className="p-2">{(totals.volumeBoisChauffageStere || 0).toFixed(1)}</td>
                         <td className="p-2">{totals.nombrePerches || 0}</td>
                         <td className="p-2">{totals.nombrePerchettes || 0}</td>
-                        <td colSpan={5} className="p-2"></td>
+                        <td colSpan={4} className="p-2"></td>
                     </tr>
                 </tfoot>
             </table>
