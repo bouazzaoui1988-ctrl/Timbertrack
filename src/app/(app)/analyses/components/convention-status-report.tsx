@@ -2,6 +2,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -18,6 +19,9 @@ import {
 } from "@/components/ui/select";
 import type { Convention, Lot, Permis, FicheNavette, Exploitant, Paiement, ConventionStatusData } from "@/lib/types";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Printer } from "lucide-react";
+import { ConventionStatusDocument } from "./convention-status-document";
 
 type ConventionStatusReportProps = {
   conventions: Convention[];
@@ -44,6 +48,7 @@ export function ConventionStatusReport({
   allPaiements,
   circonscriptionName
 }: ConventionStatusReportProps) {
+  const router = useRouter();
   const [selectedConventionId, setSelectedConventionId] = React.useState<string | null>(null);
 
   const reportData = React.useMemo<ConventionStatusData | null>(() => {
@@ -100,18 +105,20 @@ export function ConventionStatusReport({
             numeroOrdre: p.numeroOrdre,
             date: p.datePaiement,
             montant: p.montantPaiement,
-            code: p.codePaiement
-        }))
+        })).sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime()),
     }
 
     return {
         conventionName: convention.name,
+        dateLancement: convention.dateLancement,
+        delaiInitial: convention.delaiInitial,
         exploitantName: exploitant?.name || "Inconnu",
+        circonscriptionName: circonscriptionName,
         volumeSummary,
         financialSummary
     }
 
-  }, [selectedConventionId, conventions, exploitants, allLots, allPermis, allFiches, allPaiements]);
+  }, [selectedConventionId, conventions, exploitants, allLots, allPermis, allFiches, allPaiements, circonscriptionName]);
   
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-DZ', { style: 'currency', currency: 'DZD', minimumFractionDigits: 2 }).format(amount);
@@ -132,14 +139,21 @@ export function ConventionStatusReport({
     )
   }
 
+  const handlePrint = () => {
+    if (!reportData) return;
+    sessionStorage.setItem('conventionStatusReportData', JSON.stringify(reportData));
+    router.push('/print/analyses/convention-status');
+  }
+
+
   return (
-    <Card>
+    <Card className="no-print">
       <CardHeader>
         <CardTitle>Fiche Signalétique par Convention</CardTitle>
         <CardDescription>
           Sélectionnez une convention pour afficher son état de suivi détaillé.
         </CardDescription>
-        <div className="pt-2">
+        <div className="pt-2 flex gap-4 items-center">
           <Select onValueChange={setSelectedConventionId} value={selectedConventionId || undefined}>
             <SelectTrigger className="w-[300px]">
               <SelectValue placeholder="Sélectionner une convention..." />
@@ -150,87 +164,18 @@ export function ConventionStatusReport({
               ))}
             </SelectContent>
           </Select>
+           {reportData && (
+             <Button onClick={handlePrint} variant="outline" size="sm">
+                <Printer className="mr-2 h-4 w-4" />
+                Imprimer
+            </Button>
+           )}
         </div>
       </CardHeader>
       <CardContent>
         {reportData ? (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Situation Physique</CardTitle>
-                        <CardDescription>Avancement des volumes exploités</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                         <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="w-[200px]">Catégorie</TableHead>
-                                    <TableHead className="text-right">Prévu</TableHead>
-                                    <TableHead className="text-right">Autorisé</TableHead>
-                                    <TableHead className="text-right">Réalisé</TableHead>
-                                    <TableHead className="text-right">Reste</TableHead>
-                                    <TableHead className="text-right">Taux (%)</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {renderRow("Bois d'Oeuvre", reportData.volumeSummary.bo, "m³", 2)}
-                                {renderRow("Bois d'Industrie", reportData.volumeSummary.bi, "m³", 2)}
-                                {renderRow("Bois de Chauffage", reportData.volumeSummary.bc, "st", 1)}
-                                {renderRow("Perches", reportData.volumeSummary.perches, "U", 0)}
-                                {renderRow("Perchettes", reportData.volumeSummary.perchettes, "U", 0)}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                </Card>
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Situation Financière</CardTitle>
-                        <CardDescription>Avancement des paiements</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                       <div className="grid grid-cols-3 gap-4 text-center">
-                           <div className="p-2 border rounded-md">
-                               <p className="text-sm text-muted-foreground">Montant Global</p>
-                               <p className="font-bold">{formatCurrency(reportData.financialSummary.montantConvention)}</p>
-                           </div>
-                           <div className="p-2 border rounded-md">
-                               <p className="text-sm text-muted-foreground">Montant Payé</p>
-                               <p className="font-bold text-green-600">{formatCurrency(reportData.financialSummary.totalPaye)}</p>
-                           </div>
-                           <div className="p-2 border rounded-md">
-                               <p className="text-sm text-muted-foreground">Reste à Payer</p>
-                               <p className={`font-bold ${reportData.financialSummary.resteAPayer > 0 ? 'text-red-600' : ''}`}>{formatCurrency(reportData.financialSummary.resteAPayer)}</p>
-                           </div>
-                       </div>
-                       <div>
-                           <h4 className="font-medium mb-2">Historique des versements</h4>
-                           <Table>
-                               <TableHeader>
-                                   <TableRow>
-                                       <TableHead>N° Ordre</TableHead>
-                                       <TableHead>Date</TableHead>
-                                       <TableHead className="text-right">Montant</TableHead>
-                                   </TableRow>
-                               </TableHeader>
-                               <TableBody>
-                                   {reportData.financialSummary.paiements.length > 0 ? (
-                                       reportData.financialSummary.paiements.map((p, i) => (
-                                           <TableRow key={i}>
-                                               <TableCell>{p.numeroOrdre}</TableCell>
-                                               <TableCell>{p.date}</TableCell>
-                                               <TableCell className="text-right">{formatCurrency(p.montant)}</TableCell>
-                                           </TableRow>
-                                       ))
-                                   ) : (
-                                       <TableRow><TableCell colSpan={3} className="text-center">Aucun paiement</TableCell></TableRow>
-                                   )}
-                               </TableBody>
-                           </Table>
-                       </div>
-                    </CardContent>
-                </Card>
-            </div>
+            <ConventionStatusDocument {...reportData} />
           </div>
         ) : (
           <div className="text-center text-muted-foreground py-16 border-2 border-dashed rounded-lg">

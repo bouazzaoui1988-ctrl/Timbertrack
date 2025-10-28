@@ -3,6 +3,7 @@
 
 
 
+
 export type UserRole = 'admin' | 'chefService' | 'chefCirconscription';
 
 export type UserProfile = {
@@ -171,7 +172,6 @@ export type FinancialSummaryData = {
         numeroOrdre: string;
         date: string;
         montant: number;
-        code: string;
     }[];
     totalPaye: number;
     montantConvention: number;
@@ -225,7 +225,10 @@ type SummaryRow = {
 
 export type ConventionStatusData = {
   conventionName: string;
+  dateLancement: string;
+  delaiInitial: number;
   exploitantName: string;
+  circonscriptionName?: string;
   volumeSummary: {
     bo: SummaryRow;
     bi: SummaryRow;
@@ -241,7 +244,6 @@ export type ConventionStatusData = {
         numeroOrdre: string;
         date: string;
         montant: number;
-        code: string;
     }[];
   };
 }
