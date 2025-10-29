@@ -53,10 +53,7 @@ export function CleaningReportDocument({ period, fiches, totals, circonscription
                 <p>المديرية العامــــة للغـــــابــــات</p>
             </div>
             
-            <div className="flex justify-between items-start mt-4 text-xs">
-                <div className="text-left font-bold text-gray-700">
-                    <p>{lieu} le: {new Date().toLocaleDateString('fr-FR')}</p>
-                </div>
+            <div className="flex justify-end items-start mt-4 text-xs">
                 <div className="text-right font-bold">
                     <p>محافظــــة الغابات سيدي بلعباس</p>
                     <p>مقاطعة الغابات {circonscriptionArabe}</p>
