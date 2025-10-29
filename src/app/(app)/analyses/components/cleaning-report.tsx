@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { startOfWeek, endOfWeek, format, getWeek, getYear, startOfYear, addWeeks } from 'date-fns';
+import { startOfWeek, endOfWeek, format, getWeek, getYear, startOfYear, addWeeks, lastDayOfMonth, lastDayOfQuarter, lastDayOfYear } from 'date-fns';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -57,19 +57,35 @@ export function CleaningReport({ conventions, exploitants, allFichesNettoyage, a
     };
 
     const generateReport = () => {
-        const { from: weekStart, to: weekEnd } = getWeekDateRange(parseInt(year), parseInt(weekNumber));
+        const yearNum = parseInt(year);
+        const monthNum = parseInt(month);
+        const quarterNum = parseInt(quarter);
+        const weekNum = parseInt(weekNumber);
+        
+        const { from: weekStart, to: weekEnd } = getWeekDateRange(yearNum, weekNum);
+
+        let reportEndDate: Date;
+        let period = "";
 
         const checkDate = (date: Date) => {
-            if (date.getFullYear() !== parseInt(year)) return false;
+            if (date.getFullYear() !== yearNum) return false;
             switch(reportType) {
                 case 'weekly':
+                    reportEndDate = weekEnd;
+                    period = `Semaine N°${weekNumber} / ${year}`;
                     return date >= weekStart && date <= weekEnd;
                 case 'monthly':
-                    return date.getMonth() === parseInt(month);
+                    reportEndDate = lastDayOfMonth(new Date(yearNum, monthNum));
+                    period = `${months.find(m => m.value === month)?.label} ${year}`;
+                    return date.getMonth() === monthNum;
                 case 'quarterly':
+                    reportEndDate = lastDayOfQuarter(new Date(yearNum, (quarterNum - 1) * 3));
+                    period = `${quarters.find(q => q.value === quarter)?.label} ${year}`;
                     const dateQuarter = Math.floor(date.getMonth() / 3) + 1;
-                    return dateQuarter === parseInt(quarter);
+                    return dateQuarter === quarterNum;
                 case 'annual':
+                    reportEndDate = lastDayOfYear(new Date(yearNum, 0, 1));
+                    period = `Année ${year}`;
                     return true;
                 default:
                     return false;
@@ -97,6 +113,9 @@ export function CleaningReport({ conventions, exploitants, allFichesNettoyage, a
             })
             .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
         
+        // This is to ensure the period and reportEndDate are set even if there are no fiches
+        checkDate(new Date());
+
         const totals = filteredFiches.reduce((acc, f) => {
             acc.surface += f.surface || 0;
             acc.volumeDebritM3 += f.volumeDebritM3 || 0;
@@ -105,14 +124,10 @@ export function CleaningReport({ conventions, exploitants, allFichesNettoyage, a
             return acc;
         }, { surface: 0, volumeDebritM3: 0, nombreOuvriers: 0, nombreBucherons: 0 });
 
-        let period = "";
-        if (reportType === 'weekly') period = `Semaine N°${weekNumber} / ${year}`;
-        if (reportType === 'monthly') period = `${months.find(m => m.value === month)?.label} ${year}`;
-        if (reportType === 'quarterly') period = `${quarters.find(q => q.value === quarter)?.label} ${year}`;
-        if (reportType === 'annual') period = `Année ${year}`;
 
         const finalReportData: CleaningReportData = {
             period,
+            reportDate: reportEndDate!.toISOString(),
             fiches: filteredFiches,
             totals,
             circonscriptionName

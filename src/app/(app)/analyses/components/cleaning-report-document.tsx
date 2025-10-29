@@ -9,7 +9,7 @@ const circonscriptionArabicNames: { [key: string]: string } = {
     "Sidi Bel Abbes": "سيدي بلعباس",
 };
 
-export function CleaningReportDocument({ period, fiches, totals, circonscriptionName }: CleaningReportData) {
+export function CleaningReportDocument({ period, reportDate, fiches, totals, circonscriptionName }: CleaningReportData) {
 
     const formatDate = (dateString?: string) => {
         if (!dateString) return '';
@@ -53,7 +53,10 @@ export function CleaningReportDocument({ period, fiches, totals, circonscription
                 <p>المديرية العامــــة للغـــــابــــات</p>
             </div>
             
-            <div className="flex justify-end items-start mt-4 text-xs">
+            <div className="flex justify-between items-start mt-4 text-xs">
+                <div className="text-left font-bold text-gray-700" dir="ltr">
+                    <p>Fait à {lieu}, le: {formatDate(reportDate)}</p>
+                </div>
                 <div className="text-right font-bold">
                     <p>محافظــــة الغابات سيدي بلعباس</p>
                     <p>مقاطعة الغابات {circonscriptionArabe}</p>

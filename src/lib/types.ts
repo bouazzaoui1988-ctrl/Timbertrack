@@ -202,6 +202,7 @@ export interface CleaningFiche extends FicheNettoyage {
 
 export type CleaningReportData = {
     period: string;
+    reportDate: string;
     fiches: CleaningFiche[];
     totals: {
         surface: number;
