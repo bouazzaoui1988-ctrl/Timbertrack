@@ -10,7 +10,7 @@ const circonscriptionArabicNames: { [key: string]: string } = {
 };
 
 
-export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName }: ShuttleSheetReportData) {
+export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName, reportDate }: ShuttleSheetReportData) {
 
     const formatDate = (dateString?: string) => {
         if (!dateString) return '';
@@ -52,7 +52,7 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
                 <td className="p-2 text-left">
                     {uniqueLots.map(l => <div key={l.id}>{l.foret} / {l.commune} / {l.lieuDit}</div>)}
                 </td>
-                <td className="p-2 text-left">
+                <td className="p-2 text-left" style={{minWidth: '150px'}}>
                     {uniqueLots.map(l => <div key={l.id}>{l.etatBois}</div>)}
                 </td>
                 <td className="p-2 text-left">
@@ -80,7 +80,7 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
             
             <div className="flex justify-between items-start mt-4 text-xs">
                 <div className="text-left font-bold text-gray-700">
-                    <p>{lieu} le: {new Date().toLocaleDateString('fr-FR')}</p>
+                    <p>{lieu} le: {formatDate(reportDate)}</p>
                 </div>
                 <div className="text-right font-bold">
                     <p>محافظــــة الغابات سيدي بلعباس</p>
@@ -103,8 +103,8 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
                         <td rowSpan={2} className="p-2">تاريخ البطاقة<br/>Date Fiche</td>
                         <td rowSpan={2} className="p-2">N° Convention<br/> & Date</td>
                         <td rowSpan={2} className="p-2">مؤسسة الاستغلال<br/>Exploitant</td>
-                        <td rowSpan={2} className="p-2" style={{width: '20%'}}>الموقع<br/>Lieu</td>
-                        <td rowSpan={2} className="p-2" style={{width: '15%'}}>الطبيعة<br/>Nature</td>
+                        <td rowSpan={2} className="p-2">الموقع<br/>Lieu</td>
+                        <td rowSpan={2} className="p-2" style={{width: '20%'}}>الطبيعة<br/>Nature</td>
                         <td rowSpan={2} className="p-2">الصنف<br/>Espèce</td>
                         <td colSpan={5} className="p-2">الكمية / Volume</td>
                         <td rowSpan={2} className="p-2">عدد العمال<br/>Ouvriers</td>
@@ -138,5 +138,3 @@ export function ShuttleSheetDocument({ week, fiches, totals, circonscriptionName
         </div>
     );
 }
-
-    

@@ -87,6 +87,7 @@ export function ShuttleSheetReport({ conventions, exploitants, allLots, allFiche
 
         const data: ShuttleSheetReportData = {
             week: weekLabel,
+            reportDate: weekEnd.toISOString(),
             fiches: filteredFiches,
             totals,
             circonscriptionName
