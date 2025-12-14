@@ -22,28 +22,33 @@ export function CleaningReportDocument({ period, reportDate, fiches, totals, cir
     const lieu = circonscriptionName || 'Sidi Bel Abbès';
     const circonscriptionArabe = circonscriptionArabicNames[lieu] || "سيدي بلعباس";
 
+    const groupedByConvention = fiches.reduce((acc, fiche) => {
+        const conventionKey = fiche.conventionName || 'Inconnue';
+        if (!acc[conventionKey]) {
+            acc[conventionKey] = {
+                exploitantName: fiche.exploitantName,
+                lots: {}
+            };
+        }
+        
+        const lotKey = fiche.lotNumero || 'Inconnu';
+        if (!acc[conventionKey].lots[lotKey]) {
+            acc[conventionKey].lots[lotKey] = {
+                surface: 0,
+                volumeDebritM3: 0,
+                nombreOuvriers: 0,
+                nombreBucherons: 0,
+            };
+        }
+        
+        acc[conventionKey].lots[lotKey].surface += fiche.surface || 0;
+        acc[conventionKey].lots[lotKey].volumeDebritM3 += fiche.volumeDebritM3 || 0;
+        acc[conventionKey].lots[lotKey].nombreOuvriers += fiche.nombreOuvriers || 0;
+        acc[conventionKey].lots[lotKey].nombreBucherons += fiche.nombreBucherons || 0;
 
-    const Row = ({ fiche }: { fiche: CleaningFiche }) => {
-        const materielsString = (fiche.materiels || []).map(m => `${m.type} (${m.nombre})`).join(', ');
+        return acc;
+    }, {} as Record<string, { exploitantName: string; lots: Record<string, { surface: number; volumeDebritM3: number; nombreOuvriers: number; nombreBucherons: number; }> }>);
 
-        return (
-            <tr className="text-center text-[10pt] align-top border-b border-gray-300">
-                <td className="p-2 text-left">
-                     <div className="font-medium">{fiche.conventionName}</div>
-                     <div className="text-xs">{fiche.exploitantName}</div>
-                </td>
-                <td className="p-2">{fiche.lotNumero}</td>
-                <td className="p-2">{formatDate(fiche.date)}</td>
-                <td className="p-2 text-left">{fiche.typeTravaux}</td>
-                <td className="p-2">{fiche.surface.toFixed(2)}</td>
-                <td className="p-2">{fiche.volumeDebritM3.toFixed(2)}</td>
-                <td className="p-2">{fiche.nombreOuvriers}</td>
-                <td className="p-2">{fiche.nombreBucherons}</td>
-                <td className="p-2 text-left text-xs">{materielsString}</td>
-                <td className="p-2 text-left text-xs">{fiche.observations}</td>
-            </tr>
-        )
-    }
 
     return (
         <div className="bg-white text-black p-4 font-['Century_Gothic']" dir="rtl">
@@ -73,27 +78,56 @@ export function CleaningReportDocument({ period, reportDate, fiches, totals, cir
                     <tr className="border-b-2 border-gray-400">
                         <td className="p-2">الصفقة / المستغل<br/>Convention / Exploitant</td>
                         <td className="p-2">القطعة<br/>Lot</td>
-                        <td className="p-2">تاريخ<br/>Date</td>
-                        <td className="p-2">طبيعة الأشغال<br/>Type Travaux</td>
                         <td className="p-2">المساحة (هكتار)<br/>Surface (ha)</td>
                         <td className="p-2">حجم المخلفات (م³)<br/>Vol. Débris (m³)</td>
                         <td className="p-2">عدد العمال<br/>Ouvriers</td>
                         <td className="p-2">عدد الحطابين<br/>Bûcherons</td>
-                        <td className="p-2">العتاد المستعمل<br/>Matériels</td>
-                        <td className="p-2">ملاحظات<br/>Observations</td>
                     </tr>
                 </thead>
                 <tbody>
-                    {fiches.map(fiche => <Row key={fiche.id} fiche={fiche} />)}
+                     {Object.entries(groupedByConvention).map(([conventionName, conventionData]) => {
+                        const conventionTotal = Object.values(conventionData.lots).reduce((acc, lot) => {
+                            acc.surface += lot.surface;
+                            acc.volumeDebritM3 += lot.volumeDebritM3;
+                            acc.nombreOuvriers += lot.nombreOuvriers;
+                            acc.nombreBucherons += lot.nombreBucherons;
+                            return acc;
+                        }, { surface: 0, volumeDebritM3: 0, nombreOuvriers: 0, nombreBucherons: 0 });
+
+                        return (
+                            <>
+                                <tr className="font-bold bg-gray-200 text-center">
+                                    <td className="p-2 text-left">
+                                        <div>{conventionName}</div>
+                                        <div className="text-xs font-normal">{conventionData.exploitantName}</div>
+                                    </td>
+                                    <td className="p-2">المجموع</td>
+                                    <td className="p-2">{conventionTotal.surface.toFixed(2)}</td>
+                                    <td className="p-2">{conventionTotal.volumeDebritM3.toFixed(2)}</td>
+                                    <td className="p-2">{conventionTotal.nombreOuvriers}</td>
+                                    <td className="p-2">{conventionTotal.nombreBucherons}</td>
+                                </tr>
+                                {Object.entries(conventionData.lots).map(([lotNumero, lotData]) => (
+                                    <tr className="text-center text-[10pt] align-top border-b border-gray-300">
+                                        <td></td>
+                                        <td className="p-2">{lotNumero}</td>
+                                        <td className="p-2">{lotData.surface.toFixed(2)}</td>
+                                        <td className="p-2">{lotData.volumeDebritM3.toFixed(2)}</td>
+                                        <td className="p-2">{lotData.nombreOuvriers}</td>
+                                        <td className="p-2">{lotData.nombreBucherons}</td>
+                                    </tr>
+                                ))}
+                            </>
+                        )
+                    })}
                 </tbody>
                 <tfoot className="font-bold text-center text-sm bg-gray-100">
                     <tr className="border-t-2 border-gray-400">
-                        <td colSpan={4} className="p-2">المجموع<br/>Total</td>
+                        <td colSpan={2} className="p-2">المجموع العام<br/>Total Général</td>
                         <td className="p-2">{totals.surface.toFixed(2)}</td>
                         <td className="p-2">{totals.volumeDebritM3.toFixed(2)}</td>
                         <td className="p-2">{totals.nombreOuvriers}</td>
                         <td className="p-2">{totals.nombreBucherons}</td>
-                        <td colSpan={2}></td>
                     </tr>
                 </tfoot>
             </table>
@@ -101,3 +135,4 @@ export function CleaningReportDocument({ period, reportDate, fiches, totals, cir
         </div>
     );
 }
+
